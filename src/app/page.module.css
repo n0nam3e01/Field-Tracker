@@ -71,7 +71,8 @@
 
 /* ---------- Left panel ---------- */
 .header h1 { margin: 0; font-size: var(--step-2); }
-.headerRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-1); }
+/* Title and switches need ~357px; the panel is narrower at most widths, so the switches wrap under the title instead of being cut off. */
+.headerRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-1); }
 .lead { margin: 0; color: var(--muted); font-size: var(--step--1); text-wrap: pretty; }
 
 .block { margin-top: var(--space-6); }
