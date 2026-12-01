@@ -193,3 +193,111 @@ User decisions (29 Nov): AI summary moves to the top of the Crops tab; village s
 6. Place: "My location" button (browser geolocation, asks permission; denied → plain message, list and drawing still work). Village search: a build script fetches GeoNames KZ populated places for the 3 northern regions once, saves a small JSON in data/ (name EN/RU/KK, lat, lon, region); search is local. A found village is checked live (NASA POWER), like a typed point.
 7. Kazakh: Lang = en | ru | kk; every copy object gets a kk version; AI summary asked in Kazakh. Machine-written by me — needs a native speaker's check before it is shown to judges as final.
 Checks: typecheck, lint, tests, browser EN/RU/KK at phone and desktop width, independent diff review.
+
+## 2026-12-01: simpler screen + risk diagram / упрощённый экран + диаграмма рисков
+
+**Goal / Цель.** Anyone can understand the Season tab in 5 seconds: «Каким был сезон здесь, по сравнению с другими сезонами этого места». We add one risk diagram built only from numbers `summarizeSeason()` already computes. **No donut and no "% of field"** like agrouchet: dry spell, frost and soil are not parts of one whole, so those shares would be invented.
+
+### 1. What the person sees, top to bottom (Season tab, phone)
+1. Title + one-line lead (unchanged).
+2. 4 town buttons + map. Village search, «Моё местоположение» and the drawing steps fold into one closed `<details>` «Другое место: поиск, моё место, нарисовать поле» / "Other place: search, my location, draw field" / KK equivalent.
+3. seasonLine (unchanged): place, `formatWindow` + year, ended / so far / past season.
+4. **Карточка «Каким был сезон {year}»** (RiskChart):
+   - Header: `LevelIcon(worst)` + verdict sentence (the existing first line of SeasonAnswer, **without** the `LEVEL_HOW_OFTEN` clause; the zones show it).
+   - 2–3 rows, one per `summary.threats` (dry, frost, soil). See the diagram spec below.
+   - Zone legend printed once + `<Hint term="levels" />`.
+   - Footer: source, period, data date, area, plus «Это прошлый сезон, а не прогноз и не оценка вреда посевам.»
+   - Small season picker «Другой сезон ‹ 2026 ›» (the existing picker block, moved under the card header) so the demo can step to 1998.
+5. One sowing line: «Сеять после {spring9of10} (весенние заморозки закончились к этой дате в 9 из 10 лет)» + `<Hint term="nineOfTen" />`. Keep the existing `a.sow` text if a one-date variant is not trivial.
+6. Tips: only when some level ≠ normal, the first `ActionsNow` tip with its [source] tag, and «Ещё советы» closed. When all are normal there is nothing here (the verdict already says it).
+7. Button «Сравнить культуры» (continueButton).
+8. One visible line `t.limits`.
+9. Closed `<details>` «Подробнее о сезоне» / "Season details" / KK. It holds: the fieldHealth h3 + Hint, sourceLine, the 3 existing **ThreatItem** rows (unchanged: value + unit, compare sentence, SeasonHistory, tips, How we know), frost-free days (the old SeasonAnswer line 3), the rest of ActionsNow, MonthStrip, and «Чего мы не знаем».
+10. ShareBar (unchanged).
+
+### 2. Diagram spec / Спецификация диаграммы
+**Data (only existing fields):**
+- `src/lib/indices/threats.ts:summarizeSeason` provides `threats[i].id` and `threats[i].ranking.{asBadOrWorse, pastCount, level}`, plus `year`, `firstOtherYear`, `lastOtherYear`, `window`.
+- `src/lib/indices/rank.ts:CUTOFFS` sets the zone edges.
+- `series.data.end` gives the data date (as in sourceLine), and `cell` gives the area size (as in notKnowItems).
+- New pure helper `src/lib/indices/risk.ts`:
+  - `riskPosition(r: Ranking) => { betterCount: r.pastCount - r.asBadOrWorse, position: 1 - r.asBadOrWorse / r.pastCount }`
+  - `zoneEdges() => { watchFrom: 1 - CUTOFFS.watch, unusualFrom: 1 - CUTOFFS.unusual }`. Never hard-coded.
+- No new science and no new dependency. Plain inline SVG, like SeasonHistory.
+
+**Encoding (one row, ~343 px wide on a phone):**
+- Line 1 (text): `LevelIcon(level)` + `threatTitle` + level-word pill (`LEVEL_WORD`). The soil title gets «, оценка» (`COPY.soil.valueNote`).
+- Track (SVG, `aria-hidden`, 14–16 px tall, full width), left = легче/better, right = тяжелее/worse:
+  - Zones are Норма [0, 0.75), Внимание [0.75, 0.90), Необычно [0.90, 1].
+  - Texture plus colour: Normal is a plain `--normal-bg` fill, Watch has sparse diagonal hatching (`--watch-bg`), Unusual has dense cross-hatching (`--unusual-bg`). The hatching uses an SVG `<pattern>`. No gradients, no glass.
+  - Marker: a dark tick at `position`, with the row's LevelIcon shape on it. Clamp it 1 px inside the zone given by `ranking.level`.
+  - Every row uses the same scale.
+- Line 2 (small text): reuse the existing `threatCompareText(lang, threat, summary)`, e.g. «В 34 из 45 других сезонов (1981–2025) засушливый период был таким же или длиннее.» It already exists in EN/RU/KK with checked grammar, and it handles ties correctly. Do not add a new "хуже, чем 0 из 45" phrasing.
+- Axis ends under the last row only: «← легче» / «тяжелее →», EN "← milder" / "harsher →", KK «← жеңіл» / «ауыр →» (send to the KK reviewer).
+- Tapping a row (a button at least 44 px tall) opens «Подробнее о сезоне» and that ThreatItem's `<details>`, then scrolls to it. This needs `id`s on the ThreatItem details.
+
+**Not by colour alone:** icon shape (circle+check, triangle, octagon), the level word, zone texture, marker position, and the text sentence. Check in greyscale, light and dark.
+
+**Text alternative:** `<section aria-labelledby>` with an `<ol>`. Each `<li>` holds the visible lines, so a screen reader gets title + level + compare sentence. The SVG stays `aria-hidden`, with no duplicate `role="img"`.
+
+**Wording RU / EN / KK (new keys in page.tsx copy tables or RiskChart COPY):**
+- Title: «Каким был сезон {year}» / "How season {year} went" / KK: «{year} маусымы қандай болды»
+- Subtitle: «По сравнению с другими сезонами этого места, {first}–{last}» / "Compared with this place's other seasons, {first}–{last}" / KK: «Осы жердің басқа маусымдарымен салыстырғанда, {first}–{last}»
+- Legend: «Норма · Внимание (худшая четверть) · Необычно (худшие 1 из 10)» / "Normal · Watch (worst quarter) · Unusual (worst 1 in 10)". KK reuses `LEVEL_WORD.kk` + reviewer.
+- Footer: «NASA POWER (MERRA-2), {formatWindow} {year}, данные по {fullDate(end)}. Округа ≈{cell} км, не ваше поле. Влажность почвы — модельная оценка (0–1). Пороги выбрали мы, это не порог ущерба.» EN and KK mirror it, reusing the `areaNote` / `UI.colour` text where possible.
+- Not a forecast: «Это прошлый сезон, а не прогноз и не оценка вреда посевам.» / "A past season, not a forecast and not crop damage." / KK via reviewer.
+- If the season is in progress, add «пока, по {date}» / "so far, to {date}" (same rule as seasonLine).
+
+### 3. What moves / Что убираем с глаз (nothing is deleted)
+- SeasonAnswer: the verdict line becomes the card header. The sow line stays visible. The frost-free days line moves into «Подробнее о сезоне», and the same numbers are also on the Crops tab (SowingCheck).
+- The `LEVEL_HOW_OFTEN` clause leaves the header; the zones and the legend + Hint carry it.
+- areaNote and sourceLine merge into the diagram footer. The full sourceLine stays inside «Подробнее».
+- The fieldHealth h3 and the 3 ThreatItem rows go inside «Подробнее о сезоне», unchanged.
+- ActionsNow: one tip visible only when needed, the rest closed. The "no extra tips" empty state is hidden when everything is normal.
+- **LandCondition (erosion, 2022, whole region) goes to the Sources tab** as «Земля в {регион}», with its own source lines kept. It is not about this season.
+- MonthStrip goes into «Подробнее о сезоне» (it stays closed).
+- «Чего мы не знаем» goes into «Подробнее»; the `t.limits` line stays visible.
+- Left panel: search, my location and drawing steps go behind one closed toggle. The map view switcher (Map/Satellite/NDVI) is optional and only done if it is a 1-line change.
+
+### 4. NOT changed / Не меняем
+- `rank.ts`, `season.ts`, the `summarizeSeason` logic, CUTOFFS and all data files in `data/`.
+- ThreatItem internals, SeasonHistory, PrintSheet (full numbers stay), DataMethod, the Crops tab (rotation cards, AI summary placement), ShareBar, URL params, the cache-first data path. No live API on the demo path.
+- No new npm dependency, no chart library, no donut.
+
+### 5. Files
+- `C:\Users\Manas\OneDrive\Desktop\Field-Tracker\src\lib\indices\risk.ts` (new, pure: `riskPosition`, `zoneEdges`, `zoneOf`)
+- `C:\Users\Manas\OneDrive\Desktop\Field-Tracker\src\lib\indices\risk.test.ts` (new, vitest)
+- `C:\Users\Manas\OneDrive\Desktop\Field-Tracker\src\components\RiskChart.tsx` + `RiskChart.module.css` (new)
+- `C:\Users\Manas\OneDrive\Desktop\Field-Tracker\src\components\ThreatCard.tsx`: export `LevelIcon`; add `id`/open control on ThreatItem `<details>`; optional `compact` prop on SeasonAnswer (verdict only, no how-often) instead of rewriting it.
+- `C:\Users\Manas\OneDrive\Desktop\Field-Tracker\src\app\page.tsx`: seasonPanel reorder (lines ~862–920), picker placement, collapse of the left-panel options, LandCondition into the Sources panel, new EN/RU/KK strings.
+- `C:\Users\Manas\OneDrive\Desktop\Field-Tracker\src\app\page.module.css`: spacing and toggle styles.
+- `.hackathon/plan.md` (this section) and `README.md` (one line on the diagram, only if the README describes the screen).
+- That is 6 files touched and over 3, so plan mode applies per CLAUDE.md. Wait for approval.
+
+### 6. Checks
+- `npm run typecheck`, `npm run lint`, `npm test`.
+- New tests in `risk.test.ts`:
+  - For every season at all 4 cached points, every threat satisfies `zoneOf(position) === ranking.level`. Edges are inclusive: `position >= unusualFrom` means unusual, and `>= watchFrom` means watch.
+  - Kostanay 2026 gives 34/45, 45/45, 34/45 (all Normal) and positions ≈0.244 / 0 / 0.244. Kostanay 1998 gives Watch / Unusual / Unusual (10, 3, 4 of 45).
+  - A summary with 2 threats renders without the soil row.
+- Print 3 raw rows (year, cdd, fd, soil) next to the test output, per AGENTS.md.
+- Browser, `npm run dev`, phone 375 px and desktop, RU/EN/KK, light and dark, greyscale screenshot:
+  - Kostanay 2026: all markers left, verdict normal.
+  - Kostanay 1998: triangle in the hatched zone, octagons in the cross-hatched zone.
+  - The tap on a row opens the right ThreatItem.
+  - The keyboard path works and touch targets are at least 44 px.
+  - No horizontal scroll at 320 px.
+- Run the `data-validator` agent, because a data-derived visual is new.
+- Run `frontend-reviewer`, then `frontend-qa` on the local page. Fix Blocker and Major findings.
+- Independent diff review by a subagent that sees only the diff.
+- KK strings go to the KK grammar check (as in 3e4dc9d).
+- Demo script: open Kostanay, then step the season picker to 1998 (Watch/Unusual/Unusual). That is 2 taps in a 30-second video.
+
+### 7. Size estimate
+About 3–4 h: risk.ts + test ~45 min, RiskChart + CSS ~1.5 h, page.tsx reorder + strings ×3 ~1 h, checks + review fixes ~1 h.
+
+On-screen numbers before the first tap go from about 15–24 to about 6: the year, three "N of 45" counts, 1981–2025, the data date and the sow date. Every number keeps its source and date in the footer.
+
+**Not verified:** the Kostanay figures come from a scratch recomputation and are not yet confirmed in the running app. Rendering has not been tested.
+
+**Status 2026-12-01:** built. RiskChart on top of the Season tab, details folded, land figures on Sources, "Other place" folded on the left. typecheck, lint, 104 tests pass; checked in the browser (RU/EN/KK, phone and desktop, dark). Independent review: 7 minor findings fixed (model names from snapshot, KK grammar, no empty box, "three measures" wording, drawing panel cannot close while drawing). Not done: KK native-speaker check, greyscale screenshot.

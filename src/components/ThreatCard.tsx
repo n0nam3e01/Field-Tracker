@@ -338,7 +338,7 @@ export function ThreatItem({ threat, summary, series, onPickYear, frostDates, fr
   const others = `${summary.firstOtherYear}–${summary.lastOtherYear}`;
   return (
     <li className={`${styles.item} ${styles[r.level]}`}>
-      <details className={styles.itemDetails}>
+      <details className={styles.itemDetails} id={`threat-${threat.id}`}>
         <summary>
           <span className={styles.rowMain}>
             <span className={styles.rowHead}>
@@ -486,7 +486,7 @@ const ANSWER = copy(
   {
     title: "In short",
     season: (year: number) => `Season ${year}`,
-    allNormal: "none of the three measures was in the worst quarter of seasons here.",
+    allNormal: "none of the measures was in the worst quarter of seasons here.",
     sow: (p9: string, med: string) => `Sowing: in 9 of 10 years the spring frosts were over by ${p9} (usually by ${med}).`,
     frostFree: (med: number, min: number, max: number) => `Days without frost: usually about ${med} (from ${min} to ${max} days).`,
     source: (period: string) => `NASA POWER, ${period}.`,
@@ -494,7 +494,7 @@ const ANSWER = copy(
   {
     title: "Коротко",
     season: (year: number) => `Сезон ${year}`,
-    allNormal: "ни один из трёх показателей не попал в худшую четверть сезонов здесь.",
+    allNormal: "ни один показатель не попал в худшую четверть сезонов здесь.",
     sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (обычно к ${med}).`,
     frostFree: (med: number, min: number, max: number) => `Дней без заморозков: обычно около ${med} (от ${min} до ${max} ${daysWord("ru", max)}).`,
     source: (period: string) => `NASA POWER, ${period}.`,
@@ -502,7 +502,7 @@ const ANSWER = copy(
   {
     title: "Қысқаша",
     season: (year: number) => `${year} маусымы`,
-    allNormal: "үш көрсеткіштің бірде-бірі мұндағы маусымдардың ең нашар төрттен біріне кірмеді.",
+    allNormal: "көрсеткіштердің бірде-бірі мұндағы маусымдардың ең нашар төрттен біріне кірмеді.",
     sow: (p9: string, med: string) => `Егу: 10 жылдың 9-ында көктемгі үсіктердің соңғы күні — ${p9} (әдетте ${med}).`,
     frostFree: (med: number, min: number, max: number) => `Үсіксіз күндер: әдетте шамамен ${med} (ең азы ${min}, ең көбі ${max} күн).`,
     source: (period: string) => `NASA POWER, ${period}.`,
@@ -514,6 +514,21 @@ const ANSWER = copy(
  * (worst level, with how often that happens), when spring frosts end (9 of 10 years and usual), and frost-free days
  * (middle of all years, with range).
  */
+/** The worst level of the season and one plain sentence about it, e.g. "frost days — much worse than usual." */
+export function seasonVerdict(lang: Lang, threats: ThreatResult[]): { worst: Level; text: string } {
+  const order: Level[] = ["unusual", "watch", "normal"];
+  const worst = order.find((l) => threats.some((th) => th.ranking.level === l)) ?? "normal";
+  // Every row that is not normal, worst first, each with its own level phrase.
+  const flagged = threats.filter((th) => th.ranking.level !== "normal").sort((x, y) => order.indexOf(x.ranking.level) - order.indexOf(y.ranking.level));
+  const text =
+    worst === "normal"
+      ? ANSWER[lang].allNormal
+      : `${flagged.map((th) => `${lowerAfterFirst(COPY[lang][th.id].title, 1)} — ${LEVEL_PHRASE[lang][th.ranking.level]}`).join("; ")}.`;
+  return { worst, text };
+}
+
+type AnswerPart = "verdict" | "sow" | "frostFree";
+
 export function SeasonAnswer({
   threats,
   year,
@@ -521,6 +536,7 @@ export function SeasonAnswer({
   frostDates,
   frostFree,
   period,
+  parts = ["verdict", "sow", "frostFree"],
 }: {
   threats: ThreatResult[];
   year: number;
@@ -528,34 +544,36 @@ export function SeasonAnswer({
   frostDates: FrostDates | null;
   frostFree: { median: number; min: number; max: number } | null;
   period: string;
+  /** Which lines to show; the risk diagram now carries the verdict, so the Season tab shows the others separately. */
+  parts?: AnswerPart[];
 }) {
   const lang = useLang();
   const a = ANSWER[lang];
-  const order: Level[] = ["unusual", "watch", "normal"];
-  const worst = order.find((l) => threats.some((th) => th.ranking.level === l)) ?? "normal";
-  // Every row that is not normal, worst first, each with its own level phrase.
-  const flagged = threats.filter((th) => th.ranking.level !== "normal").sort((x, y) => order.indexOf(x.ranking.level) - order.indexOf(y.ranking.level));
+  const { worst, text } = seasonVerdict(lang, threats);
+  const showSow = parts.includes("sow") && frostDates;
+  const showFree = parts.includes("frostFree") && frostFree;
+  // Nothing to say (e.g. too few full years for frost dates): no empty box.
+  if (!parts.includes("verdict") && !showSow && !showFree) return null;
   return (
     <section className={styles.answer} aria-label={a.title}>
       <ul className={styles.answerList}>
+        {parts.includes("verdict") && (
         <li className={`${styles.headlineItem} ${styles[worst]}`}>
           <LevelIcon level={worst} />
           <span>
-            <strong>{a.season(year)}:</strong>{" "}
-            {worst === "normal"
-              ? a.allNormal
-              : `${flagged.map((th) => `${lowerAfterFirst(COPY[lang][th.id].title, 1)} — ${LEVEL_PHRASE[lang][th.ranking.level]}`).join("; ")}.`}
+            <strong>{a.season(year)}:</strong> {text}
             {worst !== "normal" && <span className={styles.howOften}> {LEVEL_HOW_OFTEN[lang][worst]}</span>}
           </span>
         </li>
-        {frostDates && (
+        )}
+        {showSow && (
           <li className={styles.answerItem}>
             {a.sow(formatDoy(frostDates.spring9of10, lang), formatDoy(frostDates.springMedian, lang))} <Hint term="nineOfTen" />
           </li>
         )}
-        {frostFree && <li className={styles.answerItem}>{a.frostFree(frostFree.median, frostFree.min, frostFree.max)} <Hint term="frostFree" /></li>}
+        {showFree && <li className={styles.answerItem}>{a.frostFree(frostFree.median, frostFree.min, frostFree.max)} <Hint term="frostFree" /></li>}
       </ul>
-      {(frostDates || frostFree) && <p className={styles.answerSource}>{a.source(period)}</p>}
+      {(showSow || showFree) && <p className={styles.answerSource}>{a.source(period)}</p>}
     </section>
   );
 }
@@ -641,7 +659,7 @@ function formatNum(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(1);
 }
 
-function LevelIcon({ level }: { level: Level }) {
+export function LevelIcon({ level }: { level: Level }) {
   // Shape differs by level so colour is never the only signal.
   const common = { width: 22, height: 22, viewBox: "0 0 24 24", "aria-hidden": true, className: styles.icon };
   if (level === "unusual") {

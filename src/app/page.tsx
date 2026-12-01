@@ -26,6 +26,7 @@ import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
 import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
 import { ActionsNow, LEVEL_WORD, SeasonAnswer, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
+import { RiskChart } from "@/components/RiskChart";
 import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
 import { copy, useLang } from "@/lib/i18n/lang";
@@ -119,6 +120,8 @@ const T = copy(
         ? `Could not load ${what === "places" ? "the towns" : "the weather here"}. Check the internet and try again.`
         : `${what === "places" ? "The town list" : "The weather data"} came back broken. Try later.`,
     more: "More",
+    seasonDetails: "Season details: numbers, history, months",
+    otherPlace: "Other place: search, my location, draw a field",
   },
   {
     loadingMap: "Загрузка карты…",
@@ -200,6 +203,8 @@ const T = copy(
         ? `Не удалось загрузить ${what === "places" ? "города" : "погоду"}. Проверьте интернет и попробуйте снова.`
         : `${what === "places" ? "Список городов пришёл" : "Погода пришла"} с ошибкой. Попробуйте позже.`,
     more: "Подробнее",
+    seasonDetails: "Подробнее о сезоне: цифры, история, месяцы",
+    otherPlace: "Другое место: поиск, моё место, нарисовать поле",
   },
   {
     loadingMap: "Карта жүктеліп жатыр…",
@@ -281,6 +286,8 @@ const T = copy(
         ? `${what === "places" ? "Қалалар" : "Ауа райы"} жүктелмеді. Интернетті тексеріп, қайталаңыз.`
         : `${what === "places" ? "Қалалар тізімі" : "Ауа райы"} қатемен келді. Кейінірек қайталаңыз.`,
     more: "Толығырақ",
+    seasonDetails: "Маусым туралы толығырақ: сандар, тарих, айлар",
+    otherPlace: "Басқа орын: іздеу, менің орным, алқапты сызу",
   },
 );
 
@@ -314,6 +321,8 @@ export default function Home() {
   // Reset when the farmer changes the view or the place.
   const [summerImagery, setSummerImagery] = useState(false);
   const [drawing, setDrawing] = useState(false);
+  // "Other place" (search, my location, drawing) is closed on the first screen; it opens itself while a field exists or is drawn.
+  const [otherOpen, setOtherOpen] = useState(false);
   const [draft, setDraft] = useState<LatLon[]>([]);
   const [field, setField] = useState<{ ring: LatLon[] | null; center: LatLon; areaHa: number | null; name?: string } | null>(null);
   const [drawError, setDrawError] = useState<string | null>(null);
@@ -651,6 +660,26 @@ export default function Home() {
   }
 
   const cell = readyData ? cellSizeKm(readyData.lat) : null;
+  // The latest season is still running when the data ends on or before the season's last day.
+  const seasonRunning =
+    !!summary &&
+    !!readyData &&
+    summary.year === latestYear &&
+    readyData.end < `${summary.year}-${String(summary.window.endMonth).padStart(2, "0")}-${String(summary.window.endDay).padStart(2, "0")}`;
+
+  /** A tap on a diagram row opens "Season details" and that measure's row, then brings it into view. */
+  function openThreat(id: string) {
+    const details = document.getElementById("season-details");
+    if (details instanceof HTMLDetailsElement) details.open = true;
+    const row = document.getElementById(`threat-${id}`);
+    if (!(row instanceof HTMLDetailsElement)) return;
+    row.open = true;
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+      row.querySelector("summary")?.focus({ preventScroll: true });
+    });
+  }
 
   const placesBlock = (
     <section
@@ -694,6 +723,19 @@ export default function Home() {
               </li>
             ))}
           </ul>
+          <details
+            className={styles.more}
+            open={otherOpen || drawing || field !== null}
+            onToggle={(e) => setOtherOpen(e.currentTarget.open)}
+          >
+            <summary
+              onClick={(e) => {
+                // Keep the drawing controls and the field card in view while a field is drawn or exists.
+                if (drawing || field !== null) e.preventDefault();
+              }}
+            >
+              {t.otherPlace}
+            </summary>
           <PlaceSearch
             onPick={(name, lat, lon) => {
               // A found village or the farmer's location is checked at once, like a typed point (live NASA POWER).
@@ -722,6 +764,7 @@ export default function Home() {
             checked={selected === "field" && series?.state === "ready"}
             highlightDraw={!selected || example}
           />
+          </details>
         </>
       )}
     </section>
@@ -864,12 +907,16 @@ export default function Home() {
           <p className={styles.seasonLine}>
             <strong>{placeLabel(lang, series.data.id, series.data.label)}</strong><br />
             {formatWindow(summary.window, lang)} {summary.year}
-            {summary.year !== latestYear
-              ? t.pastSeason
-              : series.data.end > `${summary.year}-${String(summary.window.endMonth).padStart(2, "0")}-${String(summary.window.endDay).padStart(2, "0")}`
-                ? t.seasonEnded
-                : t.seasonSoFar(fullDate(lang, series.data.end))}
+            {summary.year !== latestYear ? t.pastSeason : seasonRunning ? t.seasonSoFar(fullDate(lang, series.data.end)) : t.seasonEnded}
           </p>
+          <RiskChart
+            summary={summary}
+            dataEnd={series.data.end}
+            soFar={seasonRunning ? fullDate(lang, series.data.end) : null}
+            cellKm={cell}
+            models={series.data.source.sources.filter((x) => x !== "POWER").join(", ") || "POWER"}
+            onOpen={openThreat}
+          />
           <SeasonAnswer
             threats={summary.threats}
             year={summary.year}
@@ -877,44 +924,58 @@ export default function Home() {
             frostDates={frostDates}
             frostFree={frostFree}
             period={frostPeriod}
+            parts={["sow"]}
           />
-          <p className={styles.areaNote}>{t.areaNote(summary.years[0]!)}</p>
+          {summary.threats.some((th) => th.ranking.level !== "normal") && (
+            <ActionsNow threats={summary.threats} year={summary.year} latest={summary.year === latestYear} />
+          )}
           <button type="button" className={styles.continueButton} onClick={compareCrops}>
             {t.compareCrops}
           </button>
-          <h3 className={styles.healthTitle}>{t.fieldHealth} <Hint term="levels" /></h3>
-          <p className={styles.sourceLine}>{t.sourceLine(fullDate(lang, series.data.end))}</p>
-          <ul className={threatStyles.rows}>
-            {summary.threats.map((th) => (
-              <ThreatItem
-                key={th.id}
-                threat={th}
-                summary={summary}
-                series={series.data}
-                onPickYear={(y) => setSeasonYear(y === latestYear ? null : y)}
-                frostDates={frostDates}
-                frostPeriod={frostPeriod}
-              />
-            ))}
-          </ul>
-          <ActionsNow threats={summary.threats} year={summary.year} latest={summary.year === latestYear} />
-          <LandCondition placeId={series.data.id} />
-          <details className={styles.more}>
-            <summary>{t.monthly}</summary>
-            {strip ? (
-              <MonthStrip strip={strip} window={summary.window} />
-            ) : (
-              <p className={styles.muted}>{t.noTypicalYear}</p>
-            )}
-          </details>
           <p className={styles.limits}>{t.limits}</p>
-          <details className={styles.more}>
-            <summary>{t.notKnow}</summary>
-            <ul className={styles.notKnow}>
-              {t.notKnowItems(Math.round(cell.northSouth), Math.round(cell.eastWest), summary.years[0]!).map((item) => (
-                <li key={item}>{item}</li>
+          <details id="season-details" className={styles.more}>
+            <summary>{t.seasonDetails}</summary>
+            <h3 className={styles.healthTitle}>{t.fieldHealth} <Hint term="levels" /></h3>
+            <p className={styles.sourceLine}>{t.sourceLine(fullDate(lang, series.data.end))}</p>
+            <p className={styles.areaNote}>{t.areaNote(summary.years[0]!)}</p>
+            <ul className={threatStyles.rows}>
+              {summary.threats.map((th) => (
+                <ThreatItem
+                  key={th.id}
+                  threat={th}
+                  summary={summary}
+                  series={series.data}
+                  onPickYear={(y) => setSeasonYear(y === latestYear ? null : y)}
+                  frostDates={frostDates}
+                  frostPeriod={frostPeriod}
+                />
               ))}
             </ul>
+            <SeasonAnswer
+              threats={summary.threats}
+              year={summary.year}
+              latest={summary.year === latestYear}
+              frostDates={frostDates}
+              frostFree={frostFree}
+              period={frostPeriod}
+              parts={["frostFree"]}
+            />
+            <details className={styles.more}>
+              <summary>{t.monthly}</summary>
+              {strip ? (
+                <MonthStrip strip={strip} window={summary.window} />
+              ) : (
+                <p className={styles.muted}>{t.noTypicalYear}</p>
+              )}
+            </details>
+            <details className={styles.more}>
+              <summary>{t.notKnow}</summary>
+              <ul className={styles.notKnow}>
+                {t.notKnowItems(Math.round(cell.northSouth), Math.round(cell.eastWest), summary.years[0]!).map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </details>
           </details>
           {!example && <ShareBar url={shareUrl} />}
         </>
@@ -1067,6 +1128,8 @@ export default function Home() {
               ))}
             </ul>
           </div>
+          {/* Whole-region land figures (2022): not about this season, so they live here, not on the Season tab. */}
+          {readyData && <LandCondition placeId={readyData.id} />}
           <details className={styles.more}>
             <summary>{t.adviceSources}</summary>
             <ul className={styles.sources}>
