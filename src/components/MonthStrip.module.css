@@ -1,4 +1,5 @@
-.wrap { margin-top: var(--space-4); }
+/* The table switches by its own width (the results panel is narrow on desktop too), not by the screen width. */
+.wrap { margin-top: var(--space-4); container-type: inline-size; }
 
 .table {
   width: 100%;
@@ -35,7 +36,7 @@
 .vertical td { text-align: right; padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); color: var(--text); }
 .seasonRow th { font-weight: 700; color: var(--text); }
 
-@media (max-width: 559px) {
+@container (max-width: 559px) {
   .horizontal { display: none; }
   .vertical { display: table; }
 }

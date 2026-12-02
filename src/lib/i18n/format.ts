@@ -47,8 +47,12 @@ export function fullDate(lang: Lang, iso: string): string {
 }
 
 /** Short month names, January first: "Jan" / "янв". */
+const RU_MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"] as const;
+
 export function monthNames(lang: Lang): string[] {
   if (lang === "kk") return [...KK_MONTHS_SHORT];
+  // Fixed 3-letter Russian names: Intl gives 4 letters for some months ("февр", "сент"), which overlap in the 12-column table.
+  if (lang === "ru") return [...RU_MONTHS_SHORT];
   const f = new Intl.DateTimeFormat(LOCALE[lang], { month: "short", timeZone: "UTC" });
   return Array.from({ length: 12 }, (_, i) => f.format(new Date(Date.UTC(2001, i, 15))).replace(".", "").replace("Sept", "Sep"));
 }
