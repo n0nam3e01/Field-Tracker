@@ -75,13 +75,15 @@ const T = copy(
     cropDataQ: "Where does the crop data come from?",
     read: "read",
     changeText: (i: number, to: string, from: string) => `Year ${i}: ${from} → ${to}`,
-    chipFrost: (atMost: boolean, n: number, total: number) => `Fits between frosts: ${atMost ? "at most " : ""}${n} of ${total} years`,
-    chipFrostUnknown: "Fits between frosts: not known",
+    chipFrost: (atMost: boolean, n: number, total: number) => `Enough frost-free days: ${atMost ? "at most " : ""}${n} of ${total} years`,
+    chipFrostUnknown: "Enough frost-free days: not known",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
       ({ less: "Less water than now", "about the same": "About the same water", more: "More water than now", unknown: "Water: not known" })[w],
     addsN: "May add nitrogen",
     noN: "Adds no nitrogen",
-    tapOption: (period: string) => `Tap an option to see why. Frost: NASA POWER, ${period}. Crops: FAO guide (UN food agency)`,
+    // Says which rule the count uses, so it is not confused with "When to sow" (one fixed sowing date).
+    tapOption: (period: string) =>
+      `Frost-free days: years when the gap between the last spring frost and the first autumn frost was long enough for every crop, if sown right after the last frost. Frost: NASA POWER, ${period}. Crops: FAO guide (UN food agency)`,
     notUsed: (min: number, max: number, cur: string) => `Not used: enter whole days, ${min}–${max}. Still using ${cur}.`,
     noValue: "no value",
     faoGuide: (r: string, mine: boolean) => `FAO guide: ${r}${mine ? " · using your value" : ""}`,
@@ -141,7 +143,7 @@ const T = copy(
     notKnow: "What we don't know",
     nk1: "FAO values are rough global guides, not local measurements",
     nk2: "Nitrogen values are from Saskatchewan, Canada, not Kazakhstan. This stand-in is our choice and needs checking.",
-    nk3: "No data on your soil, pests, diseases, prices, markets, sowing dates or equipment, so income cannot be compared.",
+    nk3: "No data on your soil, pests, diseases, prices, markets or equipment, so income cannot be compared.",
     nkWater: (names: string) => `No FAO water value for ${names}.`,
     nkDays: (names: string) => `No days to harvest for ${names}, so the frost check skips it. You can enter your own above.`,
     nk4: "Fitting between frosts does not mean a good crop: sowing date, soil moisture and heat matter too.",
@@ -205,7 +207,8 @@ const T = copy(
       ({ less: "Меньше воды, чем сейчас", "about the same": "Воды примерно столько же", more: "Больше воды, чем сейчас", unknown: "Вода: неизвестно" })[w],
     addsN: "Может дать почве азот",
     noN: "Азот не добавляет",
-    tapOption: (period: string) => `Нажмите на вариант — покажем почему. Заморозки: NASA POWER, ${period}. Культуры: справочник FAO (ООН)`,
+    tapOption: (period: string) =>
+      `Дни без заморозков: годы, когда промежутка между последним весенним и первым осенним заморозком хватало каждой культуре при посеве сразу после последнего заморозка. Заморозки: NASA POWER, ${period}. Культуры: справочник FAO (ООН)`,
     notUsed: (min: number, max: number, cur: string) => `Не принято: целое число дней от ${min} до ${max}. Пока стоит ${cur}.`,
     noValue: "без значения",
     faoGuide: (r: string, mine: boolean) => `Справочник FAO: ${r}${mine ? " · стоит ваше значение" : ""}`,
@@ -266,7 +269,7 @@ const T = copy(
     notKnow: "Чего мы не знаем",
     nk1: "Значения FAO — грубые мировые ориентиры, а не местные замеры",
     nk2: "Данные по азоту — из Саскачевана (Канада), а не из Казахстана. Это наша замена, её нужно проверить.",
-    nk3: "Нет данных о вашей почве, вредителях, болезнях, ценах, рынках, сроках сева и технике, поэтому доход не сравнить.",
+    nk3: "Нет данных о вашей почве, вредителях, болезнях, ценах, рынках и технике, поэтому доход не сравнить.",
     nkWater: (names: string) => `Нет значения FAO по воде для: ${names}.`,
     nkDays: (names: string) => `Нет дней до уборки для: ${names}, поэтому проверка заморозков это пропускает. Можно ввести своё значение выше.`,
     nk4: "Успеть между заморозками — ещё не хороший урожай: важны и срок сева, и влага в почве, и жара.",
@@ -330,7 +333,8 @@ const T = copy(
       ({ less: "Қазіргіден су азырақ", "about the same": "Су шамамен бірдей", more: "Қазіргіден су көбірек", unknown: "Су: белгісіз" })[w],
     addsN: "Топыраққа азот бере алады",
     noN: "Азот қоспайды",
-    tapOption: (period: string) => `Нұсқаны басыңыз — себебін көрсетеміз. Үсіктер: NASA POWER, ${period}. Дақылдар: FAO анықтамалығы (БҰҰ)`,
+    tapOption: (period: string) =>
+      `Үсіксіз күндер: соңғы үсіктен кейін бірден егілсе, көктемгі соңғы және күзгі алғашқы үсік арасындағы аралық әр дақылға жеткен жылдар. Үсіктер: NASA POWER, ${period}. Дақылдар: FAO анықтамалығы (БҰҰ)`,
     notUsed: (min: number, max: number, cur: string) => `Қабылданбады: ${min}–${max} аралығындағы бүтін күн санын енгізіңіз. Қазір қолданылатыны: ${cur}.`,
     noValue: "мәнсіз",
     faoGuide: (r: string, mine: boolean) => `FAO анықтамалығы: ${r}${mine ? " · сіздің мәніңіз қолданылады" : ""}`,
@@ -391,7 +395,7 @@ const T = copy(
     notKnow: "Біз не білмейміз",
     nk1: "FAO мәндері — жергілікті өлшем емес, шамамен алынған әлемдік бағдарлар",
     nk2: "Азот деректері Қазақстаннан емес, Саскачеваннан (Канада) алынған. Бұл біздің алмастыруымыз, оны тексеру керек.",
-    nk3: "Топырағыңыз, зиянкестер, аурулар, бағалар, нарықтар, егу мерзімі және техника туралы деректер жоқ, сондықтан табысты салыстыру мүмкін емес.",
+    nk3: "Топырағыңыз, зиянкестер, аурулар, бағалар, нарықтар және техника туралы деректер жоқ, сондықтан табысты салыстыру мүмкін емес.",
     nkWater: (names: string) => `Су бойынша FAO мәні жоқ: ${names}.`,
     nkDays: (names: string) => `Жинауға дейінгі күндер жоқ: ${names}, сондықтан үсік тексерісі оны өткізіп жібереді. Жоғарыда өз мәніңізді енгізуге болады.`,
     nk4: "Үсіктер арасында үлгеру — әлі жақсы өнім емес: егу мерзімі де, топырақ ылғалы да, ыстық та маңызды.",
@@ -561,7 +565,8 @@ export function RotationSection({ series, input, onChange }: Props) {
             {t.daysA1} <Src tag="C1" />. {t.daysA2}
           </p>
         </details>
-        {options && !options.some((o) => o.kind === "water") && (
+        {/* Only when no shown option uses less water; a legume option can be the less-water one too. */}
+        {options && !options.some((o) => o.kind === "water" || (o.kind !== "current" && o.water === "less")) && (
           <details className={styles.details}>
             <summary>{t.waterQ}</summary>
             <p className={styles.muted}>

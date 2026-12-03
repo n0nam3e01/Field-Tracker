@@ -3,7 +3,6 @@
 import { Hint } from "@/components/Hint";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import dynamic from "next/dynamic";
-import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { LangSwitch } from "@/components/LangSwitch";
 import switchStyles from "@/components/ThemeSwitch.module.css";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -87,7 +86,9 @@ const T = copy(
     cropSources: "Where the crop data comes from",
     landSources: "Where the land figures come from",
     read: "checked",
-    limits: "Weather alone cannot show crop damage. Check the field.",
+    // The one limits line under the result (it replaced three separate disclaimers).
+    limits: (ns: number, ew: number) =>
+      `Past weather for the area (about ${ns} × ${ew} km), not your exact field. Not a forecast and not crop damage. Check the field and ask an agronomist.`,
     notKnow: "What we don't know",
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Your field. Numbers are averages over about ${ns} × ${ew} km, so a hollow, slope or lake nearby is not seen.`,
@@ -100,10 +101,10 @@ const T = copy(
     tabCrops: "Crops",
     tabSources: "Sources",
     placesAndMap: "Places and map",
-    lead: "Weather around your field since 1981, in plain words.",
+    // NASA is credited only for the weather; the crop values come from FAO and Saskatchewan.
+    lead: "Frost and dry spells in your area since 1981 (NASA data), and which crops fit.",
     exampleTitle: (place: string) => `Example: ${place}.`,
     exampleButton: "Choose my place",
-    footer: "Use with local farming advice.",
     imagery: "Imagery",
     zoomIn: "Zoom in (+), then tap the field corners",
     corners: (n: number) => `${n} ${plural("en", n, ["corner", "corners"])}`,
@@ -170,7 +171,8 @@ const T = copy(
     cropSources: "Откуда данные о культурах",
     landSources: "Откуда цифры о землях",
     read: "проверено",
-    limits: "По погоде не видно, пострадали ли посевы. Проверьте поле.",
+    limits: (ns: number, ew: number) =>
+      `Прошлая погода по округе (около ${ns} × ${ew} км), а не по вашему полю. Не прогноз и не оценка вреда посевам. Проверьте поле и спросите агронома.`,
     notKnow: "Чего мы не знаем",
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Ваше поле. Цифры — среднее примерно по ${ns} × ${ew} км, поэтому низину, склон или озеро рядом не видно.`,
@@ -183,10 +185,9 @@ const T = copy(
     tabCrops: "Культуры",
     tabSources: "Источники",
     placesAndMap: "Места и карта",
-    lead: "Погода у вашего поля с 1981 года — простыми словами.",
+    lead: "Заморозки и засухи в вашем районе с 1981 года (данные NASA) и какие культуры успевают.",
     exampleTitle: (place: string) => `Пример: ${place}.`,
     exampleButton: "Выбрать своё место",
-    footer: "Сверяйтесь с местными агрономами.",
     imagery: "Снимки",
     zoomIn: "Приблизьте (+) и отметьте углы поля",
     corners: (n: number) => `${n} ${plural("ru", n, ["угол", "угла", "углов"])}`,
@@ -253,7 +254,8 @@ const T = copy(
     cropSources: "Дақылдар туралы деректер қайдан",
     landSources: "Жер туралы сандар қайдан",
     read: "тексерілді",
-    limits: "Ауа райынан егіннің зақымданғаны көрінбейді. Алқапты тексеріңіз.",
+    limits: (ns: number, ew: number) =>
+      `Аумақ бойынша өткен ауа райы (шамамен ${ns} × ${ew} км), сіздің алқабыңыз емес. Болжам емес және егінге зиян бағасы емес. Алқапты тексеріп, агрономнан сұраңыз.`,
     notKnow: "Біз не білмейміз",
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Сіздің алқабыңыз. Сандар — шамамен ${ns} × ${ew} км аумақтың орташасы, сондықтан маңайдағы ойпат, беткей немесе көл көрінбейді.`,
@@ -266,10 +268,9 @@ const T = copy(
     tabCrops: "Дақылдар",
     tabSources: "Дереккөздер",
     placesAndMap: "Орындар және карта",
-    lead: "1981 жылдан бергі алқабыңыз маңындағы ауа райы — қарапайым тілмен.",
+    lead: "Сіздің ауданыңыздағы 1981 жылдан бергі үсік пен құрғақшылық (NASA деректері) және қай дақылдар үлгереді.",
     exampleTitle: (place: string) => `Мысал: ${place}.`,
     exampleButton: "Өз орнымды таңдау",
-    footer: "Жергілікті агрономдармен ақылдасыңыз.",
     imagery: "Суреттер",
     zoomIn: "Жақындатып (+), алқаптың бұрыштарын белгілеңіз",
     corners: (n: number) => `${n} бұрыш`,
@@ -932,7 +933,7 @@ export default function Home() {
           <button type="button" className={styles.continueButton} onClick={compareCrops}>
             {t.compareCrops}
           </button>
-          <p className={styles.limits}>{t.limits}</p>
+          <p className={styles.limits}>{t.limits(Math.round(cell.northSouth), Math.round(cell.eastWest))}</p>
           <details id="season-details" className={styles.more}>
             <summary>{t.seasonDetails}</summary>
             <h3 className={styles.healthTitle}>{t.fieldHealth} <Hint term="levels" /></h3>
@@ -977,7 +978,6 @@ export default function Home() {
               </ul>
             </details>
           </details>
-          {!example && <ShareBar url={shareUrl} />}
         </>
       )}
     </>
@@ -1001,16 +1001,12 @@ export default function Home() {
             <h1>Field Tracker</h1>
             <div className={switchStyles.headerSwitches}>
               <LangSwitch />
-              <ThemeSwitch />
             </div>
           </div>
           <p className={styles.lead}>{t.lead}</p>
         </header>
         {placesBlock}
         {viewBlock}
-        <footer className={styles.footer}>
-          <p>{t.footer}</p>
-        </footer>
       </aside>
 
       <div className={styles.mapLayer}>
@@ -1093,8 +1089,8 @@ export default function Home() {
         </p>
         {example && selectedPoint ? (
           <div className={styles.exampleBanner} role="note">
-            <p><strong>{t.exampleTitle(placeLabel(lang, selectedPoint.id, selectedPoint.label))}</strong> {t.getsTitle}</p>
-            {getsList}
+            {/* One line: the tabs below already show what the farmer gets. */}
+            <p><strong>{t.exampleTitle(placeLabel(lang, selectedPoint.id, selectedPoint.label))}</strong></p>
             <button type="button" className={styles.changeLocation} onClick={focusPlaces}>{t.exampleButton}</button>
           </div>
         ) : selectedPoint && (

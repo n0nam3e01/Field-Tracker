@@ -15,11 +15,9 @@ const T = copy(
     milder: "← milder",
     harsher: "harsher →",
     legend: { normal: "Normal", watch: "Watch: worst quarter", unusual: "Unusual: worst tenth" } as Record<Level, string>,
-    open: "Tap a row for numbers and tips.",
     source: (models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
       `NASA POWER (${models}), ${win} ${year}${soFar ? `, so far (to ${soFar})` : ""}, data to ${through}. Area about ${ns} × ${ew} km around the point, not your field. We chose the zone limits; they are not a crop-damage threshold.`,
     soilNote: " Soil moisture is a model estimate.",
-    notForecast: "This is the season's weather, not a forecast and not crop damage.",
   },
   {
     title: (year: number) => `Каким был сезон ${year}`,
@@ -27,11 +25,9 @@ const T = copy(
     milder: "← мягче",
     harsher: "тяжелее →",
     legend: { normal: "Норма", watch: "Внимание: худшая четверть", unusual: "Необычно: худшая десятая часть" },
-    open: "Нажмите на строку, чтобы увидеть цифры и советы.",
     source: (models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
       `NASA POWER (${models}), ${win} ${year}${soFar ? `, пока (по ${soFar})` : ""}, данные по ${through}. Округа около ${ns} × ${ew} км вокруг точки, не ваше поле. Границы зон выбрали мы; это не порог вреда посевам.`,
     soilNote: " Влажность почвы — модельная оценка.",
-    notForecast: "Это погода сезона, а не прогноз и не оценка вреда посевам.",
   },
   {
     title: (year: number) => `${year} маусымы қандай болды`,
@@ -39,11 +35,9 @@ const T = copy(
     milder: "← жеңілірек",
     harsher: "ауырырақ →",
     legend: { normal: "Қалыпты", watch: "Байқаңыз: ең нашар төрттен бір", unusual: "Әдеттен тыс: ең нашар оннан бір" },
-    open: "Сандар мен кеңестерді көру үшін жолды басыңыз.",
     source: (models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
       `NASA POWER (${models}), ${win} ${year}${soFar ? `, әзірге (соңғы дерек күні — ${soFar})` : ""}, соңғы дерек күні — ${through}. Нүкте айналасындағы шамамен ${ns} × ${ew} км аумақ, сіздің алқабыңыз емес. Аймақ шектерін біз таңдадық; бұл егінге зиян шегі емес.`,
     soilNote: " Топырақ ылғалдылығы — модельдік баға.",
-    notForecast: "Бұл маусымның ауа райы, болжам емес және егінге зиян бағасы емес.",
   },
 );
 
@@ -93,11 +87,12 @@ export function RiskChart({
           const level = th.ranking.level;
           return (
             <li key={th.id} className={styles[level]}>
-              <button type="button" className={styles.row} onClick={() => onOpen(th.id)} aria-describedby="risk-open">
+              <button type="button" className={styles.row} onClick={() => onOpen(th.id)}>
                 <span className={styles.rowHead}>
                   <LevelIcon level={level} />
                   <span className={styles.rowTitle}>{threatTitle(lang, th.id)}</span>
                   <span className={styles.word}>{LEVEL_WORD[lang][level]}</span>
+                  <span className={styles.chevron} aria-hidden="true" />
                 </span>
                 <span className={styles.track} aria-hidden="true">
                   {zones.map((z) => (
@@ -126,8 +121,6 @@ export function RiskChart({
           <Hint term="levels" />
         </li>
       </ul>
-      <p id="risk-open" className={styles.note}>{t.open}</p>
-      <p className={styles.note}>{t.notForecast}</p>
       <p className={styles.source}>
         {t.source(
           models,

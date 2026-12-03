@@ -55,6 +55,8 @@
 .normal .word { background: var(--normal-bg); }
 .watch .word { background: var(--watch-bg); }
 .unusual .word { background: var(--unusual-bg); }
+/* Shows the row opens its details (replaces the "Tap a row" line). */
+.chevron { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); margin: 0 var(--space-1) 0 var(--space-1); }
 .compare { font-size: var(--step--1); color: var(--muted); line-height: 1.4; }
 
 .track {
@@ -113,5 +115,4 @@
 .legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .swatch { display: inline-block; width: 22px; height: 12px; border-radius: 2px; }
 
-.note { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--muted); }
 .source { margin: var(--space-2) 0 0; font-size: var(--step--1); color: var(--muted); line-height: 1.45; }

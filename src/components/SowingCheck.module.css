@@ -44,7 +44,6 @@
 }
 .ticks { position: relative; height: 1.4em; margin-top: 2px; font-size: var(--step--1); color: var(--muted); }
 .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.ticks span:first-child { transform: none; }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--step--1); color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: var(--space-1); }
 .legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; }

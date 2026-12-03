@@ -11,8 +11,6 @@ const T = copy(
     noService: "Could not reach the summary service. Check your internet connection.",
     title: "Summary",
     writing: "Writing a short summary of the options below…",
-    factsBelow: "The table and cards below have all the facts.",
-    tryAgain: "Try again",
     label: (model: string, created: string) =>
       `Written by AI (Google ${model})${created ? `, ${created}` : ""} from the cards below. Every number is checked against the cards. The cards are the reference.`,
   },
@@ -21,8 +19,6 @@ const T = copy(
     noService: "Не удалось связаться со службой сводки. Проверьте подключение к интернету.",
     title: "Кратко",
     writing: "Пишем короткую сводку по вариантам ниже…",
-    factsBelow: "Все факты есть в карточках ниже.",
-    tryAgain: "Попробовать снова",
     label: (model: string, created: string) =>
       `Написано ИИ (Google ${model})${created ? `, ${created}` : ""} по карточкам ниже. Каждое число сверено с карточками. Карточки — главный источник.`,
   },
@@ -31,8 +27,6 @@ const T = copy(
     noService: "Қорытынды қызметіне қосылу мүмкін болмады. Интернетті тексеріңіз.",
     title: "Қысқаша",
     writing: "Төмендегі нұсқалар бойынша қысқа қорытынды жазылып жатыр…",
-    factsBelow: "Барлық деректер төмендегі карточкаларда бар.",
-    tryAgain: "Қайталау",
     label: (model: string, created: string) =>
       `ЖИ жазған (Google ${model})${created ? `, ${created}` : ""}, төмендегі карточкалар бойынша. Әр сан карточкалармен тексерілді. Негізгі дереккөз — карточкалар.`,
   },
@@ -46,6 +40,8 @@ type State =
 
 /** The advice line of the summary, in each language. */
 const ADVICE = /^(Advice|Совет|Кеңес)\s*:/;
+/** The closing "talk to an agronomist" line, in each language. */
+const BEFORE = /^(Before you decide|Перед решением|Шешім алдында)\s*:/;
 
 // One request per set of facts per page visit.
 const cache = new Map<string, Extract<State, { s: "done" }>>();
@@ -78,8 +74,6 @@ export function RotationSummary({ facts }: { facts: SummaryFacts }) {
   const [state, setState] = useState<{ key: string; st: State }>({ key, st: { s: "idle" } });
   const st: State = cache.get(key) ?? (state.key === key ? state.st : { s: "idle" });
 
-  const run = () => void requestSummary(key, factsLang, (st) => setState({ key, st }));
-
   // Runs by itself once the farmer has filled in the rotation; waits a moment so quick changes send one request.
   const idle = st.s === "idle";
   useEffect(() => {
@@ -88,42 +82,33 @@ export function RotationSummary({ facts }: { facts: SummaryFacts }) {
     return () => clearTimeout(timer);
   }, [key, idle, factsLang]);
 
-  const lines = st.s === "done" ? st.text.split("\n").map((l) => l.trim()).filter(Boolean) : [];
-  // Keep the answer's order ("In short", the option lines, "Advice", …); consecutive "- " lines form one list.
-  const blocks: { list: boolean; lines: string[] }[] = [];
-  for (const l of lines) {
-    const item = l.startsWith("- ");
-    const last = blocks[blocks.length - 1];
-    if (item && last?.list) last.lines.push(l.slice(2));
-    else blocks.push({ list: item, lines: [item ? l.slice(2) : l] });
-  }
+  // Only the advice and the "talk to an agronomist" line are shown: the other lines repeated the option cards
+  // right below. The whole answer is still checked number by number on the server.
+  // Markdown marks ("- ", "**") are removed first, so "**Advice:**" still counts as the advice line.
+  const lines =
+    st.s === "done"
+      ? st.text
+          .split("\n")
+          .map((l) => l.replace(/\*\*/g, "").replace(/^[-*\s]+/, "").trim())
+          .filter((l) => ADVICE.test(l) || BEFORE.test(l))
+      : [];
+
+  // Optional: if the service is unreachable (no internet at a demo) or the answer has no advice line, the box is
+  // left out; the cards hold every fact.
+  if (st.s === "error" || (st.s === "done" && lines.length === 0)) return null;
 
   return (
     <section className={styles.aiBox} aria-labelledby="ai-summary-title" aria-busy={st.s === "loading"} aria-live="polite">
       <h4 id="ai-summary-title" className={styles.aiTitle}>{t.title}</h4>
       {(st.s === "idle" || st.s === "loading") && <p className={styles.muted}>{t.writing}</p>}
-      {st.s === "error" && (
-        <div role="status">
-          <p className={styles.muted}>{st.message} {t.factsBelow}</p>
-          <button type="button" className={styles.aiButton} onClick={run}>
-            {t.tryAgain}
-          </button>
-        </div>
-      )}
       {st.s === "done" && (
         <>
-          {blocks.map((b, i) =>
-            b.list ? (
-              <ul key={i} className={styles.aiList}>
-                {b.lines.map((l, j) => <li key={j}>{l}</li>)}
-              </ul>
-            ) : (
-              // The advice line stands out: it is the one thing a farmer should take away.
-              <p key={i} className={ADVICE.test(b.lines[0]!) ? styles.aiAdvice : undefined}>
-                {b.lines[0]}
-              </p>
-            ),
-          )}
+          {lines.map((l, i) => (
+            // The advice line stands out: it is the one thing a farmer should take away.
+            <p key={i} className={ADVICE.test(l) ? styles.aiAdvice : undefined}>
+              {l}
+            </p>
+          ))}
           <p className={styles.aiLabel}>{t.label(st.model, st.created)}</p>
         </>
       )}

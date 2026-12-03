@@ -38,14 +38,15 @@ const T = copy(
     yours: "Your value.",
     reset: "Reset",
     result: (ok: number, total: number) => `${ok} of ${total} ${yearsOf("en", total)}`,
-    resultText: (period: string) => `had no frost from sowing to harvest (${period}, NASA POWER).`,
+    // Names the fixed dates, so it cannot be confused with the rotation cards' count (any long-enough gap between frosts).
+    resultText: (period: string, sow: string, harvest: string) => `had no frost between sowing on ${sow} and harvest on ${harvest} (${period}, NASA POWER).`,
+    resultTextLate: (period: string, sow: string) => `had no frost from sowing on ${sow} to a harvest after 31 Dec (${period}, NASA POWER).`,
     limitShort: "From past years: not a forecast, not a yield estimate. Area weather, not your exact field.",
     more: "More",
     yearsTitle: "Years with frost",
     springYears: "Frost on or after sowing",
     autumnYears: "Frost before harvest",
     none: "none",
-    dragHint: "Drag the bar: the middle moves the sowing date, the ends change the days.",
     earlier: "One day earlier",
     later: "One day later",
     fewer: "One day fewer",
@@ -76,14 +77,14 @@ const T = copy(
     yours: "Ваше значение.",
     reset: "Сбросить",
     result: (ok: number, total: number) => `${ok} из ${total} ${plural("ru", total, ["года", "лет", "лет"])}`,
-    resultText: (period: string) => `без заморозка от посева до уборки (${period}, NASA POWER).`,
+    resultText: (period: string, sow: string, harvest: string) => `без заморозка от посева ${sow} до уборки ${harvest} (${period}, NASA POWER).`,
+    resultTextLate: (period: string, sow: string) => `без заморозка от посева ${sow} до уборки после 31 декабря (${period}, NASA POWER).`,
     limitShort: "По прошлым годам: не прогноз и не оценка урожая. Погода по округе, а не точно по вашему полю.",
     more: "Подробнее",
     yearsTitle: "Годы с заморозком",
     springYears: "Заморозок в день посева или позже",
     autumnYears: "Заморозок до уборки",
     none: "нет",
-    dragHint: "Полосу можно тянуть: за середину — дата посева, за края — срок.",
     earlier: "На день раньше",
     later: "На день позже",
     fewer: "На день меньше",
@@ -114,14 +115,14 @@ const T = copy(
     yours: "Сіздің мәніңіз.",
     reset: "Қалпына келтіру",
     result: (ok: number, total: number) => `${total} жылдың ${ok} жылында`,
-    resultText: (period: string) => `егуден жинауға дейін үсік болмады (${period}, NASA POWER).`,
+    resultText: (period: string, sow: string, harvest: string) => `егу (${sow}) мен жинау (${harvest}) аралығында үсік болмады (${period}, NASA POWER).`,
+    resultTextLate: (period: string, sow: string) => `егу (${sow}) мен 31 желтоқсаннан кейінгі жинау аралығында үсік болмады (${period}, NASA POWER).`,
     limitShort: "Өткен жылдар бойынша: бұл болжам емес, өнім көлемін де бағаламайды. Ауа райы аумақ бойынша, дәл сіздің алқабыңыз бойынша емес.",
     more: "Толығырақ",
     yearsTitle: "Үсік болған жылдар",
     springYears: "Егу күні немесе одан кейін үсік",
     autumnYears: "Жинауға дейін үсік",
     none: "жоқ",
-    dragHint: "Жолақты сүйреуге болады: ортасынан — егу күні, шеттерінен — мерзім.",
     earlier: "Бір күн ертерек",
     later: "Бір күн кешірек",
     fewer: "Бір күн аз",
@@ -235,8 +236,8 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
   const cell = cellSizeKm(lat);
   const springYears = rows.filter((r) => r.frost === "spring").map((r) => r.year);
   const autumnYears = rows.filter((r) => r.frost === "autumn").map((r) => r.year);
-  // Month ticks on the 1st of Mar..Nov (non-leap days of year).
-  const ticks = [60, 91, 121, 152, 182, 213, 244, 274, 305].map((d, i) => ({ d, label: months[i + 2]! }));
+  // Month ticks on the 1st of Apr..Nov (non-leap days of year). March is left out: at the track's edge its label ran into April's.
+  const ticks = [91, 121, 152, 182, 213, 244, 274, 305].map((d, i) => ({ d, label: months[i + 3]! }));
 
   return (
     <section aria-labelledby={`${id}-h`} className={styles.block}>
@@ -271,7 +272,6 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
           <span><i className={styles.keyWindow} />{t.legendWindow}</span>
           <span><i className={styles.keyMedian} />{t.legendMedian}</span>
         </div>
-        <p className={styles.hint}>{t.dragHint}</p>
       </div>
 
       <p className={styles.line}>{t.spring(formatDoy(dates.springMedian, lang), formatDoy(dates.spring9of10, lang))} <Hint term="nineOfTen" /></p>
@@ -336,7 +336,7 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
       </div>
 
       <p className={styles.result} role="status">
-        <strong className={styles.big}>{t.result(ok, rows.length)}</strong> {t.resultText(period)}
+        <strong className={styles.big}>{t.result(ok, rows.length)}</strong> {harvestDoy > 365 ? t.resultTextLate(period, formatDoy(sow, lang)) : t.resultText(period, formatDoy(sow, lang), formatDoy(harvestDoy, lang))}
       </p>
       <p className={styles.limits}>{t.limitShort}</p>
       <details className={styles.details}>
