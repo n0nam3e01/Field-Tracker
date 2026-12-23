@@ -92,7 +92,8 @@ describe("buildOptions", () => {
   it("skips the legume option when a legume is already there", () => {
     // Lentil (>=150 days) fits 1 of 3 years, so the season rule swaps it for pea.
     const o = buildOptions(["wheat", "lentil", "barley"], "soil", years);
-    expect(o.map((x) => x.kind)).toEqual(["current", "season", "water"]);
+    // The water rule would put pea next to lentil (a legume next to a legume), so the family rule fills the third slot.
+    expect(o.map((x) => x.kind)).toEqual(["current", "season", "family"]);
     expect(o[1]!.cropIds).toEqual(["wheat", "pea", "barley"]);
   });
   it("flags legumesExcluded only when a separate legume option exists", () => {

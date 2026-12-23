@@ -2,9 +2,11 @@
 .card {
   margin: 0 0 var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  /* A tinted layer of the same glass (no blur of its own), so the panel reads as one piece. */
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius);
+  background: var(--ctl-fill);
+  box-shadow: var(--ctl-shadow);
 }
 .title {
   display: flex;
@@ -42,11 +44,15 @@
   text-align: left;
   cursor: pointer;
 }
-.row:hover { background: var(--selected-bg); }
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--selected-bg); } }
+.row { transition: transform 120ms var(--ease-out); }
+.row:active { transform: scale(0.99); }
 .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rowHead { display: flex; align-items: center; gap: var(--space-2); }
 .rowTitle { flex: 1; min-width: 0; font-size: var(--step-0); font-weight: 650; }
 .word {
+  display: inline-block;
+  margin-top: var(--space-1);
   font-weight: 700;
   font-size: var(--step--1);
   padding: var(--space-1) var(--space-3);
@@ -55,8 +61,15 @@
 .normal .word { background: var(--normal-bg); }
 .watch .word { background: var(--watch-bg); }
 .unusual .word { background: var(--unusual-bg); }
-/* Shows the row opens its details (replaces the "Tap a row" line). */
-.chevron { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); margin: 0 var(--space-1) 0 var(--space-1); }
+/* Down when closed, up when open: the row opens its details in place. Purpose: state indication. */
+.chevron { flex: none; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); margin: 0 var(--space-1); transition: transform var(--dur) var(--ease-out); }
+.open .chevron { transform: translateY(2px) rotate(-135deg); }
+/* The value sits under the title, so a long title, the value and the level chip never overflow a narrow panel. */
+.value { display: block; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Details open under their own row; a short fade so the block does not pop in. */
+.more { padding: 0 0 var(--space-3); animation: more-in 160ms var(--ease-out) both; }
+@keyframes more-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .more { animation: none; } }
 .compare { font-size: var(--step--1); color: var(--muted); line-height: 1.4; }
 
 .track {

@@ -4,6 +4,7 @@ import { Hint } from "@/components/Hint";
 import { PlaceSearch } from "@/components/PlaceSearch";
 import dynamic from "next/dynamic";
 import { LangSwitch } from "@/components/LangSwitch";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import switchStyles from "@/components/ThemeSwitch.module.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatWindow } from "@/lib/indices/format";
@@ -23,14 +24,13 @@ import { centroid, m2ToHa, MIN_DRAW_ZOOM, MIN_FIELD_M2, polygonAreaM2, selfInter
 import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, latestImageryDate, type ViewMode } from "@/lib/map/gibs";
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
-import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
-import { ActionsNow, LEVEL_WORD, SeasonAnswer, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
+import { EXAMPLE_ROTATION, ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
+import { ActionsNow, LEVEL_WORD, SeasonAnswer, seasonHeadline, threatTitle, ThreatBody } from "@/components/ThreatCard";
 import { RiskChart } from "@/components/RiskChart";
-import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
+import { useLiquidGlass } from "@/components/LiquidGlass";
 import { copy, useLang } from "@/lib/i18n/lang";
 import { fullDate, placeLabel, placeRegion, plural } from "@/lib/i18n/format";
-import { smoothPage, smoothWheel } from "@/lib/smoothScroll";
 import { LandCondition, LandSources } from "@/components/LandCondition";
 import { DAYS_MAX, DAYS_MIN, SOW_MAX, SOW_MIN, SowingCheck, type SowingInput } from "@/components/SowingCheck";
 import { PrintSheet } from "@/components/PrintSheet";
@@ -71,7 +71,7 @@ const T = copy(
     sourceLine: (through: string) => `Source: NASA POWER, data to ${through}`,
     seasonEnded: " · Season over",
     seasonSoFar: (through: string) => ` · Season in progress: counted to ${through}, may still change`,
-    compareCrops: "Compare crops",
+    compareCrops: "Which crops have time before frost",
     fieldHealth: "How the season went",
     monthly: "A usual year by month",
     noTypicalYear: "No full year in the data here, so no usual-year table.",
@@ -93,7 +93,7 @@ const T = copy(
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Your field. Numbers are averages over about ${ns} × ${ew} km, so a hollow, slope or lake nearby is not seen.`,
       "Measurements on your farm. NASA POWER is a model estimate (MERRA-2 reanalysis), checked against one weather station (Kustanai) near one of the saved towns only.",
-      `Crop damage or yield. “Unusual” means unusual here since ${since}, not that crops were harmed.`,
+      `Crop damage or yield. “Much worse than usual” compares with this place since ${since}; it does not mean crops were harmed.`,
       "Soil type, pests, prices, markets: no data.",
       "The future. Past seasons only; not a forecast.",
     ],
@@ -102,8 +102,8 @@ const T = copy(
     tabSources: "Sources",
     placesAndMap: "Places and map",
     // NASA is credited only for the weather; the crop values come from FAO and Saskatchewan.
-    lead: "Frost and dry spells in your area since 1981 (NASA data), and which crops fit.",
-    exampleTitle: (place: string) => `Example: ${place}.`,
+    lead: "How frost and dry spells went in your area since 1981 (NASA data), and which crops have time to grow between spring and autumn frost.",
+    exampleTitle: (place: string) => `This is an example for ${place}, not your land.`,
     exampleButton: "Choose my place",
     imagery: "Imagery",
     zoomIn: "Zoom in (+), then tap the field corners",
@@ -156,7 +156,7 @@ const T = copy(
     sourceLine: (through: string) => `Источник: NASA POWER, данные по ${through}`,
     seasonEnded: " · Сезон завершён",
     seasonSoFar: (through: string) => ` · Сезон идёт: посчитано по ${through}, цифры могут измениться`,
-    compareCrops: "Сравнить культуры",
+    compareCrops: "Какие культуры успевают до заморозков",
     fieldHealth: "Как прошёл сезон",
     monthly: "Обычный год по месяцам",
     noTypicalYear: "В данных нет полного года, поэтому таблицы нет.",
@@ -177,7 +177,7 @@ const T = copy(
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Ваше поле. Цифры — среднее примерно по ${ns} × ${ew} км, поэтому низину, склон или озеро рядом не видно.`,
       "Замеры в хозяйстве. NASA POWER — модельная оценка (реанализ MERRA-2), сверена только с одной метеостанцией (Кустанай) у одного из сохранённых городов.",
-      `Вред посевам и урожай. «Необычно» — необычно здесь с ${since} года, а не вред посевам.`,
+      `Вред посевам и урожай. «Намного хуже обычного» — по сравнению с этим местом с ${since} года, а не вред посевам.`,
       "Тип почвы, вредители, цены, рынки: данных нет.",
       "Будущее. Только прошлые сезоны, это не прогноз.",
     ],
@@ -185,8 +185,8 @@ const T = copy(
     tabCrops: "Культуры",
     tabSources: "Источники",
     placesAndMap: "Места и карта",
-    lead: "Заморозки и засухи в вашем районе с 1981 года (данные NASA) и какие культуры успевают.",
-    exampleTitle: (place: string) => `Пример: ${place}.`,
+    lead: "Заморозки и засухи в вашем районе с 1981 года (данные NASA) и какие культуры успевают вырасти между весенним и осенним заморозком.",
+    exampleTitle: (place: string) => `Это пример для места «${place}», а не для вашей земли.`,
     exampleButton: "Выбрать своё место",
     imagery: "Снимки",
     zoomIn: "Приблизьте (+) и отметьте углы поля",
@@ -239,7 +239,7 @@ const T = copy(
     sourceLine: (through: string) => `Дереккөз: NASA POWER, соңғы дерек күні — ${through}`,
     seasonEnded: " · Маусым аяқталды",
     seasonSoFar: (through: string) => ` · Маусым жүріп жатыр: соңғы дерек күні — ${through}, сандар өзгеруі мүмкін`,
-    compareCrops: "Дақылдарды салыстыру",
+    compareCrops: "Қай дақылдар үсікке дейін үлгереді",
     fieldHealth: "Маусым қалай өтті",
     monthly: "Айлар бойынша әдеттегі жыл",
     noTypicalYear: "Деректерде толық жыл жоқ, сондықтан кесте жоқ.",
@@ -260,7 +260,7 @@ const T = copy(
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Сіздің алқабыңыз. Сандар — шамамен ${ns} × ${ew} км аумақтың орташасы, сондықтан маңайдағы ойпат, беткей немесе көл көрінбейді.`,
       "Шаруашылықтағы өлшемдер. NASA POWER — модельдік бағалау (MERRA-2 реанализі), тек бір сақталған қала маңындағы бір метеостанциямен (Қостанай) салыстырылған.",
-      `Егінге зиян және өнім. «Әдеттен тыс» — ${since} жылдан бері осында әдеттен тыс, егінге зиян емес.`,
+      `Егінге зиян және өнім. «Әдеттегіден әлдеқайда нашар» — осы жермен ${since} жылдан бері салыстыру, егінге зиян емес.`,
       "Топырақ түрі, зиянкестер, бағалар, нарықтар: деректер жоқ.",
       "Болашақ. Тек өткен маусымдар, бұл болжам емес.",
     ],
@@ -269,7 +269,7 @@ const T = copy(
     tabSources: "Дереккөздер",
     placesAndMap: "Орындар және карта",
     lead: "Сіздің ауданыңыздағы 1981 жылдан бергі үсік пен құрғақшылық (NASA деректері) және қай дақылдар үлгереді.",
-    exampleTitle: (place: string) => `Мысал: ${place}.`,
+    exampleTitle: (place: string) => `Бұл «${place}» үшін мысал, сіздің жеріңіз емес.`,
     exampleButton: "Өз орнымды таңдау",
     imagery: "Суреттер",
     zoomIn: "Жақындатып (+), алқаптың бұрыштарын белгілеңіз",
@@ -335,18 +335,13 @@ export default function Home() {
   const [loaded, setLoaded] = useState<{ key: string; result: Load<PowerSeries> } | null>(null);
   const seasonRef = useRef<HTMLElement>(null);
   const placesRef = useRef<HTMLElement>(null);
-  // Smooth wheel, touchpad and keyboard scrolling: inside the two floating panels, and for the whole page on narrow
-  // screens (see src/lib/smoothScroll.ts). The map keeps its own wheel zoom.
-  useEffect(() => {
-    const offs = [placesRef.current, seasonRef.current].filter((el): el is HTMLElement => !!el).map(smoothWheel);
-    offs.push(smoothPage());
-    return () => offs.forEach((off) => off());
-  }, []);
+  useLiquidGlass(seasonRef);
+  useLiquidGlass(placesRef);
   // Briefly highlights the place list after "Change location".
   const [flashPlaces, setFlashPlaces] = useState(false);
   const [tab, setTab] = useState<"season" | "rotations" | "data">("season");
   // Kept here so the farmer's rotation survives switching places.
-  const [rotation, setRotation] = useState<RotationInput>({ years: Array(ROTATION_YEARS).fill(null), priority: "soil", days: {} });
+  const [rotation, setRotation] = useState<RotationInput>({ years: [...EXAMPLE_ROTATION], priority: "soil", days: {}, example: true });
   // "When to sow" check; null values mean the defaults (see SowingCheck).
   const [sowing, setSowing] = useState<SowingInput>({ sow: null, days: null });
   // True once the start state was read from the address, so writing the address back cannot wipe it first.
@@ -390,7 +385,7 @@ export default function Home() {
         if (Number.isInteger(season) && season > 1900) setSeasonYear(season);
         const rot = (q.get("rotation") ?? "").split(",");
         if (rot.length === ROTATION_YEARS && rot.every((id) => Object.hasOwn(CROP_BY_ID, id))) {
-          setRotation((r) => ({ ...r, years: rot }));
+          setRotation((r) => ({ ...r, years: rot, example: false }));
         }
         const priority = q.get("priority");
         if (priority === "soil" || priority === "water") setRotation((r) => ({ ...r, priority }));
@@ -487,13 +482,13 @@ export default function Home() {
     } else if (selected && !example) q.set("place", selected);
     // Only a season that is actually shown: an unknown year from a link falls back to the latest and is dropped.
     if (selected && !example && seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
-    if (rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
+    if (!rotation.example && rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
     if (rotation.priority !== "soil") q.set("priority", rotation.priority);
     if (sowing.sow !== null) q.set("sow", String(sowing.sow));
     if (sowing.days !== null) q.set("days", String(sowing.days));
     // Plain commas keep the link readable (?rotation=wheat,wheat,barley); they are allowed in a query string.
     return q.toString().replace(/%2C/g, ",");
-  }, [selected, example, field, seasonYear, summary?.year, rotation.years, rotation.priority, sowing]);
+  }, [selected, example, field, seasonYear, summary?.year, rotation.years, rotation.example, rotation.priority, sowing]);
   useEffect(() => {
     if (!urlRead) return;
     // Debounced: dragging the sowing bar changes the address many times a second, and Safari throws after
@@ -543,7 +538,8 @@ export default function Home() {
     if (window.innerWidth < 1280) {
       requestAnimationFrame(() => {
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        document.querySelector(`.${styles.mapLayer}`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+        // The map is pinned at the top under the panels: scroll to the top so the whole map is free to draw on.
+        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
       });
     }
     // Fields are easier to outline on imagery than on the plain borders map.
@@ -656,7 +652,7 @@ export default function Home() {
       summary.year,
       summary.year === summary.years[summary.years.length - 1],
       placeLabel(lang, readyData.id, readyData.label),
-      seasonHeadline(lang, summary.threats),
+      seasonHeadline(lang, summary.threats, summary),
     );
   }
 
@@ -668,19 +664,6 @@ export default function Home() {
     summary.year === latestYear &&
     readyData.end < `${summary.year}-${String(summary.window.endMonth).padStart(2, "0")}-${String(summary.window.endDay).padStart(2, "0")}`;
 
-  /** A tap on a diagram row opens "Season details" and that measure's row, then brings it into view. */
-  function openThreat(id: string) {
-    const details = document.getElementById("season-details");
-    if (details instanceof HTMLDetailsElement) details.open = true;
-    const row = document.getElementById(`threat-${id}`);
-    if (!(row instanceof HTMLDetailsElement)) return;
-    row.open = true;
-    requestAnimationFrame(() => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      row.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
-      row.querySelector("summary")?.focus({ preventScroll: true });
-    });
-  }
 
   const placesBlock = (
     <section
@@ -911,12 +894,23 @@ export default function Home() {
             {summary.year !== latestYear ? t.pastSeason : seasonRunning ? t.seasonSoFar(fullDate(lang, series.data.end)) : t.seasonEnded}
           </p>
           <RiskChart
+            // Rows opened for one place or season start closed for the next one.
+            key={`${series.data.id}-${summary.year}`}
             summary={summary}
             dataEnd={series.data.end}
             soFar={seasonRunning ? fullDate(lang, series.data.end) : null}
             cellKm={cell}
             models={series.data.source.sources.filter((x) => x !== "POWER").join(", ") || "POWER"}
-            onOpen={openThreat}
+            renderDetails={(th) => (
+              <ThreatBody
+                threat={th}
+                summary={summary}
+                series={series.data}
+                onPickYear={(y) => setSeasonYear(y === latestYear ? null : y)}
+                frostDates={frostDates}
+                frostPeriod={frostPeriod}
+              />
+            )}
           />
           <SeasonAnswer
             threats={summary.threats}
@@ -936,22 +930,8 @@ export default function Home() {
           <p className={styles.limits}>{t.limits(Math.round(cell.northSouth), Math.round(cell.eastWest))}</p>
           <details id="season-details" className={styles.more}>
             <summary>{t.seasonDetails}</summary>
-            <h3 className={styles.healthTitle}>{t.fieldHealth} <Hint term="levels" /></h3>
             <p className={styles.sourceLine}>{t.sourceLine(fullDate(lang, series.data.end))}</p>
             <p className={styles.areaNote}>{t.areaNote(summary.years[0]!)}</p>
-            <ul className={threatStyles.rows}>
-              {summary.threats.map((th) => (
-                <ThreatItem
-                  key={th.id}
-                  threat={th}
-                  summary={summary}
-                  series={series.data}
-                  onPickYear={(y) => setSeasonYear(y === latestYear ? null : y)}
-                  frostDates={frostDates}
-                  frostPeriod={frostPeriod}
-                />
-              ))}
-            </ul>
             <SeasonAnswer
               threats={summary.threats}
               year={summary.year}
@@ -1001,6 +981,7 @@ export default function Home() {
             <h1>Field Tracker</h1>
             <div className={switchStyles.headerSwitches}>
               <LangSwitch />
+              <ThemeSwitch />
             </div>
           </div>
           <p className={styles.lead}>{t.lead}</p>

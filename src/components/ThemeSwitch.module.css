@@ -1,6 +1,6 @@
 /* Shared look for the header switches (theme and language): a recessed track and a clear-glass knob. */
 .track {
-  --knob: 36px;
+  --knob: 44px; /* tap target (AGENTS.md) */
   --pad: 3px;
   position: relative;
   display: inline-grid;
@@ -11,8 +11,6 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--sw-track);
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
   box-shadow: var(--sw-track-shadow);
   color: var(--sw-ink-muted);
   cursor: pointer;
@@ -27,16 +25,14 @@
   width: var(--knob);
   height: var(--knob);
   border-radius: var(--radius-pill);
-  background: var(--sw-knob);
-  -webkit-backdrop-filter: blur(8px) saturate(2) brightness(1.08);
-  backdrop-filter: blur(8px) saturate(2) brightness(1.08);
-  box-shadow: var(--sw-knob-shadow);
-  transition: transform 460ms var(--glass-spring), width 200ms var(--ease-out);
+  background: var(--drop);
+  box-shadow: var(--drop-shadow);
+  transition: transform 320ms var(--ease-drawer);
 }
 .track[data-on] .knob { transform: translateX(var(--knob)); }
 /* Squash the knob while it is held: it reads as a drop of glass. */
-.track:active .knob { width: calc(var(--knob) + 8px); }
-.track[data-on]:active .knob { transform: translateX(calc(var(--knob) - 8px)); }
+.track:active .knob { transform: scale(0.97); }
+.track[data-on]:active .knob { transform: translateX(var(--knob)) scale(0.97); }
 
 .icon {
   position: relative;
@@ -44,13 +40,13 @@
   place-items: center;
   width: var(--knob);
   height: var(--knob);
-  transition: color 240ms var(--ease-out), transform 460ms var(--glass-spring), opacity 240ms var(--ease-out);
+  transition: color var(--dur) var(--ease-out), transform 150ms var(--ease-in-out), opacity var(--dur) var(--ease-out);
 }
-.sun { color: var(--sw-ink); }
+.sun { color: var(--drop-ink); }
 .moon { opacity: 0.55; transform: rotate(-30deg) scale(0.85); }
 .track[data-on] .sun { color: var(--sw-ink-muted); opacity: 0.55; transform: rotate(90deg) scale(0.85); }
-.track[data-on] .moon { color: var(--sw-ink); opacity: 1; transform: none; }
-.track:hover .icon { opacity: 1; }
+.track[data-on] .moon { color: var(--drop-ink); opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) { .track:hover .icon { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   .knob, .icon { transition: none; }
@@ -71,8 +67,8 @@
   opacity: 1;
   transform: none;
 }
-.langOption[aria-checked="true"] { color: var(--sw-ink); }
-.langOption:active { transform: scale(0.92); }
+.langOption[aria-checked="true"] { color: var(--drop-ink); }
+.langOption:active { transform: scale(0.97); }
 .headerSwitches { display: inline-flex; gap: var(--space-2); align-items: center; flex: none; }
 
 /* Theme switch: same pink-to-blue glass as every other button (no separate colour). */

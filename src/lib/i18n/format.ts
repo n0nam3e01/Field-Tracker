@@ -7,6 +7,24 @@ export const LOCALE: Record<Lang, string> = { en: "en-GB", ru: "ru-RU", kk: "kk-
  * Picks the word form for a count. English: [one, other]. Russian: [one, few, many], e.g. ["день", "дня", "дней"].
  * Uses Intl.PluralRules, so 21 is "one" and 11 is "many" in Russian.
  */
+/**
+ * "N years out of 10" for n of total, rounded but never overstated: below 10 while any year failed, and at least 1
+ * while any year counted, so "10 out of 10" always means every year and "0" means none.
+ */
+export function outOf10(n: number, total: number): number {
+  if (total <= 0) return 0;
+  const x = Math.round((n / total) * 10);
+  if (n < total && x >= 10) return 9;
+  if (n > 0 && x === 0) return 1;
+  return x;
+}
+
+/** Kazakh locative of an ordinal 0–10 ("10 жылдың 9-ында"): the suffix follows the number word's last sound. */
+export function kkOrdLoc(x: number): string {
+  const sfx: Record<number, string> = { 0: "-інде", 1: "-інде", 2: "-сінде", 3: "-інде", 4: "-інде", 5: "-інде", 6: "-сында", 7: "-сінде", 8: "-інде", 9: "-ында", 10: "-ында" };
+  return `${x}${sfx[x] ?? "-інде"}`;
+}
+
 export function plural(lang: Lang, n: number, forms: readonly string[]): string {
   // Kazakh: a noun after a number stays singular ("5 күн"), so one form is enough.
   if (lang === "kk") return forms[0]!;

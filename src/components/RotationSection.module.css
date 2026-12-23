@@ -242,3 +242,6 @@
   background: var(--surface);
   font-weight: 600;
 }
+
+/* "This is an example" above the starting crops: a word, not only a colour. */
+.example { margin: 0 0 var(--space-2); font-weight: 600; color: var(--muted); }

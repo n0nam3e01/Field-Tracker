@@ -73,6 +73,50 @@ function DrawClicks({
   return null;
 }
 
+/** Marks the page while the map moves, so the glass panels drop their edge refraction until it stops (LiquidGlass.tsx). */
+function MapMotionFlag() {
+  const root = typeof document === "undefined" ? null : document.documentElement;
+  useMapEvents({
+    movestart() {
+      root?.setAttribute("data-map-moving", "");
+    },
+    moveend() {
+      root?.removeAttribute("data-map-moving");
+    },
+  });
+  return null;
+}
+
+/**
+ * Wheel zoom only when the map fills the screen behind floating panels (from 1280px). Below that the map sits in
+ * the page, and a wheel over it must scroll the page, not zoom the map; the +/- buttons and pinch still zoom.
+ */
+function WheelZoomWhenFullScreen() {
+  const map = useMap();
+  useEffect(() => {
+    const sync = () => {
+      if (mapInsets(window.innerWidth).left > 0) map.scrollWheelZoom.enable();
+      else map.scrollWheelZoom.disable();
+    };
+    // A trackpad pinch arrives as a wheel event with ctrlKey; it keeps zooming the map (not the page) when wheel
+    // zoom is off. A plain wheel still scrolls the page.
+    const box = map.getContainer();
+    const onPinch = (e: WheelEvent) => {
+      if (!e.ctrlKey || map.scrollWheelZoom.enabled()) return;
+      e.preventDefault();
+      map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() - e.deltaY * 0.01, { animate: false });
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    box.addEventListener("wheel", onPinch, { passive: false });
+    return () => {
+      window.removeEventListener("resize", sync);
+      box.removeEventListener("wheel", onPinch);
+    };
+  }, [map]);
+  return null;
+}
+
 /** Moves the map to a finished field (or a typed point) once, so the farmer sees it. */
 function FitField({ ring, center }: { ring: LatLon[] | null; center: LatLon | null }) {
   const map = useMap();
@@ -356,9 +400,9 @@ export default function PointMap({
         minZoom={4}
         maxZoom={14}
         keyboard={false}
-        // Zoom with the mouse wheel, a trackpad pinch, a two-finger pinch on touch screens or a double tap,
-        // not only the +/- buttons. Half steps keep wheel zoom smooth.
-        scrollWheelZoom
+        // Zoom with a pinch (touch screen or trackpad), a double tap or the +/- buttons; the mouse wheel zooms only
+        // in the full-screen layout (WheelZoomWhenFullScreen). Half steps keep wheel zoom smooth.
+        scrollWheelZoom={false}
         touchZoom
         zoomSnap={0.5}
         zoomDelta={0.5}
@@ -382,6 +426,8 @@ export default function PointMap({
             // Empty or cloudy days are transparent or white; days nearer the imagery date sit on top.
             <TileLayer key={url} url={url} minZoom={HLS_MIN_ZOOM} maxNativeZoom={12} maxZoom={14} zIndex={2 + i} />
           ))}
+        <WheelZoomWhenFullScreen />
+        <MapMotionFlag />
         {/* Borders in their own pane (z 350): above imagery (tiles, z 200), always below markers and the field
             (overlay pane, z 400), even when the layer is re-created. Keyed by mode: the style is set at creation. */}
         <Pane name="borders" style={{ zIndex: 350 }}>

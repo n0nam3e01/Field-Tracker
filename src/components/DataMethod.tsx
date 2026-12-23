@@ -125,9 +125,9 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             Checks: unitless, all values within 0–1, same days and point as the weather.
           </li>
           <li>
-            Rank the season against the other seasons since 1981 at the same point. &quot;Unusual&quot;: among the worst
-            10% (about 1 season in 10). &quot;Watch&quot;: among the worst 25% (about 1 in 4), but not the worst 10%. These
-            cut-offs are our choice.
+            Rank the season against the other seasons since 1981 at the same point. &quot;Much worse than usual&quot;: among the worst
+            10% (about 1 season in 10). &quot;Worse than usual&quot;: among the worst 25% (about 1 in 4), but not the worst 10%.
+            &quot;Better than usual&quot;: at least 75% of the other seasons were strictly worse. These cut-offs are our choice.
           </li>
           <li>
             Days between frosts per calendar year: from the last day below 0&nbsp;°C before 15 July to the first on or after
@@ -306,8 +306,9 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             единиц, все значения в 0–1, те же дни и точка, что у погоды.
           </li>
           <li>
-            Сравнить сезон с другими сезонами с 1981 года в той же точке. «Необычно» — среди 10% худших (примерно 1 сезон из
-            10). «Внимание» — среди 25% худших (примерно 1 из 4), но не среди 10%. Пороги — наш выбор.
+            Сравнить сезон с другими сезонами с 1981 года в той же точке. «Намного хуже обычного» — среди 10% худших (примерно 1 сезон из
+            10). «Хуже обычного» — среди 25% худших (примерно 1 из 4), но не среди 10%. «Лучше обычного» — хотя бы 75% других
+            сезонов были строго хуже. Пороги — наш выбор.
           </li>
           <li>
             Дни между заморозками по годам: от последнего дня ниже 0&nbsp;°C до 15 июля до первого 15 июля или позже. Сезон

@@ -11,7 +11,7 @@ import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
 import { copy, useLang } from "@/lib/i18n/lang";
 import { cropName, fullDate, OPTION_DISPLAY_TITLE, placeLabel, yearsRu } from "@/lib/i18n/format";
-import { LEVEL_PHRASE, LEVEL_WORD, seasonHeadline, threatCompareText, threatTitle, threatValueText } from "./ThreatCard";
+import { LEVEL_WORD, seasonHeadline, threatCompareText, threatTitle, threatValueText, threatVerdict } from "./ThreatCard";
 import type { RotationInput } from "./RotationSection";
 import { resolveSowing, type SowingInput } from "./SowingCheck";
 import styles from "./PrintSheet.module.css";
@@ -64,7 +64,7 @@ const T = copy(
     limits: [
       "Your field itself: soil, yield, pests, prices.",
       "Weather is a NASA estimate for a wide area, not a station in your field.",
-      "“Unusual” means unusual here, not that crops were damaged.",
+      "“Much worse than usual” compares with this place, it does not mean crops were damaged.",
       "Only past years are counted. Not a forecast.",
     ],
     sourcesTitle: "Sources",
@@ -108,7 +108,7 @@ const T = copy(
     limits: [
       "Ваше поле: почва, урожай, вредители, цены.",
       "Погода — расчёт NASA для большой округи, а не метеостанция на поле.",
-      "«Необычно» — необычно здесь, а не «посевы пострадали».",
+      "«Намного хуже обычного» — сравнение с этим местом, а не «посевы пострадали».",
       "Считаются только прошлые годы. Это не прогноз.",
     ],
     sourcesTitle: "Источники",
@@ -152,7 +152,7 @@ const T = copy(
     limits: [
       "Сіздің алқабыңыз: топырақ, өнім, зиянкестер, бағалар.",
       "Ауа райы — алқаптағы метеостанция емес, үлкен аумаққа арналған NASA есебі.",
-      "«Әдеттен тыс» — осында әдеттен тыс, «егін зақымданды» емес.",
+      "«Әдеттегіден әлдеқайда нашар» — осы жермен салыстыру, «егін зақымданды» емес.",
       "Тек өткен жылдар есептеледі. Бұл болжам емес.",
     ],
     sourcesTitle: "Дереккөздер",
@@ -181,7 +181,8 @@ export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation
   const lang = useLang();
   const t = T[lang];
   const sow = useMemo(() => resolveSowing(ffy, sowing, defaultDays), [ffy, sowing, defaultDays]);
-  const chosenKey = rotation.years.every((y) => y !== null) ? rotation.years.join(",") : null;
+  // The starting example is not the farmer's rotation, so it is not printed as theirs.
+  const chosenKey = !rotation.example && rotation.years.every((y) => y !== null) ? rotation.years.join(",") : null;
   const options: RotationOption[] | null = useMemo(
     () => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), rotation.priority, ffy, rotation.days) : null),
     [chosenKey, rotation.priority, rotation.days, ffy],
@@ -215,7 +216,7 @@ export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation
       </p>
 
       <h2>{t.season(formatWindow(summary.window, lang), summary.year)}</h2>
-      <p>{seasonHeadline(lang, summary.threats)}</p>
+      <p>{seasonHeadline(lang, summary.threats, summary)}</p>
       <table>
         <thead>
           <tr>
@@ -230,7 +231,7 @@ export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation
               <td>{threatTitle(lang, th.id)}</td>
               <td>{threatValueText(lang, th)}</td>
               <td>
-                <strong>{LEVEL_WORD[lang][th.ranking.level]}</strong>: {LEVEL_PHRASE[lang][th.ranking.level]}. {threatCompareText(lang, th, summary)}
+                <strong>{LEVEL_WORD[lang][threatVerdict(th, summary)]}.</strong> {threatCompareText(lang, th, summary)}
               </td>
             </tr>
           ))}

@@ -89,6 +89,18 @@ const isCereal = (id: string) => CROP_BY_ID[id]?.group === "cereal";
 
 type Swap = { index: number; to: string } | null;
 
+/**
+ * Team rule for every swap: the crop put in must differ from the crops before and after it (the rotation repeats),
+ * and a legume never goes next to another legume (pea after pea, or pea after lentil).
+ */
+function fitsNeighbours(current: string[], index: number, to: string): boolean {
+  const n = current.length;
+  if (n === 1) return true;
+  const around = [current[(index - 1 + n) % n]!, current[(index + 1) % n]!];
+  const legume = CROP_BY_ID[to]?.group === "legume";
+  return around.every((id) => id !== to && !(legume && CROP_BY_ID[id]?.group === "legume"));
+}
+
 /** Team rule: put a legume in place of a cereal, preferably a cereal that follows another cereal. */
 function legumeSwap(current: string[], fitsOf: (id: string) => number | null): Swap {
   if (current.some((id) => CROP_BY_ID[id]?.group === "legume")) return null;
@@ -120,16 +132,18 @@ function waterSwap(current: string[], avoid: string[] | null, noLegumes: boolean
   const known = current.map((id, i) => ({ i, w: water(id) })).filter((x): x is { i: number; w: number } => x.w !== null);
   if (!known.length) return null;
   const max = Math.max(...known.map((k) => k.w));
-  const lowest = Object.values(CROP_BY_ID)
+  // Lowest water need first; a crop that cannot sit next to its neighbours is skipped for the next lowest.
+  const candidates = Object.values(CROP_BY_ID)
     .filter((c) => c.waterMm && mid(c.waterMm) < max && !(noLegumes && c.group === "legume"))
-    .sort((a, b) => mid(a.waterMm!) - mid(b.waterMm!))[0];
-  if (!lowest) return null;
+    .sort((a, b) => mid(a.waterMm!) - mid(b.waterMm!));
   // Try slots from last to first so the result differs from the legume option when possible.
   const slots = known.filter((k) => k.w === max).map((k) => k.i).reverse();
-  for (const index of slots) {
-    const next = current.map((id, i) => (i === index ? lowest.id : id));
-    if (!avoid || next.join() !== avoid.join()) return { index, to: lowest.id };
-  }
+  for (const c of candidates)
+    for (const index of slots) {
+      if (!fitsNeighbours(current, index, c.id)) continue;
+      const next = current.map((id, i) => (i === index ? c.id : id));
+      if (!avoid || next.join() !== avoid.join()) return { index, to: c.id };
+    }
   return null;
 }
 
@@ -147,11 +161,9 @@ function seasonSwap(
   if (!known.length) return null;
   const worst = known.reduce((a, b) => (b.f < a.f ? b : a));
   // Never put the same crop as the year before or after (the rotation repeats), to avoid back-to-back repeats.
-  const n = current.length;
-  const neighbours = new Set([current[(worst.i - 1 + n) % n], current[(worst.i + 1) % n]]);
   // Most years that fit between the frosts; on a tie, the shorter time from sowing to harvest.
   const best = Object.values(CROP_BY_ID)
-    .filter((c) => c.group !== "fallow" && !(noLegumes && c.group === "legume") && !neighbours.has(c.id))
+    .filter((c) => c.group !== "fallow" && !(noLegumes && c.group === "legume") && fitsNeighbours(current, worst.i, c.id))
     .map((c) => ({ id: c.id, f: fitsOf(c.id), d: daysOf(c.id) ?? Infinity }))
     .filter((c): c is { id: string; f: number; d: number } => c.f !== null)
     .sort((a, b) => b.f - a.f || a.d - b.d)[0];

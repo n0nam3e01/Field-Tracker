@@ -12,7 +12,7 @@ import type { PowerSeries } from "@/lib/power/types";
 import { buildFacts } from "@/lib/ai/summary";
 import { RotationSummary } from "./RotationSummary";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
-import { cropName, OPTION_DISPLAY_TITLE, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
+import { cropName, kkOrdLoc, OPTION_DISPLAY_TITLE, outOf10, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
 import styles from "./RotationSection.module.css";
 
 export const ROTATION_YEARS = 3;
@@ -22,7 +22,12 @@ export interface RotationInput {
   priority: Priority;
   /** Days from sowing to harvest the farmer typed, by crop id. */
   days: FarmerDays;
+  /** True while the crops are the starting example, not the farmer's own choice; labelled on screen. */
+  example?: boolean;
 }
+
+/** Starting example so the comparison shows at once; labelled "Example" until the farmer changes a crop. */
+export const EXAMPLE_ROTATION = ["wheat", "wheat", "barley"];
 
 const PRIORITY_IDS: Priority[] = ["soil", "water"];
 
@@ -39,19 +44,21 @@ const T = copy(
     title: OPTION_DISPLAY_TITLE.en,
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
     days: "days",
-    compare: "Compare rotations",
+    compare: "What to sow year after year (rotation)",
     noYear: "No complete year of temperature data here, so no season check.",
     currentRotation: "What you sow now",
+    example: "This is an example. Choose the crops you sow.",
+    exampleSummary: "Choose your own crops above to get a short written summary.",
     year: (i: number) => `Year ${i}`,
     chooseCrop: "Choose a crop",
-    mattersMost: "What matters most?",
+    mattersMost: "What matters most to you? It decides which 2 options we show.",
     optionalDays: "Days to harvest (optional)",
     howManyDays: "How many days to harvest?",
     filledFao: "From the FAO guide",
     changeThem: "Adjust for your varieties.",
     chooseLocation: "Choose a place first.",
     chooseEach: "Pick a crop for each year.",
-    result: "Result",
+    result: "In short",
     noAlt: "No other options for these crops. See Questions below.",
     oneAlt: "Only 1 other option for these crops.",
     questions: "Questions",
@@ -75,15 +82,16 @@ const T = copy(
     cropDataQ: "Where does the crop data come from?",
     read: "read",
     changeText: (i: number, to: string, from: string) => `Year ${i}: ${from} → ${to}`,
-    chipFrost: (atMost: boolean, n: number, total: number) => `Enough frost-free days: ${atMost ? "at most " : ""}${n} of ${total} years`,
+    chipFrost: (atMost: boolean, n: number, total: number) =>
+      `Has time between frosts: ${atMost ? "at most " : ""}${outOf10(n, total)} years out of 10 (${n} of ${total})`,
     chipFrostUnknown: "Enough frost-free days: not known",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
-      ({ less: "Less water than now", "about the same": "About the same water", more: "More water than now", unknown: "Water: not known" })[w],
-    addsN: "May add nitrogen",
-    noN: "Adds no nitrogen",
+      ({ less: "Uses less water than now", "about the same": "Uses about the same water", more: "Uses more water than now", unknown: "Water use: not known" })[w],
+    addsN: "May leave nitrogen in the soil",
+    noN: "Leaves no nitrogen in the soil",
     // Says which rule the count uses, so it is not confused with "When to sow" (one fixed sowing date).
     tapOption: (period: string) =>
-      `Frost-free days: years when the gap between the last spring frost and the first autumn frost was long enough for every crop, if sown right after the last frost. Frost: NASA POWER, ${period}. Crops: FAO guide (UN food agency)`,
+      `How we count: each year we sow right after that year's last spring frost and check every crop ripens before the first autumn frost. So this is higher than in \u201cWhen to sow\u201d, which uses one sowing date for all years. Frost: NASA POWER, ${period}. Crops: FAO guide (UN food agency)`,
     notUsed: (min: number, max: number, cur: string) => `Not used: enter whole days, ${min}–${max}. Still using ${cur}.`,
     noValue: "no value",
     faoGuide: (r: string, mine: boolean) => `FAO guide: ${r}${mine ? " · using your value" : ""}`,
@@ -97,7 +105,7 @@ const T = copy(
     byYear: "Crops by year",
     changed: " (changed)",
     why: "Why: ",
-    whyCurrent: "What you sow now. The other options are compared with it.",
+    whyCurrent: "This is your current order: the others are compared with it.",
     swap: (to: string, from: string, i: number) => `Year ${i}: ${from} → ${to}.`,
     reasonLegume: (to: string) => ` ${capitalize(to)} is a legume; it may add nitrogen to the soil.`,
     reasonWater: (to: string, from: string, less: boolean) =>
@@ -139,7 +147,7 @@ const T = copy(
     rooting: (r: string) => `Rooting depth ${r}`,
     sask: (name: string, pct: number, r: string) => `${name}: in Saskatchewan, Canada, ${pct}% of plant nitrogen comes from the air and ${r} is fixed`,
     benefits: "Possible benefits",
-    noBenefit: "Our data cannot show a benefit.",
+    noBenefit: "Our data show no benefit for this option.",
     notKnow: "What we don't know",
     nk1: "FAO values are rough global guides, not local measurements",
     nk2: "Nitrogen values are from Saskatchewan, Canada, not Kazakhstan. This stand-in is our choice and needs checking.",
@@ -164,19 +172,21 @@ const T = copy(
     title: OPTION_DISPLAY_TITLE.ru,
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
     days: "дней",
-    compare: "Сравнить севообороты",
+    compare: "Что сеять год за годом (севооборот)",
     noYear: "Здесь нет полного года данных о температуре, проверка сезона недоступна.",
     currentRotation: "Что вы сеете сейчас",
+    example: "Это пример. Выберите культуры, которые сеете вы.",
+    exampleSummary: "Выберите свои культуры выше, чтобы получить короткую сводку.",
     year: (i: number) => `Год ${i}`,
     chooseCrop: "Выберите культуру",
-    mattersMost: "Что важнее?",
+    mattersMost: "Что для вас важнее? От этого зависит, какие 2 варианта мы покажем.",
     optionalDays: "Дней до уборки (необязательно)",
     howManyDays: "Сколько дней до уборки?",
     filledFao: "Взято из справочника FAO",
     changeThem: "Поправьте под свои сорта.",
     chooseLocation: "Сначала выберите место.",
     chooseEach: "Выберите культуру на каждый год.",
-    result: "Результат",
+    result: "Коротко",
     noAlt: "Других вариантов для этих культур нет. Почему — в вопросах ниже.",
     oneAlt: "Для этих культур нашёлся только 1 другой вариант.",
     questions: "Вопросы",
@@ -201,14 +211,14 @@ const T = copy(
     read: "прочитано",
     changeText: (i: number, to: string, from: string) => `Год ${i}: ${from} → ${to}`,
     chipFrost: (atMost: boolean, n: number, total: number) =>
-      `Хватает дней без заморозков: ${atMost ? "не больше " : ""}${n} из ${total} ${yearsN("ru", total)}`,
+      `Успевает между заморозками: ${atMost ? "не больше чем " : ""}${outOf10(n, total)} ${plural("ru", outOf10(n, total), ["год", "года", "лет"])} из 10 (${n} из ${total})`,
     chipFrostUnknown: "Хватает ли дней без заморозков: неизвестно",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
-      ({ less: "Меньше воды, чем сейчас", "about the same": "Воды примерно столько же", more: "Больше воды, чем сейчас", unknown: "Вода: неизвестно" })[w],
-    addsN: "Может дать почве азот",
-    noN: "Азот не добавляет",
+      ({ less: "Пьёт меньше воды, чем сейчас", "about the same": "Пьёт примерно столько же воды", more: "Пьёт больше воды, чем сейчас", unknown: "Сколько воды пьёт: неизвестно" })[w],
+    addsN: "Может оставить в почве азот",
+    noN: "Азота в почве не оставляет",
     tapOption: (period: string) =>
-      `Дни без заморозков: годы, когда промежутка между последним весенним и первым осенним заморозком хватало каждой культуре при посеве сразу после последнего заморозка. Заморозки: NASA POWER, ${period}. Культуры: справочник FAO (ООН)`,
+      `Как считаем: в каждом году сеем сразу после последнего весеннего заморозка этого года и смотрим, успеет ли каждая культура до первого осеннего. Поэтому лет здесь больше, чем в «Когда сеять», где дата посева одна на все годы. Заморозки: NASA POWER, ${period}. Культуры: справочник FAO (ООН)`,
     notUsed: (min: number, max: number, cur: string) => `Не принято: целое число дней от ${min} до ${max}. Пока стоит ${cur}.`,
     noValue: "без значения",
     faoGuide: (r: string, mine: boolean) => `Справочник FAO: ${r}${mine ? " · стоит ваше значение" : ""}`,
@@ -222,7 +232,7 @@ const T = copy(
     byYear: "Культуры по годам",
     changed: " (изменено)",
     why: "Почему: ",
-    whyCurrent: "Это то, что вы сеете сейчас. С ним сравниваем остальные варианты.",
+    whyCurrent: "Это ваш нынешний порядок: с ним сравниваем остальные.",
     swap: (to: string, from: string, i: number) => `Год ${i}: ${from} → ${to}.`,
     reasonLegume: (to: string) => ` «${to}» — бобовая, может дать почве азот.`,
     reasonWater: (to: string, from: string, less: boolean) =>
@@ -265,7 +275,7 @@ const T = copy(
     rooting: (r: string) => `Глубина корней ${r}`,
     sask: (name: string, pct: number, r: string) => `${name}: в Саскачеване (Канада) ${pct}% азота растения — из воздуха, связывается ${r}`,
     benefits: "Возможная польза",
-    noBenefit: "По нашим данным пользу показать нельзя.",
+    noBenefit: "Наши данные не показывают пользы от этого варианта.",
     notKnow: "Чего мы не знаем",
     nk1: "Значения FAO — грубые мировые ориентиры, а не местные замеры",
     nk2: "Данные по азоту — из Саскачевана (Канада), а не из Казахстана. Это наша замена, её нужно проверить.",
@@ -290,19 +300,21 @@ const T = copy(
     title: OPTION_DISPLAY_TITLE.kk,
     source: (tag: string, title: string) => `Дереккөз ${tag}: ${title}`,
     days: "күн",
-    compare: "Ауыспалы егістерді салыстыру",
+    compare: "Жыл сайын не егу (ауыспалы егіс)",
     noYear: "Мұнда температура туралы толық бір жылдық дерек жоқ, маусымды тексеру мүмкін емес.",
     currentRotation: "Қазір не егесіз",
+    example: "Бұл — мысал. Өзіңіз егетін дақылдарды таңдаңыз.",
+    exampleSummary: "Қысқаша қорытынды алу үшін жоғарыдан өз дақылдарыңызды таңдаңыз.",
     year: (i: number) => `${i}-жыл`,
     chooseCrop: "Дақылды таңдаңыз",
-    mattersMost: "Не маңыздырақ?",
+    mattersMost: "Сіз үшін не маңыздырақ? Қай 2 нұсқаны көрсететініміз осыған байланысты.",
     optionalDays: "Жинауға дейінгі күндер (міндетті емес)",
     howManyDays: "Жинауға дейін неше күн?",
     filledFao: "FAO анықтамалығынан алынды",
     changeThem: "Өз сорттарыңызға қарай түзетіңіз.",
     chooseLocation: "Алдымен орынды таңдаңыз.",
     chooseEach: "Әр жылға дақыл таңдаңыз.",
-    result: "Нәтиже",
+    result: "Қысқаша",
     noAlt: "Бұл дақылдар үшін басқа нұсқа жоқ. Неліктен — төмендегі сұрақтарда.",
     oneAlt: "Бұл дақылдар үшін тек 1 басқа нұсқа табылды.",
     questions: "Сұрақтар",
@@ -327,7 +339,7 @@ const T = copy(
     read: "оқылды",
     changeText: (i: number, to: string, from: string) => `${i}-жыл: ${from} → ${to}`,
     chipFrost: (atMost: boolean, n: number, total: number) =>
-      `Үсіксіз күндер жетеді: ${total} жылдың ${atMost ? "ең көбі " : ""}${n} жылында`,
+      `Үсіктер арасында үлгереді: 10 жылдың ${atMost ? "ең көбі " : ""}${kkOrdLoc(outOf10(n, total))} (${total} жылдың ${n}-інде)`,
     chipFrostUnknown: "Үсіксіз күндер жете ме: белгісіз",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
       ({ less: "Қазіргіден су азырақ", "about the same": "Су шамамен бірдей", more: "Қазіргіден су көбірек", unknown: "Су: белгісіз" })[w],
@@ -438,7 +450,7 @@ export function RotationSection({ series, input, onChange }: Props) {
   const t = T[lang];
   const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const { years, priority, days } = input;
-  const setYears = (f: (ys: (string | null)[]) => (string | null)[]) => onChange({ ...input, years: f(years) });
+  const setYears = (f: (ys: (string | null)[]) => (string | null)[]) => onChange({ ...input, years: f(years), example: false });
   const setPriority = (p: Priority) => onChange({ ...input, priority: p });
   /** Returns false if the value was rejected. An empty field goes back to the FAO guide value. */
   const setDays = (id: string, raw: string): boolean => {
@@ -479,6 +491,7 @@ export function RotationSection({ series, input, onChange }: Props) {
 
       <fieldset className={styles.fieldset}>
         <legend>{t.currentRotation}</legend>
+        {input.example && <p className={styles.example}>{t.example}</p>}
         <div className={styles.selects}>
           {years.map((v, i) => (
             <label key={i} className={styles.selectLabel}>
@@ -537,7 +550,10 @@ export function RotationSection({ series, input, onChange }: Props) {
             <p className={styles.note}>{t.noAlt}</p>
           )}
           {options.length === 2 && <p className={styles.note}>{t.oneAlt}</p>}
-          {series && <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />}
+          {/* No AI summary for the starting example: it would describe crops the farmer did not choose. */}
+          {series && (input.example
+            ? <p className={styles.note}>{t.exampleSummary}</p>
+            : <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />)}
           <OptionList options={options} period={period} cellText={cellText} />
         </>
       )}

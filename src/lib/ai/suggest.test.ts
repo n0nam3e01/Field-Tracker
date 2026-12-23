@@ -23,6 +23,42 @@ describe("advice line facts (team rule, chosen in code)", () => {
     const i = pickSuggestion(opts, "water");
     if (i !== null) expect(opts[i]!.water).toBe("less");
   });
+  const ROTATIONS = [
+    ["wheat", "pea", "barley"],
+    ["wheat", "wheat", "barley"],
+    ["wheat", "barley", "pea"],
+    ["pea", "wheat", "wheat"],
+    ["wheat", "sunflower", "barley"],
+    ["wheat", "lentil", "barley"],
+  ];
+  it("no option puts the same crop or two legumes next to each other (the rotation repeats)", () => {
+    for (const cur of ROTATIONS)
+      for (const p of ["soil", "water"] as const)
+        for (const o of buildOptions(cur, p, ffy, {})) {
+          if (!o.change) continue;
+          const n = o.cropIds.length;
+          const i = o.change.index;
+          const to = o.change.to.crop;
+          for (const j of [(i - 1 + n) % n, (i + 1) % n]) {
+            const nb = o.evaluation.crops[j]!;
+            expect(nb.id, `${cur.join("-")} ${p} ${o.kind}`).not.toBe(to.id);
+            if (to.group === "legume") expect(nb.group, `${cur.join("-")} ${p} ${o.kind}`).not.toBe("legume");
+          }
+        }
+  });
+  it("soil advice only points to an option that puts a legume in", () => {
+    for (const cur of ROTATIONS) {
+      const opts = buildOptions(cur, "soil", ffy, {});
+      const i = pickSuggestion(opts, "soil");
+      if (i !== null) expect(opts[i]!.change?.to.crop.group, cur.join("-")).toBe("legume");
+    }
+  });
+  it("tells the summary when the current rotation already has a legume", () => {
+    const opts = buildOptions(["wheat", "pea", "barley"], "soil", ffy, {});
+    expect(buildFacts(opts, "1981–2025", "Kostanay", "soil", "en", "kostanay").suggestion?.currentHasLegume).toBe(true);
+    const opts2 = buildOptions(["wheat", "wheat", "barley"], "soil", ffy, {});
+    expect(buildFacts(opts2, "1981–2025", "Kostanay", "soil", "en", "kostanay").suggestion?.currentHasLegume).toBe(false);
+  });
   it("never suggests the current rotation", () => {
     for (const p of ["soil", "water"] as const) {
       const opts = buildOptions(["pea", "wheat", "barley"], p, ffy, {});

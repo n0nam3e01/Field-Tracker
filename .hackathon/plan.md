@@ -301,3 +301,44 @@ On-screen numbers before the first tap go from about 15–24 to about 6: the yea
 **Not verified:** the Kostanay figures come from a scratch recomputation and are not yet confirmed in the running app. Rendering has not been tested.
 
 **Status 2026-12-01:** built. RiskChart on top of the Season tab, details folded, land figures on Sources, "Other place" folded on the left. typecheck, lint, 104 tests pass; checked in the browser (RU/EN/KK, phone and desktop, dark). Independent review: 7 minor findings fixed (model names from snapshot, KK grammar, no empty box, "three measures" wording, drawing panel cannot close while drawing). Not done: KK native-speaker check, greyscale screenshot.
+
+## 2026-12-20: понятность для любого человека (по отчётам 3 оценщиков)
+
+Оценщики: дизайн в браузере (ui-ux-pro-max, emil-design-eng), английский текст и русский текст (оба по essay: признаки текста от ИИ). Скилла humanizer на компьютере нет. Правило автора: сложные термины живут в плашках («?», «Как мы это знаем», «Подробнее», «Данные и метод»), и это не ошибка.
+
+**A. Факты (исправить первыми)**
+1. DataMethod.tsx: «вчерашний / двухдневный снимок» (EN: yesterday / 2 days back) устарело, после 33039f2 все слои берутся за 3 дня до сегодня. Также сломанная фраза «дни от 8 до и до 8 после».
+2. ИИ-сводка (RotationSummary / lib/ai): для пшеница→горох→ячмень предложила «горох вместо ячменя», то есть горох после гороха, и перепутала цель («почва» против «вода»). Проверить существующую проверку фактов; добавить отказ при повторе культуры подряд или чужой цели, тогда показывать шаблонную фразу.
+
+**B. Термины и слова**
+3. Добавить «?» для уже написанных объяснений, которые нигде не показаны: soil, dry, legume (заголовки карточек, вариант «Добавить бобовую»). Добавить объяснение «азот».
+4. Одно слово для одного понятия во всех 3 языках: дни без заморозков / дни с заморозком / дольше всего без дождя / обычно (медиана только в плашке) / дней до уборки / округа (ячейка сетки только в «Данные и метод») / советы / «Коротко» / «проверено» / «Может дать почве азот» / «в 9 годах из 10» / «1 из 4 худших» вместо «четверть» / FAO.
+5. На главном экране без «?» убрать коды: «MERRA2, GEOSIT» в подписи сезона, имя модели gemini в подписи сводки, «0,62 из 1» → «0,62 по шкале 0–1». Коды перенести в «Данные и метод».
+6. Кнопки говорят, что будет: «Проверить поле» → «Показать сезон для поля», «Подробнее/More» у ошибки → «Показать ошибку», «Результат» → «Ваши варианты», «Отменить» → «Отменить угол».
+7. Кальки и канцелярит в RU: «пришла с ошибкой», «Стоит 90 дней» → «Выбрано», «Против этого места», «Нет доступных мест», «засухи» → «сухие периоды» (как в EN).
+8. Текст плашек начинается с простой фразы, термин после неё (frostDatesNote, ffHow, waterA, legendMore, nineOfTen).
+9. Фраза «в 45 из 45 сезонов было столько же или больше» для крайнего случая → «Меньше всего дней с заморозком с 1981 года».
+10. KK: те же правки только там, где меняется смысл; носитель языка не проверял.
+
+**C. Удобство**
+11. Карта перехватывает прокрутку страницы колесом в одноколоночном виде → колесо выключить, кнопки +/− оставить.
+12. Телефон: после выбора места прокрутить к «Как прошёл сезон» (сейчас результат на ~1640 px ниже).
+13. Столбики графика сезонов 5 px не нажать пальцем → область нажатия на всю высоту колонки и кнопки ‹ ›.
+14. Кнопка «?» заметнее (крупнее значок, контраст), у листа внизу на телефоне видимая кнопка ×.
+15. EN/RU/KZ 36 px → 44 px; выбранный город отмечен не только цветом (галочка).
+16. document.title и заголовок на RU/KK.
+17. Если спутниковые снимки не загрузились, тихо показать обычную карту без тревожной надписи.
+
+**D. Решает автор (противоречит прежним решениям)**
+- Стекло и размытие (backdrop-filter) панелей: AGENTS.md запрещает, но добавлено по просьбе автора 2026-11-24. Оставить или сделать плотные панели?
+- Нажатие на строку угрозы уводит вниз в «Подробнее о сезоне» (решение 2026-11-29/12-01). Раскрывать на месте?
+- В строках угроз нет числа, только «Норма». Добавить «16 дней · Норма»?
+- Севооборот стартует пустым. Подставить пример «пшеница → пшеница → ячмень» с пометкой «Пример»?
+
+Проверка после правок: typecheck, lint, tests; браузер EN/RU, телефон и компьютер; независимый frontend-review по диффу.
+
+**Status 2026-12-20 (evening):** the project is now a standalone app; AGENTS.md rewritten (design rules from the Emil Kowalski, Apple, taste and ui-ux skills; Liquid Glass; native Apple-style scroll). Built: Liquid Glass tokens (clear tint, rim and specular highlights, no nested glass, reduced-transparency fallback, 4.5:1 checked over white and black); phone layout with the map pinned at the top and the panels scrolling over it, map dims slightly as it is covered; smoothScroll.ts removed; map wheel zoom only full screen (trackpad pinch still zooms); threat rows show the value and open in place; rotation starts with a labelled example (no AI summary, share link or print for it); Gemini advice fixed (no legume next to a legume, soil advice only for an option that adds a legume, no pea-only prompt examples). Decisions D answered by the user: glass stays but as real Liquid Glass. Not done: edge refraction (SVG displacement, Chromium only), compact sticky header, README still describes the hackathon.
+
+**2026-12-21: plain words for a novice + glass by the owner's references.** Three persona reviewers (farmer, newcomer, RU editor) read the screen. Done: every season row now leads with a verdict chip (Как обычно / Лучше обычного / Хуже обычного / Намного хуже обычного), an anchor «Обычно здесь около N» and «в N годах из 10 (n из 45)»; season headline «Хороший / Обычный / Тяжелее обычного сезон»; legend without «четверть/десятая»; «Когда сеять» says «Обычно без заморозка» or «Есть риск заморозка»; rotation chips «Успевает между заморозками: 9 лет из 10», «Пьёт меньше воды», with a note why the count differs from «Когда сеять»; «Стоит» calques gone; tips reworded. "N из 10" never says 10 unless every year counted. Glass: thinner tint, 24px blur, top gloss; lime glowing drop for the selected tab/language/theme/map view that flows (stretches) between tabs. Not done: a one-line conclusion over the rotation cards, a «Минус:» line on options, KK native check.
+
+- 2026-12-21: Liquid Glass, pass 2. Edge refraction (SVG displacement after the blur, Chromium only, off while the map moves, off on panels taller than 1400 px), brighter rim and top-left gloss, dark tint 0.52, tab bar as glass bubbles with a glowing lime drop. Contrast over bright satellite imagery not measured.

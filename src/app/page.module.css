@@ -1,5 +1,6 @@
-/* ---------- Layout: map-first, like the team prototype ----------
-   Below 1280px: stacked flow (left panel, map, season stepper, results).
+/* ---------- Layout: map-first ----------
+   Below 1280px: like Apple Maps. The map stays pinned at the top and the glass panels scroll up over it with
+   native scrolling (places, season picker, results), so the glass always has the map behind it.
    From 1280px: full-screen map with floating panels on top. */
 
 .app {
@@ -7,19 +8,55 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 
-.mapLayer { order: 2; position: relative; height: 45vh; min-height: 300px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+/* Full-bleed and sticky: the negative margins cancel the app padding. */
+.mapLayer {
+  order: 0;
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 45svh;
+  min-height: 280px;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  overflow: hidden;
+}
 .left { order: 1; }
-.top { order: 3; }
-.right { order: 4; }
+.top { order: 2; }
+.right { order: 3; }
+.left, .top, .right { position: relative; z-index: 1; }
+
+/* As the panels cover the map, the map fades back a little (scrubbed by the page scroll, reverses on the way up).
+   Purpose: spatial link between the sheet and the map. Off where scroll timelines or motion are not wanted. */
+@media (max-width: 1279.98px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .mapLayer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1000; /* above Leaflet panes and controls */
+      background: var(--page);
+      opacity: 0;
+      pointer-events: none;
+      animation: map-dim linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 45svh;
+    }
+  }
+}
+@keyframes map-dim { to { opacity: 0.25; } }
+
+/* While the map is dragged or zoomed the panels keep only the blur, so panning stays smooth. */
+:global(html[data-map-moving]) .panel { backdrop-filter: var(--panel-filter); }
 
 .panel {
   container: results / inline-size;
-  /* Frosted, see-through panel: the map shows behind it and gives the glass buttons something to refract. */
-  background: var(--panel-bg);
+  /* Frosted, see-through panel: the map shows behind it, with a soft gloss across the top. */
+  background: var(--glass-gloss), var(--panel-bg);
   -webkit-backdrop-filter: var(--panel-filter);
-  backdrop-filter: var(--panel-filter);
+  /* In Chromium the map also bends along the edges (LiquidGlass.tsx sets --lg-refract); elsewhere, plain blur. */
+  backdrop-filter: var(--panel-filter) var(--lg-refract,);
   border: 1px solid var(--panel-border);
   border-radius: var(--panel-radius);
   padding: var(--space-4);
@@ -32,6 +69,7 @@
   .mapLayer {
     position: fixed;
     inset: 0;
+    margin: 0;
     height: auto;
     min-height: 0;
     border: 0;
@@ -50,7 +88,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     /* Clear frosted glass over the map (white in light, dark in dark); the strong blur keeps text readable. */
-    background: var(--panel-bg);
+    background: var(--glass-gloss), var(--panel-bg);
   }
   .left { left: var(--space-4); width: 360px; }
   .right { right: var(--space-4); width: 460px; }
@@ -124,8 +162,20 @@
   background: var(--selected-bg);
   font-weight: 600;
 }
-.pointButton:hover { background: var(--bg); }
-.pointButton:active { transform: scale(0.99); }
+/* The chosen place also gets a tick, so the choice is not shown by brightness alone. */
+.pointButton { position: relative; }
+.pointButton[aria-pressed="true"] { padding-right: calc(var(--space-3) + 16px); }
+.pointButton[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  width: 6px;
+  height: 12px;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: translateY(-65%) rotate(45deg);
+}
 
 .pointSkeleton {
   /* Same height as a loaded place button (2 lines + padding), so nothing moves when places arrive. */
@@ -394,7 +444,8 @@
 .pointButton { min-width: 0; overflow: hidden; }
 .pointButton span,
 .pointButton span:last-child { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.panel { overflow-x: hidden; }
+/* clip, not hidden: hidden would make each panel a scroll container and break the sticky tab bar on phones. */
+.panel { overflow-x: clip; }
 
 .sourceLine { margin: calc(-1 * var(--space-1)) 0 var(--space-2); font-size: var(--step--1); color: var(--muted); }
 

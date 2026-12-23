@@ -1,50 +1,107 @@
-# NASA Space Apps project rules
+# Field Tracker: project rules
 
-Read `.hackathon/brief.md` before doing anything. If it is empty or contradicts the request, stop and ask.
+## What this is
+A standalone web app (it started at NASA Space Apps 2026; the hackathon is over and its rules no longer apply). A farmer in northern Kazakhstan, with no technical or GIS background and often on a phone, picks a place and sees:
+1. How the latest season went at that place compared with every season since 1981 (dry spells, frost, soil wetness), in plain words, with what can be done.
+2. Which crop rotations have time to grow between frosts: the current rotation plus up to 2 alternatives, with reasons, evidence and gaps.
 
-## What this is judged on
-Impact, Creativity, Validity, Relevance, Presentation. The project must answer one official challenge and must visibly use NASA (or partner agency) data. A polished UI on fake data fails Validity. A correct pipeline nobody can see in a demo fails Presentation. Build for both.
+Languages: EN, RU, KK. Data: NASA POWER daily weather (cached in `data/` and `public/data/`), NASA GIBS imagery for the map (display only), FAO and Saskatchewan crop values, official Kazakhstan land figures. `.hackathon/` is an archive from the hackathon: `brief.md`, `demo.md`, pitch and video files are history, not rules. Plans still go in `.hackathon/plan.md`.
 
-## Non-negotiables
-- Real data only for anything presented as fact. Fetch from official NASA / partner APIs. Save a snapshot to `data/` so the demo runs offline.
-- Never invent numbers, units, dates, coordinates, citations or quotes. Anything mocked is labelled "Sample data" in the UI and in code.
-- Every number on screen has a unit, a source name and a date. One "Data & method" panel lists datasets, resolution, coverage and processing steps.
-- State limits in the product: uncertainty, spatial and temporal resolution, what the tool does not do.
-- The demo path never depends on a live API call. It reads the cached snapshot, and live refresh is optional.
-- Sanity-check every data transform against the source: value ranges, units, missing-value flags, projection, time zone. Print a few raw rows next to the output.
-- One core flow end to end beats five half features. Do not add anything outside "In scope" in the brief without asking.
+## Truth rules (product integrity, always)
+- Real data only for anything shown as fact. Anything mocked is labelled "Sample data" in the UI and in code.
+- Never invent numbers, units, dates, coordinates, citations or quotes.
+- Every number on screen has a unit, a source and a date, on screen or one tap away.
+- State limits plainly: the weather is for a ~55 km area, not one field; nothing here predicts yield, damage or prices.
+- The app works offline from cached data; a live API call is never required for the main flow.
+- Sanity-check every data transform against the source (ranges, units, missing-value flags, time zone). Print a few raw rows next to the output.
+- The AI summary only rewrites facts the app computed. Choices (which option to suggest) are made in code by named rules, never by the model. Its output is checked against the facts and dropped if it fails.
 
-## Workflow
-1. Anything over about 30 minutes of work: write the plan to `.hackathon/plan.md` first and wait for approval.
-2. Build a vertical slice first: real data in, one real result on screen. Polish and extra features come after.
-3. Commit after every working slice with a clear message. Tag `demo-safe` whenever the demo path works end to end.
-4. Feature freeze 3 hours before the deadline. After that: bug fixes, the data panel, README, demo script, recording.
-5. Before saying "done": run the app, look at the real output, run typecheck, lint and tests where they exist. Report what you verified and what you did not.
-6. Frontend work: use the `design-loop` skill. After a non-trivial UI change run `frontend-reviewer`, and `frontend-qa` if the page runs locally. Fix Blocker and Major findings.
+## Words
+- Write for a neighbour who never studied agronomy. Short active sentences, one idea each, "you"/«вы»/«сіз».
+- **Hard terms live in hint chips.** On the main path a term is either plain or has a "?" (`Hint`, text in `src/lib/i18n/glossary.ts`) next to it. Index codes, model names and statistics words (CDD, ETCCDI, T2M_MIN, MERRA-2, NDVI, median, percentile, grid cell, model names) go only into "How we know", "Details" or "Data & method". Inside "How we know" and "Details", lead with a plain sentence and put the code in brackets after it.
+- One name per idea on every screen and in every language; never vary it for style. The names: frost-free days (RU «дни без заморозков»), days with frost («дни с заморозком»), longest dry spell («дольше всего без дождя»), usual («обычно»), days to harvest («дней до уборки»), the area («округа»), tips («советы»), "In short" («Коротко»).
+- Odds as "N years out of 10", never "quarter", "tenth" or "percentile" on the main path.
+- Labels say what happens: "Show season for this field", not "Check" / "More" / "Result".
+- No filler, no stock AI phrasing, no lorem ipsum, no invented statistics. Russian: verbs instead of verbal nouns, no calques from English ("Выбрано", not "Стоит"; «по сравнению с», not «против»).
+- Use the `essay` skill's signs-of-AI-writing list when writing or reviewing copy.
+
+## Design
+Use the installed skills: `emil:emil-design-eng`, `emil:apple-design`, `emil:animate`, `emil:mobile-native`, `emil:animation-performance`, `emil:fix-layout-shift`, `emil:break-ui`, `taste-skill:design-taste-frontend`, `ui-ux-pro-max:ui-ux-pro-max`. The rules below are the project's distillation; when a skill and this file disagree, this file wins.
+
+### Feel
+- Calm, practical, Apple-like: content first, chrome recedes, one primary action per screen (the `--go` button). Secondary actions look secondary.
+- Colour carries meaning only (`--go`, `--watch`, `--unusual`, `--data-rain`). Status is never colour alone: always a word plus an icon or pattern.
+- One system: one card style, one button pair (primary = `--go` fill, secondary = tinted), the radius scale (`--radius-sm` 12 / `--radius` 18 / `--panel-radius` 26 / `--radius-pill`), the 4/8 px `--space-*` scale, the 1.2 type scale (`--step-*`). No one-off sizes, no raw hex in modules, at most two boxes nested.
+- Banned: purple-blue gradients, generic SaaS hero, emoji as icons, decorative gradient orbs, glossy gradient pills, tilt cards.
+
+### Liquid Glass (floating panels and controls over the map)
+Glass means clear, refracting glass like Apple's Liquid Glass, not a dark blurred slab.
+- See-through frosted glass (the owner's reference: liquidglassdesign.com "Liquid Glass Widget Components"): a thin tint (`--glass-fill`: white 50 % light, ink 58 % dark) with `backdrop-filter: blur(24px) saturate(170–180%)` so the map's colours glow through, a soft gloss across the top (`--glass-gloss`) and a bright thin rim. Cards inside a panel are tinted layers of the same glass (`--ctl-fill`), not opaque white boxes. Sticky chrome inside a panel (tab bar) uses the denser `--chrome-fill`. No `brightness()` or `saturate()` below 1. Blur above 24 px is not allowed.
+- Accent: the selected tab, language, theme and map view are a glowing lime drop (`--drop`, `--drop-shadow`, dark `--drop-ink`), as in the reference "A tab bar that flows instead of slides". The drop is the only glossy gradient allowed; `--go` stays the primary action colour.
+- Edges sell it: a 1 px inner highlight on the top edge, a soft inner shade on the bottom edge (inset box-shadows), and a faint outer shadow for depth. Optional edge refraction with an SVG `feDisplacementMap` filter (`backdrop-filter: url(#…)`, Chromium only), always with the plain blur as fallback, switched off while the map is being dragged or zoomed. Check map panning stays smooth on a mid-range Android phone (or DevTools 4× CPU throttle).
+- Hierarchy by material: big surfaces (side panels, sheets) get a little more blur and depth than small chips. Never stack glass on glass: only surfaces that sit directly on the map are glass; buttons and `summary` rows inside a glass panel are plain tinted fills without their own backdrop-filter (a nested backdrop-filter samples only the panel, not the map).
+- Legibility first: text on glass meets 4.5:1, computed with the tint composited over pure white and over the darkest map tile; add a denser layer under text blocks where needed, and use weight 500+ for small text on glass.
+- Never animate or transition `backdrop-filter`. Glass sits only on a few fixed surfaces, never on every card in a scrolling list.
+- `prefers-reduced-transparency: reduce` (Chromium only; Safari ignores it) and `prefers-contrast: more`: solid `--surface`, no backdrop filter, visible 1 px border.
+
+### Motion
+- Frequency gate first: things done many times a day (year, crop, map pan/zoom, keyboard actions) get no animation, or a colour/opacity change of 150 ms or less. Exception chosen by the owner: the lime drop of the tabs and the header switches flows to the new choice (glide plus a stretch, 320–380 ms, `--ease-drawer`, no overshoot, off under reduced motion).
+- Every animation has a purpose (feedback, spatial link, state change, avoiding a jarring jump). No purpose, no animation.
+- Easing and duration come from tokens in `globals.css` `:root`, never raw values in modules: `--ease-out` cubic-bezier(0.22, 1, 0.36, 1) for enter/exit (exists), `--ease-in-out` cubic-bezier(0.77, 0, 0.175, 1) for on-screen moves and `--ease-drawer` cubic-bezier(0.32, 0.72, 0, 1) for sheets (create them there when first needed). Never `ease-in`, never overshoot unless a gesture carried momentum.
+- Durations: press 90–160 ms, popovers 125–200 ms, menus 150–250 ms, sheets and dialogs 250–400 ms. Exits are ~60–70 % of entrances. Nothing a farmer triggers repeatedly takes over 300 ms.
+- Animate only `transform` and `opacity` (plus `clip-path`, and `grid-template-rows` 0fr→1fr for disclosures). Never `transition: all`; never width, height, top, left, margin or box-shadow.
+- Entrances start at `scale(0.95–0.97)` + opacity 0, never `scale(0)`; popovers grow from their trigger (`transform-origin`).
+- Press feedback on every tappable thing: `:active { transform: scale(0.97) }`, uniform (not squashed). Hover only inside `@media (hover: hover) and (pointer: fine)`, colour/opacity only.
+- Toggles use CSS transitions (interruptible), not keyframes. Never block input during an animation; correct state never waits for `transitionend`.
+- One first-reveal of the season result after a place is picked (time-based, not scroll-driven): at most 4 cards, each rises 12 px and fades in over 200 ms, 40 ms apart. Never again for the same content, never on tables, sources or Data & method.
+- Do not animate data: charts, the month table, numbers and status chips never redraw from zero or count up.
+- No infinite loops on persistent elements; only an active loading indicator may loop. No spinner for waits under ~300 ms.
+- `prefers-reduced-motion: reduce`: remove movement, scale, parallax and stagger; keep short opacity/colour changes; every scroll effect shows its finished state; Leaflet moves with `{ animate: false }`. Nothing is ever left at opacity 0.
+
+### Scroll (Apple-style, native only)
+Scrolling stays native: no scroll-jacking, no smooth-scroll libraries (Lenis, Locomotive, GSAP ScrollSmoother), no animation library added for page effects. Programmatic scrolling only after a user action (for example jump to the result), instant under reduced motion. Phones scroll the page (`scroll(root)`); the desktop side panel scrolls itself (`scroll(nearest)`): name the scroller in each effect. Effects use CSS `animation-timeline: scroll()` / `view()` with `animation-range` inside `@supports (animation-timeline: view())` (Chromium and Safari 26+, not Firefox by default), are scrubbed (they reverse on the way up), and degrade to the resting state at the top of the page. Effects to build:
+1. **Map with a sheet over it (Apple Maps).** On phones the map becomes sticky at the top (`45svh`; today it is `45vh` and not sticky) and the results panel slides up over it with native scroll; optionally the map scales 1→0.97 and dims to 0.25 as the sheet covers it.
+2. **Compact sticky header (large-title collapse).** The panel title scales 1→0.85 (origin left) and a hairline fades in over the first 64 px of scroll. Reserve the header's height so nothing shifts.
+3. **Scroll-edge fade** under floating chrome and on horizontal scrollers (month table): a short mask that appears only when content is scrolled under it (animate an `@property`-registered length, or crossfade a pseudo-element's opacity).
+4. **Sticky section titles** in long panels (iOS grouped lists), solid background behind them.
+Not allowed: parallax on text or over the map, pinned scrollytelling, scroll-scrubbed video, horizontal scroll-jacked galleries, reveal-on-scroll for every block.
+
+### Touch and mobile
+- Mobile-first, one column on phones; breakpoints 440 / 768 / 1024 / 1280 only. No horizontal scroll at 320 px.
+- Tap targets at least 44×44 px (48 for primary actions and disclosure rows), 8 px apart. `touch-action: manipulation` on controls; no `user-select: none` on data.
+- The map must not trap page scroll: wheel zoom off when the map sits in the page flow; +/− buttons stay.
+- After a place is picked on a phone, bring the result into view.
+- Inputs at 16 px or more; never disable pinch-zoom. Use `100dvh`/`svh`, not `100vh`; pad fixed bars with `env(safe-area-inset-*)`; `overscroll-behavior: contain` on inner scroll panels.
+- Hints open on tap, Enter or Space (not on focus alone), close on Escape or a tap outside, and the phone sheet has a visible close button.
+
+### Type, colour, layout
+- Body text 16–17 px, line-height 1.5, 35–65 ch. Nothing under 12 px, captions at least 14 px with 4.5:1 contrast in both themes. Headings 600–700 with `text-wrap: balance`; large headings letter-spacing −0.01 to −0.02 em.
+- Numbers that update or sit in columns use `font-variant-numeric: tabular-nums`. Never truncate numbers, units or dates.
+- Long RU/KK words and place names wrap (`overflow-wrap: anywhere`, `min-width: 0` on text columns). Labels that change (EN/RU/KK, "Copy" → "Copied") must not resize their control.
+- Reserve space for anything that loads (map, chart, AI summary, banners). Target CLS under 0.1.
+- Every async view has loading, error and empty states; errors say the cause and offer a retry; the previous result stays while the new one loads.
+- Charts: units on axes, legend next to the chart, exact values on tap and focus, a text summary next to them, bars tappable on a phone (whole column is the hit area).
+
+## Current code that does not follow these rules yet
+Fix these when you work in that area; do not copy them as patterns.
+- `src/lib/smoothScroll.ts` (wheel and keyboard glide, 800 ms, called from `page.tsx`) is scroll-jacking: remove it in the scroll rework.
+- `--panel-filter` in `globals.css` uses `blur(34px) saturate(0.35) brightness(…)`: this is the dark slab to replace with Liquid Glass. Buttons and `details > summary` inside panels carry their own backdrop-filter (`saturate(2)`): glass on glass.
+- `--glass-spring` (overshoot, 420 ms), transitions on `box-shadow` and `filter`, the `go-pulse` box-shadow loop, and the squashed press `scale(0.95, 0.92)`.
+- `Hint` has no close button in the phone sheet; `soil`, `dry` and `legume` hints exist in `glossary.ts` but are never shown.
+- Map wheel zoom traps page scroll (`PointMap.tsx`); `.mapLayer` uses `45vh`; EN/RU/KZ buttons are 36 px.
 
 ## Code
-- TypeScript strict. No `any`, no `@ts-ignore` without a comment saying why.
-- Secrets in `.env.local`. Never commit them, never print them.
-- Data fetching and transforms live in their own modules, separate from UI.
-- Every async view has loading, error and empty states.
+- Next.js + TypeScript strict, CSS Modules. No `any`, no `@ts-ignore` without a comment saying why.
+- Data fetching and transforms live in their own modules (`src/lib/*`), separate from UI.
+- All UI text goes through `copy(en, ru, kk)`; the three objects keep the same shape.
+- Secrets in `.env.local`. Never commit or print them.
 - No new dependency without a one-line reason. No refactors nobody asked for.
-- README must have: what it does, which challenge, datasets, how to run in 3 commands.
+- README keeps: what it does, datasets, how to run in 3 commands. No challenge or judging sections.
 
-## Copy and visuals
-- No lorem ipsum, fake testimonials, invented statistics, or "AI-powered" filler.
-- Follow the design direction in the brief. Banned: purple-blue gradients, glassmorphism cards, generic SaaS hero, emoji as icons.
-
-## Parallel agents
-- One agent per branch or git worktree. Do not edit files outside your assigned area. Assignments are in `.hackathon/brief.md`.
-- Merge only when the app builds and the demo path works.
-
-## Agents
-- Choosing between ideas or judging one idea: `idea-killer`.
-- Idea chosen, need data sources: `dataset-scout`.
-- After changing code that fetches or transforms scientific data, and before a demo: `data-validator`.
-- After the first working flow and before feature freeze: `judge-simulator`.
-
-## Submission limits (2025 guide; confirm for this year)
-- Demo: video up to 30 seconds or up to 7 slides. Over the limit means no global judging.
-- Everything in English, video with English subtitles. Links public, no login.
-- Disclose AI use. AI-generated images and video carry a visible watermark. No NASA branding in generated content.
+## Workflow
+1. Anything over about 30 minutes: write the plan to `.hackathon/plan.md` first and wait for approval.
+2. One working flow end to end before polish.
+3. Commit after every working step with a clear message.
+4. Before saying "done": run the app and look at the real output in EN and RU, on phone and desktop width; run `npm run typecheck`, `npm run lint`, `npm test`. Report what was verified and what was not, including what was only checked in emulation rather than on a device.
+5. After a non-trivial UI change, get an independent review from a subagent that sees only the diff, using the design skills above. Fix Blocker and Major findings.
+6. After changing code that fetches or transforms scientific data, check the numbers against the raw source rows.

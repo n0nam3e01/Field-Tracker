@@ -6,7 +6,7 @@ import { sowingCheck, type FrostFreeYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
 import { cellSizeKm } from "@/lib/power/grid";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
-import { daysWord, monthNames, plural } from "@/lib/i18n/format";
+import { daysWord, kkOrdLoc, monthNames, outOf10, plural } from "@/lib/i18n/format";
 import styles from "./SowingCheck.module.css";
 
 /** Slider limits. Sowing: 1 Apr – 30 Jun (day of year in a non-leap year). Days: covers every FAO range in the crop table. */
@@ -20,24 +20,28 @@ const AXIS_TO = 334;
 
 const yearsOf = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["year", "years"] : lang === "kk" ? ["жыл"] : ["года", "лет", "лет"]);
 
+/** "Usually frost-free" when the shown count is at least 9 years out of 10: the same 9-in-10 cut-off as the frost dates. */
+const SAFE_OF_10 = 9;
+
 const T = copy(
   {
     title: "When to sow",
     lead: "Pick a sowing date and growing time. See how many past years had no frost.",
-    spring: (med: string, p9: string) => `Last spring frost: usually by ${med}; in 9 of 10 years by ${p9}.`,
-    autumn: (med: string, p9: string) => `First autumn frost: usually after ${med}; in 9 of 10 years not before ${p9}.`,
+    spring: (med: string, p9: string) => `Last spring frost: usually about ${med}; in 9 years out of 10 by ${p9}.`,
+    autumn: (med: string, p9: string) => `First autumn frost: usually about ${med}; in 9 years out of 10 not before ${p9}.`,
     datesSource: (period: string) => `Frost dates: NASA POWER, ${period}.`,
     sowLabel: "Sowing date",
     daysLabel: "Days to harvest",
     harvest: (d: string) => `Harvest about ${d}`,
     harvestLate: "Harvest after 31 Dec",
-    sowDefault: "Set to the day after spring frosts end in 9 of 10 years.",
-    sowClamped: (d: string) => `Set to ${d}, the nearest the slider allows.`,
+    sowDefault: "Picked the day after spring frosts were over in 9 years out of 10.",
+    sowClamped: (d: string) => `Picked ${d}, the nearest the slider allows.`,
     sowClampedMore: (d: string) => `Why sowing starts at ${d}: the day after spring frosts end (9 of 10 years) is off the slider, so we use the nearest date.`,
-    daysDefault: (crop: string, n: number) => `Set to ${n} ${daysWord("en", n)}, the shortest for ${crop} in the FAO guide. Adjust for your variety.`,
+    daysDefault: (crop: string, n: number) => `Picked ${n} ${daysWord("en", n)}, the shortest growing time for ${crop} in the UN (FAO) guide. Adjust for your variety.`,
     yours: "Your value.",
     reset: "Reset",
-    result: (ok: number, total: number) => `${ok} of ${total} ${yearsOf("en", total)}`,
+    result: (ok: number, total: number) => `${outOf10(ok, total) >= SAFE_OF_10 ? "Usually frost-free" : "Frost risk"}: ${outOf10(ok, total)} years out of 10 (${ok} of ${total})`,
+    verdictMore: "\u201cUsually frost-free\u201d means no frost between sowing and harvest in at least 9 years out of 10 (our choice, the same 9-in-10 cut-off as the frost dates).",
     // Names the fixed dates, so it cannot be confused with the rotation cards' count (any long-enough gap between frosts).
     resultText: (period: string, sow: string, harvest: string) => `had no frost between sowing on ${sow} and harvest on ${harvest} (${period}, NASA POWER).`,
     resultTextLate: (period: string, sow: string) => `had no frost from sowing on ${sow} to a harvest after 31 Dec (${period}, NASA POWER).`,
@@ -63,20 +67,21 @@ const T = copy(
   {
     title: "Когда сеять",
     lead: "Выберите дату посева и срок роста. Покажем, сколько лет обошлось без заморозка.",
-    spring: (med: string, p9: string) => `Последний весенний заморозок: обычно до ${med}; в 9 годах из 10 — не позже ${p9}.`,
-    autumn: (med: string, p9: string) => `Первый осенний заморозок: обычно после ${med}; в 9 годах из 10 — не раньше ${p9}.`,
+    spring: (med: string, p9: string) => `Последний весенний заморозок: обычно около ${med}; в 9 годах из 10 — не позже ${p9}.`,
+    autumn: (med: string, p9: string) => `Первый осенний заморозок: обычно около ${med}; в 9 годах из 10 — не раньше ${p9}.`,
     datesSource: (period: string) => `Даты заморозков: NASA POWER, ${period}.`,
     sowLabel: "Дата посева",
     daysLabel: "Дней до уборки",
     harvest: (d: string) => `Уборка примерно ${d}`,
     harvestLate: "Уборка позже 31 декабря",
-    sowDefault: "Стоит день после конца весенних заморозков в 9 годах из 10.",
-    sowClamped: (d: string) => `Стоит ${d} — ближайшая дата на ползунке.`,
+    sowDefault: "Выбран день, после которого весенних заморозков не было в 9 годах из 10.",
+    sowClamped: (d: string) => `Выбрано ${d} — ближайшая дата на шкале.`,
     sowClampedMore: (d: string) => `Почему посев с ${d}: день после конца весенних заморозков (9 лет из 10) не помещается на ползунок, берём ближайшую дату.`,
-    daysDefault: (crop: string, n: number) => `Стоит ${n} ${daysWord("ru", n)} — самый короткий срок для «${crop}» по FAO. Поправьте под свой сорт.`,
+    daysDefault: (crop: string, n: number) => `Выбрано ${n} ${daysWord("ru", n)} — самый короткий срок роста для культуры «${crop}» по справочнику ООН (FAO). Поправьте под свой сорт.`,
     yours: "Ваше значение.",
     reset: "Сбросить",
-    result: (ok: number, total: number) => `${ok} из ${total} ${plural("ru", total, ["года", "лет", "лет"])}`,
+    result: (ok: number, total: number) => `${outOf10(ok, total) >= SAFE_OF_10 ? "Обычно без заморозка" : "Есть риск заморозка"}: ${outOf10(ok, total)} ${plural("ru", outOf10(ok, total), ["год", "года", "лет"])} из 10 (${ok} из ${total})`,
+    verdictMore: "«Обычно без заморозка» — от посева до уборки заморозка не было хотя бы в 9 годах из 10 (наш выбор, тот же порог «9 из 10», что и для дат заморозков).",
     resultText: (period: string, sow: string, harvest: string) => `без заморозка от посева ${sow} до уборки ${harvest} (${period}, NASA POWER).`,
     resultTextLate: (period: string, sow: string) => `без заморозка от посева ${sow} до уборки после 31 декабря (${period}, NASA POWER).`,
     limitShort: "По прошлым годам: не прогноз и не оценка урожая. Погода по округе, а не точно по вашему полю.",
@@ -114,7 +119,8 @@ const T = copy(
     daysDefault: (crop: string, n: number) => `${n} ${daysWord("kk", n)} қойылды — FAO бойынша «${crop}» үшін ең қысқа мерзім. Өз сортыңызға қарай түзетіңіз.`,
     yours: "Сіздің мәніңіз.",
     reset: "Қалпына келтіру",
-    result: (ok: number, total: number) => `${total} жылдың ${ok} жылында`,
+    result: (ok: number, total: number) => `${outOf10(ok, total) >= SAFE_OF_10 ? "Әдетте үсіксіз" : "Үсік қаупі бар"}: 10 жылдың ${kkOrdLoc(outOf10(ok, total))} (${total} жылдың ${ok}-інде)`,
+    verdictMore: "«Әдетте үсіксіз» — егуден жинауға дейін кемінде 10 жылдың 9-ында үсік болмаған (біздің таңдау, үсік күндеріндегідей «10-нан 9» шегі).",
     resultText: (period: string, sow: string, harvest: string) => `егу (${sow}) мен жинау (${harvest}) аралығында үсік болмады (${period}, NASA POWER).`,
     resultTextLate: (period: string, sow: string) => `егу (${sow}) мен 31 желтоқсаннан кейінгі жинау аралығында үсік болмады (${period}, NASA POWER).`,
     limitShort: "Өткен жылдар бойынша: бұл болжам емес, өнім көлемін де бағаламайды. Ауа райы аумақ бойынша, дәл сіздің алқабыңыз бойынша емес.",
@@ -350,6 +356,7 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
         </dl>
         {clamped && <p>{t.sowClampedMore(formatDoy(sow, lang))}</p>}
         <p>{t.legendMore}</p>
+        <p>{t.verdictMore}</p>
         <p>{t.limits(Math.round(cell.northSouth), Math.round(cell.eastWest))}</p>
         <p>{t.sourceMore(period)}</p>
       </details>

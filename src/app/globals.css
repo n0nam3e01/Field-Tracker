@@ -59,7 +59,7 @@
   color-scheme: light;
 }
 
-/* Dark theme: chosen with the Light / Dark switch (src/lib/theme.ts). Light is the default. */
+/* Dark theme: the system setting, or the choice made with the Light / Dark switch (src/lib/theme.ts). */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --page: #0a0a0a;
@@ -68,7 +68,7 @@
   --card: rgb(255 255 255 / 0.05);
   --shadow: 0 10px 30px rgb(0 0 0 / 0.6);
   --text: #f2f2f2;
-  --muted: #a8a8a8;
+  --muted: #bdbdbd; /* 4.5:1 on the dark glass even over white cloud */
   --border: #2e2e2e;
   --accent: #f2f2f2;
   --go: #3fbf68;
@@ -97,7 +97,7 @@
 
 html, body { margin: 0; }
 
-/* Smooth scrolling is done in src/lib/smoothScroll.ts; CSS scroll-behavior would fight its frame-by-frame steps. */
+/* Scrolling stays native (AGENTS.md: no scroll-jacking). Inner scroll panels keep their scroll to themselves. */
 
 body {
   background: var(--page);
@@ -175,53 +175,72 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
   border: 0;
 }
 
-/* ---------- Liquid glass ----------
-   Panels are frosted and see-through, so the map shows behind them; buttons are clear glass capsules on top:
-   a strong blur and colour boost of what is behind, a thin bright rim, a specular highlight at the top-left
-   edge and a soft inner glow along the outline. A chosen button is a brighter, raised drop of the same glass.
+/* ---------- Liquid Glass ----------
+   Clear glass, like a drop of water over the map: a light tint (never darkening), a small blur with a strong
+   colour boost of what is behind, a rim that catches light at the top-left and bottom-right edges, a bright
+   specular line along the top and a soft inner glow. Only surfaces that sit on the map are glass; controls inside
+   a glass panel are tinted fills without their own backdrop-filter (a nested backdrop-filter would only see the panel).
    "html" in the selectors lets this layer beat the component modules. */
 :root {
-  /* Side panels: very clear frosted glass, like a sheet of glass over a calm blur of the map; thin white edge. */
-  /* Very clear whitish glass: the map shows through, the strong blur keeps the text readable. */
-  --panel-bg: linear-gradient(165deg, rgb(255 255 255 / 0.4) 0%, rgb(248 249 251 / 0.3) 60%, rgb(255 255 255 / 0.36) 100%);
-  /* Desaturate and lighten the map behind the glass, so it reads as soft grey-white and grey text keeps its contrast. */
-  --panel-filter: blur(34px) saturate(0.35) brightness(1.5);
+  /* See-through frosted glass: the strong blur averages the map under it, so a thinner tint stays readable. */
+  --glass-fill: rgb(255 255 255 / 0.5);
+  /* A soft gloss across the top of every glass surface, like light on a drop. */
+  --glass-gloss: radial-gradient(120% 55% at 0% 0%, rgb(255 255 255 / 0.4) 0%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 30%);
+  /* Sticky chrome inside a panel (tab bar): nearly solid, no blur of its own (no glass on glass). */
+  --chrome-fill: rgb(255 255 255 / 0.94);
+  --panel-bg: var(--glass-fill);
+  --panel-filter: blur(24px) saturate(180%);
   --panel-border: rgb(255 255 255 / 0.7);
-  --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 0 24px rgb(255 255 255 / 0.18), 0 12px 32px rgb(0 0 0 / 0.1);
+  /* The rim: light catches the top-left edge strongly and the bottom-right edge softly, like a drop of water;
+     a faint inner glow and a soft outer shadow give it depth. Inset shadows, so nothing bleeds into the fill. */
+  --panel-shadow: inset 2px 2px 0 -0.5px rgb(255 255 255 / 0.95), inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.6),
+    inset 0 0 22px rgb(255 255 255 / 0.35), 0 18px 44px rgb(20 24 30 / 0.18), 0 2px 6px rgb(20 24 30 / 0.1);
   --panel-radius: 26px;
-  /* Buttons: rounded frosted glass in whites and soft greys, with a soft white glow and a little depth. */
-  --glass-line: rgb(255 255 255 / 0.85);
-  /* Colourless glass: no tint of its own, it only blurs and brightens what is behind it, with a glossy top. */
-  --glass-body: linear-gradient(180deg, rgb(255 255 255 / 0.45) 0%, rgb(255 255 255 / 0) 50%),
-    linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08));
-  --glass-body-on: linear-gradient(180deg, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0) 50%),
-    linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.22));
-  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 10px rgb(255 255 255 / 0.45),
-    0 2px 10px rgb(110 110 125 / 0.12), 0 0 16px rgb(255 255 255 / 0.45);
-  --glass-shadow-on: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 0 12px rgb(255 255 255 / 0.6),
-    0 6px 18px rgb(110 110 125 / 0.18), 0 0 26px rgb(255 255 255 / 0.75);
-  --glass-press: inset 0 2px 10px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.08);
-  --glass-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Controls inside a glass panel: a tinted drop with its own small rim and specular line, no backdrop-filter. */
+  --ctl-fill: rgb(255 255 255 / 0.5);
+  --ctl-fill-on: rgb(255 255 255 / 0.92);
+  --ctl-border: rgb(20 24 30 / 0.1);
+  --ctl-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.95), inset -1px -1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(20 24 30 / 0.08);
+  --ctl-shadow-on: inset 1px 1px 0 rgb(255 255 255 / 1), inset -1px -1px 0 rgb(255 255 255 / 0.5),
+    0 0 0 1.5px rgb(20 24 30 / 0.55), 0 4px 12px rgb(20 24 30 / 0.12);
+  /* Standard easing for sheets, knobs and indicators; no overshoot (AGENTS.md: overshoot only after a flick). */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 :root[data-theme="dark"] {
-  /* Clear dark glass: same idea, tinted dark; the blur and dimming keep light text readable. */
-  --panel-bg: linear-gradient(165deg, rgb(28 28 32 / 0.16) 0%, rgb(12 12 16 / 0.08) 60%, rgb(24 24 28 / 0.13) 100%);
-  --panel-filter: blur(34px) saturate(0.5) brightness(0.55);
+  --glass-fill: rgb(20 22 28 / 0.52);
+  --glass-gloss: radial-gradient(120% 55% at 0% 0%, rgb(255 255 255 / 0.13) 0%, rgb(255 255 255 / 0) 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08) 0%, rgb(255 255 255 / 0) 30%);
+  --chrome-fill: rgb(12 13 16 / 0.92);
+  --panel-filter: blur(24px) saturate(170%);
   --panel-border: rgb(255 255 255 / 0.14);
-  --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 24px rgb(255 255 255 / 0.04), 0 12px 32px rgb(0 0 0 / 0.4);
-  --glass-line: rgb(255 255 255 / 0.18);
-  --glass-body: linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, rgb(255 255 255 / 0) 50%),
-    linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03));
-  --glass-body-on: linear-gradient(180deg, rgb(255 255 255 / 0.24) 0%, rgb(255 255 255 / 0) 50%),
-    linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
-  --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 0 10px rgb(255 255 255 / 0.04), 0 2px 10px rgb(0 0 0 / 0.35),
-    0 0 14px rgb(255 255 255 / 0.04);
-  --glass-shadow-on: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 12px rgb(255 255 255 / 0.08), 0 6px 18px rgb(0 0 0 / 0.45),
-    0 0 22px rgb(255 255 255 / 0.1);
-  --glass-press: inset 0 2px 10px rgb(0 0 0 / 0.6);
+  --panel-shadow: inset 2px 2px 0 -0.5px rgb(255 255 255 / 0.42), inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.16),
+    inset 0 0 22px rgb(255 255 255 / 0.07), 0 18px 48px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
+  --ctl-fill: rgb(255 255 255 / 0.07);
+  --ctl-fill-on: rgb(255 255 255 / 0.18);
+  --ctl-border: rgb(255 255 255 / 0.12);
+  --ctl-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 1px 0 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 1px 2px rgb(0 0 0 / 0.3);
+  --ctl-shadow-on: inset 1px 1px 0 rgb(255 255 255 / 0.35), inset -1px -1px 0 rgb(255 255 255 / 0.1),
+    0 0 0 1.5px rgb(255 255 255 / 0.7), 0 4px 12px rgb(0 0 0 / 0.4);
+}
+/* No see-through glass for people who asked for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, :root[data-theme="dark"] {
+    --panel-bg: var(--surface);
+    --glass-gloss: none;
+    --chrome-fill: var(--surface);
+    --panel-filter: none;
+    --panel-border: var(--control-border);
+    --panel-shadow: var(--shadow);
+    --ctl-fill: var(--surface);
+    --ctl-fill-on: var(--selected-bg);
+    --ctl-border: var(--control-border);
+  }
 }
 
-/* Every glass button and disclosure row. */
+/* Every control inside the panels and every disclosure row: a small drop of tinted glass. */
 html :is(
   button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"],
   button[class*="optionButton"], button[class*="secondary"], button[class*="drawSecondary"],
@@ -229,59 +248,67 @@ html :is(
   button[class*="primary"], button[class*="drawPrimary"], button[class*="changeLocation"], button[class*="linkButton"]
 ),
 html details:not(.glass-off) > summary {
-  border: 1px solid var(--glass-line);
-  background: var(--glass-body);
-  -webkit-backdrop-filter: blur(8px) saturate(2) brightness(1.08);
-  backdrop-filter: blur(8px) saturate(2) brightness(1.08);
+  border: 1px solid var(--ctl-border);
+  background: var(--ctl-fill);
   color: var(--text);
   text-decoration: none;
-  box-shadow: var(--glass-shadow);
+  box-shadow: var(--ctl-shadow);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
-/* Single-line buttons are capsules, like a pill of glass. */
+/* Single-line buttons are capsules. */
 html :is(
   button[class*="switchButton"], button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"],
   button[class*="aiButton"], button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
   button[class*="changeLocation"], button[class*="linkButton"], button[class*="stepButton"]
 ) { border-radius: var(--radius-pill); }
 
-/* Chosen place, chosen view and the main actions: a brighter, raised drop of glass. */
+/* Chosen place, chosen view and the main actions: a brighter, raised drop. The chosen place also gets a tick
+   (page.module.css), so the choice is not shown by brightness alone. */
 html :is(
   button[class*="pointButton"][aria-pressed="true"], button[class*="switchButton"][aria-pressed="true"],
   button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"]
 ) {
-  border-color: var(--glass-line);
-  background: var(--glass-body-on);
+  background: var(--ctl-fill-on);
   color: var(--text);
   font-weight: 600;
-  box-shadow: var(--glass-shadow-on);
+  box-shadow: var(--ctl-shadow-on);
 }
 
-/* Press: sink and squash fast, then spring back with a small overshoot. */
+/* Press: a quick, even dip (feedback); release eases back without overshoot. Hover only changes the fill. */
 html :is(
   button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"], button[class*="optionButton"],
   button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
-  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"]
+  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
+  button[class*="changeLocation"], button[class*="linkButton"]
 ),
 html details:not(.glass-off) > summary {
-  transition: transform 420ms var(--glass-spring), box-shadow 240ms var(--ease-out), color var(--dur) var(--ease-out), filter 240ms var(--ease-out);
+  transition: transform 200ms var(--ease-out), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  html :is(
+    button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"], button[class*="optionButton"],
+    button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
+    button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
+    button[class*="changeLocation"], button[class*="linkButton"]
+  ):hover:not([aria-disabled="true"]):not([aria-pressed="true"]),
+  html details:not(.glass-off) > summary:hover {
+    background: var(--ctl-fill-on);
+    text-decoration: none;
+  }
 }
 html :is(
-  button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"], button[class*="optionButton"],
+  button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"],
   button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
-  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"]
-):hover:not([aria-disabled="true"]),
-html details:not(.glass-off) > summary:hover { filter: brightness(1.04); text-decoration: none; box-shadow: var(--glass-shadow-on); }
-html :is(
-  button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"], button[class*="optionButton"],
-  button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
-  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"]
+  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
+  button[class*="changeLocation"], button[class*="linkButton"]
 ):active:not([aria-disabled="true"]) {
-  transform: scale(0.95, 0.92);
-  transition-duration: 90ms;
-  box-shadow: var(--glass-press);
+  transform: scale(0.97);
+  transition-duration: 100ms;
 }
-/* The full-width accordion rows should dip, not squash sideways. */
-html button[class*="optionButton"]:active:not([aria-disabled="true"]) { transform: scale(0.99); }
+/* Full-width rows dip less, so they do not seem to shrink sideways. */
+html button[class*="optionButton"]:active:not([aria-disabled="true"]),
+html details:not(.glass-off) > summary:active { transform: scale(0.99); transition-duration: 100ms; }
 
 /* ---------- Disclosure rows ----------
    Every <details><summary> is a full-width glass button with a chevron; the content eases in on open.
@@ -310,17 +337,11 @@ html details:not(.glass-off) > summary::after {
   border-right: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: translateY(-2px) rotate(45deg);
-  transition: transform 320ms var(--glass-spring);
+  transition: transform var(--dur) var(--ease-out);
 }
 html details[open]:not(.glass-off) > summary::after { transform: translateY(2px) rotate(-135deg); }
-html details:not(.glass-off) > summary:active {
-  opacity: 1;
-  transform: scale(0.98, 0.94);
-  transition-duration: 90ms;
-  box-shadow: var(--glass-press);
-}
 html details[open]:not(.glass-off) > summary { margin-bottom: var(--space-2); }
-html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 340ms var(--ease-out) both; }
+html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 200ms var(--ease-out) both; }
 @keyframes glass-open {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }
@@ -332,8 +353,7 @@ html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 340ms
 }
 
 /* Link-style buttons ("Change location", "Back to 2026") are glass capsules too. */
-html :is(button[class*="changeLocation"], button[class*="linkButton"]) { min-height: 40px; padding: 0 var(--space-4); font-weight: 600; }
-html :is(button[class*="changeLocation"], button[class*="linkButton"]):active { opacity: 1; transform: scale(0.95, 0.92); transition-duration: 90ms; box-shadow: var(--glass-press); }
+html :is(button[class*="changeLocation"], button[class*="linkButton"]) { min-height: 44px; padding: 0 var(--space-4); font-weight: 600; }
 html button[class*="changeLocation"] { margin-bottom: var(--space-3); }
 
 /* ---------- Toggle switches (theme, language) and result tabs ----------
@@ -355,7 +375,44 @@ html button[class*="changeLocation"] { margin-bottom: var(--space-3); }
     linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
   --sw-knob-shadow: inset 0 1px 1px rgb(255 255 255 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.25), 0 4px 16px rgb(0 0 0 / 0.5);
   --sw-ink: #f2f2f2;
-  --sw-ink-muted: #9a9a9a;
+  --sw-ink-muted: #a8a8a8;
+}
+/* Tab bar like the owner's reference ("A tab bar that flows instead of slides"): a recessed track holding a
+   round glass bubble per tab; the selected one is the glowing lime drop. */
+:root {
+  --tb-track-shadow: inset 0 0 0 1px rgb(20 24 30 / 0.08), inset 0 2px 6px rgb(20 24 30 / 0.1), 0 1px 0 rgb(255 255 255 / 0.8);
+  --tb-bubble: radial-gradient(120% 100% at 30% 0%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.55) 70%);
+  --tb-bubble-shadow: inset 0 0 0 1px rgb(20 24 30 / 0.07), inset 0 1px 0 rgb(255 255 255 / 1), 0 1px 3px rgb(20 24 30 / 0.1);
+}
+:root[data-theme="dark"] {
+  --tb-track-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 3px 10px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.06);
+  --tb-bubble: radial-gradient(120% 100% at 30% 0%, rgb(255 255 255 / 0.11) 0%, rgb(255 255 255 / 0.025) 70%);
+  --tb-bubble-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.14), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, :root[data-theme="dark"] { --tb-bubble: none; --tb-bubble-shadow: inset 0 0 0 1px var(--control-border); }
+}
+/* The selected tab, language, theme and map view: a glowing lime drop of glass (soft neon green accent). */
+:root {
+  --drop: radial-gradient(70% 90% at 22% 8%, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0) 55%),
+    linear-gradient(160deg, #efffa6 0%, #bdf45e 45%, #86db3b 100%);
+  --drop-shadow: inset 0 1px 1px rgb(255 255 255 / 0.85), inset 0 -3px 8px rgb(40 90 0 / 0.25),
+    0 0 0 1px rgb(110 190 40 / 0.45), 0 0 22px rgb(170 240 90 / 0.55), 0 4px 12px rgb(40 80 0 / 0.2);
+  --drop-ink: #0f2105;
+}
+:root[data-theme="dark"] {
+  --drop-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -4px 10px rgb(60 120 0 / 0.35),
+    0 0 0 1px rgb(205 255 140 / 0.65), 0 0 18px rgb(180 255 90 / 0.55), 0 0 44px rgb(160 240 80 / 0.3),
+    0 6px 16px rgb(0 0 0 / 0.5);
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, :root[data-theme="dark"] { --drop: #a6ec5f; --drop-shadow: 0 0 0 2px #0f2105; }
+}
+html button[class*="switchButton"][aria-pressed="true"] {
+  background: var(--drop) !important;
+  color: var(--drop-ink) !important;
+  border-color: transparent !important;
+  box-shadow: var(--drop-shadow) !important;
 }
 
 /* Rounder corners for the multi-line glass buttons too (place buttons, option rows, disclosure rows). */
@@ -389,11 +446,5 @@ html details:not(.glass-off) > summary { border-radius: 18px; }
   color: var(--go-text) !important;
   font-weight: 700;
 }
-/* Three pulses, then still (motion that does not stop would need a pause control). */
-.go-next:not([aria-disabled="true"]) { animation: go-pulse 2.4s ease-out 3; }
-@keyframes go-pulse {
-  0% { box-shadow: 0 0 0 0 var(--go-ring); }
-  60% { box-shadow: 0 0 0 10px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-@media (prefers-reduced-motion: reduce) { .go-next { animation: none !important; } }
+/* Next step: a steady green ring instead of a pulsing glow (no attention loops, AGENTS.md). */
+.go-next:not([aria-disabled="true"]) { box-shadow: 0 0 0 3px var(--go-ring) !important; }

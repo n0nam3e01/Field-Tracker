@@ -31,11 +31,15 @@ export function Tabs<T extends string>({
   };
   return (
     <div role="tablist" aria-label={label} className={styles.list}>
+      {/* The rail glides to the selected tab; the drop inside stretches while it travels, so it flows like
+          liquid instead of sliding. Keyed by the tab, so each change replays the stretch. */}
       <span
         className={styles.knob}
         aria-hidden="true"
         style={{ "--i": Math.max(0, tabs.findIndex((t) => t.id === active)), "--n": tabs.length } as CSSProperties}
-      />
+      >
+        <span key={active} className={styles.drop} />
+      </span>
       {tabs.map((t, i) => {
         const selected = t.id === active;
         return (

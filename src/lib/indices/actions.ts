@@ -39,7 +39,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
     doNow: [
       {
         text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
-        textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
+        textRu: "Оставляйте на поле солому и стерню (пеньки стеблей после уборки): под ними земля меньше сохнет.",
         textKk: "Сабан мен аңызды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
@@ -54,8 +54,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
     ],
     askAgronomist: [
       {
-        text: "Cover crops after harvest use up soil moisture. Worth it on your farm in dry years?",
-        textRu: "Покровные культуры после уборки расходуют влагу почвы. Стоит ли это делать у вас в сухие годы?",
+        text: "A crop sown after harvest to cover the soil also drinks soil water. Is it worth it on your farm in dry years?",
+        textRu: "Если после уборки посеять культуру, чтобы укрыть землю, она тоже пьёт влагу из почвы. Сеять ли её у вас в сухие годы?",
         textKk: "Жинаудан кейінгі жамылғы дақылдар топырақ ылғалын жұмсайды. Құрғақ жылдары мұны сізде жасау тиімді ме?",
         source: "A1",
         quote: "Cover crops are grown during fallow periods, between harvest and planting of commercial crops",
@@ -66,7 +66,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
     doNow: [
       {
         text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
-        textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
+        textRu: "Оставляйте на поле солому и стерню (пеньки стеблей после уборки): под ними земля меньше сохнет.",
         textKk: "Сабан мен аңызды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
@@ -74,8 +74,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
     ],
     askAgronomist: [
       {
-        text: "Cover crops after harvest use up soil moisture. Worth it on your farm when the soil is dry?",
-        textRu: "Покровные культуры после уборки расходуют влагу почвы. Стоит ли это делать у вас, когда почва сухая?",
+        text: "A crop sown after harvest to cover the soil also drinks soil water. Is it worth it on your farm when the soil is dry?",
+        textRu: "Если после уборки посеять культуру, чтобы укрыть землю, она тоже пьёт влагу из почвы. Сеять ли её у вас, когда почва сухая?",
         textKk: "Жинаудан кейінгі жамылғы дақылдар топырақ ылғалын жұмсайды. Топырақ құрғақ кезде мұны сізде жасау тиімді ме?",
         source: "A1",
         quote: "Cover crops are grown during fallow periods, between harvest and planting of commercial crops",
@@ -85,9 +85,9 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   frost: {
     doNow: [
       {
-        text: "Sow annual crops once the risk of spring frost has dropped. Usual frost dates are in the “Frost days” row.",
-        textRu: "Сейте однолетние культуры, когда риск весенних заморозков снизился. Обычные даты — в строке «Дни с заморозком».",
-        textKk: "Біржылдық дақылдарды көктемгі үсік қаупі азайғанда егіңіз. Әдеттегі күндер — «Үсікті күндер» жолында.",
+        text: "Sow after the spring frosts are over. The usual dates for this place are just above.",
+        textRu: "Сейте, когда весенние заморозки уже прошли. Обычные даты для этого места — чуть выше.",
+        textKk: "Көктемгі үсік өткен соң егіңіз. Осы жердің әдеттегі күндері — сәл жоғарыда.",
         source: "A2",
         quote: "planting annual crops after the probability of frost has diminished in the spring",
       },
@@ -99,8 +99,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
         quote: "selecting varieties that are frost tolerant",
       },
       {
-        text: "Pick upper slopes. Remove obstacles that trap cold air.",
-        textRu: "Выбирайте верх склона. Убирайте преграды, у которых застаивается холодный воздух.",
+        text: "Cold air flows downhill and pools in low spots. Pick higher ground and don't block its way down.",
+        textRu: "Холодный воздух стекает вниз и стоит в низинах. Выбирайте места повыше и не загораживайте ему путь вниз.",
         textKk: "Беткейдің жоғарғы жағын таңдаңыз. Суық ауа тұрып қалатын кедергілерді алып тастаңыз.",
         source: "A2",
         quote:

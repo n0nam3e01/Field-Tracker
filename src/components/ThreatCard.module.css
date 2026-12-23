@@ -61,6 +61,7 @@
 .watch .rowPhrase { color: var(--watch); }
 .unusual .rowPhrase { color: var(--unusual); }
 .itemBody { padding: 0 var(--space-2) var(--space-3); }
+.bodyLead { margin: 0 0 var(--space-2); }
 .bodyTitle { margin: var(--space-4) 0 var(--space-1); font-size: var(--step-0); }
 .bodyList { margin: var(--space-1) 0 0; padding-left: var(--space-5); color: var(--muted); }
 .bodyList li { margin-bottom: var(--space-2); }

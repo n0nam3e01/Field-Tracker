@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import type { SeasonSummary, ThreatResult } from "@/lib/indices/threats";
 import { formatWindow } from "@/lib/indices/format";
 import { markerPosition, ZONES } from "@/lib/indices/risk";
@@ -5,38 +6,38 @@ import type { Level } from "@/lib/indices/rank";
 import { copy, useLang } from "@/lib/i18n/lang";
 import { fullDate } from "@/lib/i18n/format";
 import { Hint } from "./Hint";
-import { LEVEL_WORD, LevelIcon, seasonVerdict, threatCompareText, threatTitle } from "./ThreatCard";
+import { LEVEL_WORD, LevelIcon, seasonVerdict, threatCompareText, threatTitle, threatValueShort, threatVerdict } from "./ThreatCard";
 import styles from "./RiskChart.module.css";
 
 const T = copy(
   {
     title: (year: number) => `How season ${year} went`,
     subtitle: (first: number, last: number) => `Compared with this place's other seasons, ${first}–${last}.`,
-    milder: "← milder",
-    harsher: "harsher →",
-    legend: { normal: "Normal", watch: "Watch: worst quarter", unusual: "Unusual: worst tenth" } as Record<Level, string>,
-    source: (models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
-      `NASA POWER (${models}), ${win} ${year}${soFar ? `, so far (to ${soFar})` : ""}, data to ${through}. Area about ${ns} × ${ew} km around the point, not your field. We chose the zone limits; they are not a crop-damage threshold.`,
+    milder: "← easier season",
+    harsher: "harder season →",
+    legend: { normal: "As usual or better", watch: "Worse than usual: 2–3 years out of 10", unusual: "Much worse: 1 year out of 10 or less" } as Record<Level, string>,
+    source: (_models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
+      `NASA POWER, ${win} ${year}${soFar ? `, so far (to ${soFar})` : ""}, data to ${through}. Area about ${ns} × ${ew} km around the point, not your field. We chose where “as usual” ends; it is not a crop-damage threshold.`,
     soilNote: " Soil moisture is a model estimate.",
   },
   {
     title: (year: number) => `Каким был сезон ${year}`,
     subtitle: (first: number, last: number) => `По сравнению с другими сезонами этого места, ${first}–${last}.`,
-    milder: "← мягче",
-    harsher: "тяжелее →",
-    legend: { normal: "Норма", watch: "Внимание: худшая четверть", unusual: "Необычно: худшая десятая часть" },
-    source: (models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
-      `NASA POWER (${models}), ${win} ${year}${soFar ? `, пока (по ${soFar})` : ""}, данные по ${through}. Округа около ${ns} × ${ew} км вокруг точки, не ваше поле. Границы зон выбрали мы; это не порог вреда посевам.`,
+    milder: "← сезон легче",
+    harsher: "сезон тяжелее →",
+    legend: { normal: "Как обычно или лучше", watch: "Хуже обычного: так бывает 2–3 года из 10", unusual: "Намного хуже: 1 год из 10 или реже" },
+    source: (_models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
+      `NASA POWER, ${win} ${year}${soFar ? `, пока (по ${soFar})` : ""}, данные по ${through.replace(/ г\.$/, "")}. Округа около ${ns} × ${ew} км вокруг точки, не ваше поле. Где кончается «как обычно», решили мы; это не порог вреда посевам.`,
     soilNote: " Влажность почвы — модельная оценка.",
   },
   {
     title: (year: number) => `${year} маусымы қандай болды`,
     subtitle: (first: number, last: number) => `Осы жердің басқа маусымдарымен салыстырғанда, ${first}–${last}.`,
-    milder: "← жеңілірек",
-    harsher: "ауырырақ →",
-    legend: { normal: "Қалыпты", watch: "Байқаңыз: ең нашар төрттен бір", unusual: "Әдеттен тыс: ең нашар оннан бір" },
-    source: (models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
-      `NASA POWER (${models}), ${win} ${year}${soFar ? `, әзірге (соңғы дерек күні — ${soFar})` : ""}, соңғы дерек күні — ${through}. Нүкте айналасындағы шамамен ${ns} × ${ew} км аумақ, сіздің алқабыңыз емес. Аймақ шектерін біз таңдадық; бұл егінге зиян шегі емес.`,
+    milder: "← маусым жеңіл",
+    harsher: "маусым ауыр →",
+    legend: { normal: "Әдеттегідей не жақсы", watch: "Әдеттегіден нашар: 10 жылдың 2–3-інде", unusual: "Әлдеқайда нашар: 10 жылдың 1-інде не сирек" },
+    source: (_models: string, win: string, year: number, soFar: string | null, through: string, ns: number, ew: number) =>
+      `NASA POWER, ${win} ${year}${soFar ? `, әзірге (соңғы дерек күні — ${soFar})` : ""}, соңғы дерек күні — ${through}. Нүкте айналасындағы шамамен ${ns} × ${ew} км аумақ, сіздің алқабыңыз емес. «Әдеттегідей» шегін біз таңдадық; бұл егінге зиян шегі емес.`,
     soilNote: " Топырақ ылғалдылығы — модельдік баға.",
   },
 );
@@ -53,7 +54,7 @@ export function RiskChart({
   soFar,
   cellKm,
   models,
-  onOpen,
+  renderDetails,
 }: {
   /** Model names behind the data, from the snapshot metadata (e.g. "MERRA2, GEOSIT"). */
   models: string;
@@ -63,11 +64,20 @@ export function RiskChart({
   /** Set while the season is still running: the date it is counted to. */
   soFar: string | null;
   cellKm: { northSouth: number; eastWest: number };
-  onOpen: (id: ThreatResult["id"]) => void;
+  /** What opens under a row when it is tapped: the measure's comparison, tips and method. */
+  renderDetails: (threat: ThreatResult) => ReactNode;
 }) {
   const lang = useLang();
+  const [open, setOpen] = useState<ReadonlySet<ThreatResult["id"]>>(new Set());
+  const toggle = (id: ThreatResult["id"]) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const t = T[lang];
-  const { worst, text } = seasonVerdict(lang, summary.threats);
+  const { worst, text } = seasonVerdict(lang, summary.threats, summary);
   const zones: { level: Level; from: number; to: number }[] = [
     { level: "normal", from: 0, to: ZONES.watchFrom },
     { level: "watch", from: ZONES.watchFrom, to: ZONES.unusualFrom },
@@ -85,13 +95,25 @@ export function RiskChart({
       <ol className={styles.rows}>
         {summary.threats.map((th) => {
           const level = th.ranking.level;
+          const isOpen = open.has(th.id);
           return (
-            <li key={th.id} className={styles[level]}>
-              <button type="button" className={styles.row} onClick={() => onOpen(th.id)}>
+            <li key={th.id} className={`${styles[level]} ${isOpen ? styles.open : ""}`}>
+              <button
+                type="button"
+                className={styles.row}
+                id={`threat-${th.id}`}
+                aria-expanded={isOpen}
+                aria-controls={`risk-more-${th.id}`}
+                onClick={() => toggle(th.id)}
+              >
                 <span className={styles.rowHead}>
                   <LevelIcon level={level} />
-                  <span className={styles.rowTitle}>{threatTitle(lang, th.id)}</span>
-                  <span className={styles.word}>{LEVEL_WORD[lang][level]}</span>
+                  <span className={styles.rowTitle}>
+                    {threatTitle(lang, th.id)}
+                    <span className={styles.value}>{threatValueShort(lang, th)}</span>
+                    {/* The verdict sits under the value, so long words ("Намного хуже обычного") never squeeze the title. */}
+                    <span className={styles.word}>{LEVEL_WORD[lang][threatVerdict(th, summary)]}</span>
+                  </span>
                   <span className={styles.chevron} aria-hidden="true" />
                 </span>
                 <span className={styles.track} aria-hidden="true">
@@ -102,6 +124,9 @@ export function RiskChart({
                 </span>
                 <span className={styles.compare}>{threatCompareText(lang, th, summary)}</span>
               </button>
+              <div id={`risk-more-${th.id}`} className={styles.more} hidden={!isOpen}>
+                {isOpen && renderDetails(th)}
+              </div>
             </li>
           );
         })}

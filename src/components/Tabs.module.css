@@ -1,4 +1,4 @@
-/* Recessed track with a clear-glass knob that slides under the selected tab (same look as the header switches). */
+/* Recessed glass track with a glowing lime drop that flows under the selected tab (same drop as the header switches). */
 .list {
   --gap: var(--space-1);
   --pad: var(--space-1);
@@ -10,10 +10,9 @@
   padding: var(--pad);
   margin: 0 0 var(--space-4);
   border-radius: var(--radius-pill);
-  background: var(--sw-track);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  backdrop-filter: blur(16px) saturate(1.6);
-  box-shadow: var(--sw-track-shadow);
+  /* Sticky over the panel's own scrolling text: a nearly solid fill so that text never shows through. */
+  background: var(--chrome-fill);
+  box-shadow: var(--tb-track-shadow);
 }
 
 .knob {
@@ -22,34 +21,49 @@
   bottom: var(--pad);
   left: var(--pad);
   width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
-  border-radius: var(--radius-pill);
-  background: var(--sw-knob);
-  -webkit-backdrop-filter: blur(8px) saturate(2) brightness(1.08);
-  backdrop-filter: blur(8px) saturate(2) brightness(1.08);
-  box-shadow: var(--sw-knob-shadow);
   transform: translateX(calc(var(--i) * (100% + var(--gap))));
-  transition: transform 480ms var(--glass-spring);
+  transition: transform 380ms var(--ease-drawer);
   pointer-events: none;
+}
+.drop {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--drop);
+  box-shadow: var(--drop-shadow);
+  animation: flow 380ms var(--ease-drawer);
+}
+/* Stretch wide and flat mid-way, then settle round: a drop of liquid moving, not a block sliding. */
+@keyframes flow {
+  0% { transform: scale(1, 1); }
+  35% { transform: scale(1.22, 0.86); }
+  70% { transform: scale(0.97, 1.03); }
+  100% { transform: scale(1, 1); }
 }
 
 .tab {
   position: relative;
   flex: 1;
+  min-width: 0; /* equal thirds, so the drop always covers the whole label (long Kazakh words) */
   min-height: 44px;
-  padding: 0 var(--space-2);
+  padding: 0;
+  font-size: var(--step--1);
   border: 0;
   border-radius: var(--radius-pill);
-  background: none;
+  /* Each tab is its own small glass bubble; the selected one shows the lime drop instead. */
+  background: var(--tb-bubble);
+  box-shadow: var(--tb-bubble-shadow);
   color: var(--sw-ink-muted);
   cursor: pointer;
-  transition: color var(--dur) var(--ease-out), transform 420ms var(--glass-spring);
+  transition: color var(--dur) var(--ease-out), transform 160ms var(--ease-out);
 }
-.tab:hover { color: var(--sw-ink); }
-.tab:active { transform: scale(0.95); transition-duration: 90ms; }
-.tab[aria-selected="true"] { color: var(--sw-ink); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .tab:hover { color: var(--sw-ink); } }
+.tab:active { transform: scale(0.97); transition-duration: 100ms; }
+.tab[aria-selected="true"] { background: none; box-shadow: none; color: var(--drop-ink); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
   .knob, .tab { transition: none; }
+  .drop { animation: none; }
   .tab:active { transform: none; }
 }
 
