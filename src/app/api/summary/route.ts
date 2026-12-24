@@ -19,8 +19,14 @@ const MAX_BODY = 20_000;
 /** Whole Gemini budget per request: a little less than the browser waits (RotationSummary.tsx), so an answer is never thrown away. */
 const BUDGET_MS = 22_000;
 
+/** GET /api/summary: whether a Gemini key is set on this server. Says yes or no, never the key. */
+export function GET(): Response {
+  return json({ ready: !!process.env.GEMINI_API_KEY }, 200);
+}
+
 export async function POST(req: Request): Promise<Response> {
   const key = process.env.GEMINI_API_KEY;
+  if (!key) console.error("GEMINI_API_KEY is not set for this environment");
   if (!key) return json({ error: "The summary is not set up on this server (no Gemini API key)." }, 503);
 
   const body = await req.text();

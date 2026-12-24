@@ -187,7 +187,7 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           on screen comes from the sources above.
         </p>
         <p>
-          &quot;How do they differ?&quot; under &quot;What to sow&quot; is written by Google Gemini when you open it.
+          &quot;In short&quot; in the tip under &quot;What to sow&quot; is written by Google Gemini once you have chosen three crops. The place name, the crops and the numbers are sent to it.
           It gets only
           the options and reasons the app has already chosen, and may cite only the sources listed there. The app rejects an
           answer with a number, a crop, a web link or a source that is not in those facts, or with an option left out. The
@@ -372,7 +372,7 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           включая перевод. Все данные на экране — из источников выше.
         </p>
         <p>
-          «Чем они отличаются?» во вкладке «Что сеять» пишет Google Gemini, когда вы это открываете. Он получает только варианты и причины, которые уже выбрало приложение, и может
+          «Коротко» в совете во вкладке «Что сеять» пишет Google Gemini, когда вы выбрали три культуры. Ему уходят название места, культуры и цифры. Он получает только варианты и причины, которые уже выбрало приложение, и может
           ссылаться только на указанные там источники. Приложение отклоняет ответ, если в нём есть число, культура, ссылка или
           источник не из этих фактов или пропущен вариант. Текст помечен как написанный ИИ; главное — таблица.
         </p>

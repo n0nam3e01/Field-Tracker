@@ -88,4 +88,4 @@ npm test         # unit tests, including checks against an independent Python co
 
 The team came up with the idea. An AI assistant (Claude) was used to write and test code, check data sources and draft text.
 
-In the app, "How do they differ?" on the "What to sow" tab is written by Google Gemini on request. The app chooses the crops and writes the reasons; Gemini only retells them. The server rejects an answer with a number, a crop, a link or a source that is not in those facts, or with an option left out (`src/lib/ai/summary.ts`). The text is labelled as AI-written.
+In the app, "In short" in the tip on the "What to sow" tab is written by Google Gemini as soon as three crops are chosen. The app chooses the crops and writes the reasons; Gemini only retells them. The server rejects an answer with a number, a crop, a link or a source that is not in those facts, or with an option left out (`src/lib/ai/summary.ts`). The text is labelled as AI-written.

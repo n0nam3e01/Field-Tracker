@@ -145,6 +145,12 @@ export function tidySummary(text: string): string {
     .map((line) =>
       line
         .replace(/(\[[^\]]+\])(\.?)(?:\s*\1(\.?))+/g, (_m, tag: string, p1: string, p2: string) => tag + (p1 || p2))
+        // "- flax: Flax makes it…" says the name twice.
+        .replace(/^- ([^:]+): (.+)$/u, (all, name: string, rest: string) => {
+          if (!rest.toLowerCase().startsWith(`${name.toLowerCase()} `)) return all;
+          const said = rest.slice(name.length + 1);
+          return `- ${name}: ${said.charAt(0).toUpperCase()}${said.slice(1)}`;
+        })
         .replace(/\s+\./g, ".")
         .replace(/^((?:Our tip|Совет|Кеңес)\s*:.*?)\s*\[[^\]]+\]\s*$/, "$1"),
     )

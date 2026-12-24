@@ -42,7 +42,6 @@ const T = copy(
     ten: (x: number) => `${x} of 10`,
     w: { less: "less", "about the same": "the same", more: "more", unknown: "no data" } as Record<WaterWord, string>,
     adds: "can add", none2: "no", unknown: "no data",
-    words: "How do they differ? In words, by AI",
     how: "How we choose",
     rules: "The rules",
     r1: "We advise only wheat and the crops FAO names for the north of Kazakhstan.",
@@ -78,7 +77,6 @@ const T = copy(
     ten: (x: number) => `${x} из 10`,
     w: { less: "меньше", "about the same": "столько же", more: "больше", unknown: "нет данных" } as Record<WaterWord, string>,
     adds: "может дать", none2: "нет", unknown: "нет данных",
-    words: "Чем они отличаются? Словами, пишет ИИ",
     how: "Как мы выбираем",
     rules: "Правила",
     r1: "Советуем только пшеницу и культуры, которые FAO называет для севера Казахстана.",
@@ -114,7 +112,6 @@ const T = copy(
     ten: (x: number) => `10-нан ${x}`,
     w: { less: "азырақ", "about the same": "бірдей", more: "көбірек", unknown: "дерек жоқ" } as Record<WaterWord, string>,
     adds: "мүмкін", none2: "жоқ", unknown: "дерек жоқ",
-    words: "Айырмашылығы неде? Сөзбен, ЖИ жазады",
     how: "Қалай таңдаймыз",
     rules: "Ережелер",
     r1: "Тек бидай мен FAO Қазақстанның солтүстігі үшін атаған дақылдарды ұсынамыз.",
@@ -247,6 +244,8 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
               {text.also && <p className={ui.fine}>{text.also}</p>}
             </div>
             <button type="button" className={`${ui.go} ${ui.wide}`} onClick={() => onSowing(option.fit.crop.id)}>{t.next(cropCase(lang, option.fit.crop, "nom"))}</button>
+            {/* Comes by itself with the tip. Below the button, so nothing the farmer is about to tap moves when it arrives. */}
+            <RotationSummary facts={buildFacts(plan, period, placeLabel(lang, series.id, series.label), lang)} />
           </section>
 
           <section aria-labelledby="compare">
@@ -257,9 +256,6 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
               {last.crop.group !== "fallow" && row(last, null, t.again(plan.year - 1), false)}
             </table>
           </section>
-
-          {/* Asked for only when the farmer opens it. It retells the facts above and says who each option suits. */}
-          <Lazy title={t.words}>{() => <RotationSummary facts={buildFacts(plan, period, placeLabel(lang, series.id, series.label), lang)} />}</Lazy>
 
           <Lazy title={t.how}>
             {() => (
