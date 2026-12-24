@@ -85,7 +85,7 @@ export const HLS_LAYERS: GibsLayer[] = [
 /** HLS is drawn from this zoom: below it MODIS (250 m) already shows all the detail the screen can. */
 export const HLS_MIN_ZOOM = 10;
 /** Day offsets from the imagery date, stacked bottom to top: the nearest day ends up on top. */
-const HLS_DAY_OFFSETS = [-8, 8, -5, 5, -3, 3, -1, 1, 0];
+const HLS_DAY_OFFSETS = [-4, 3, -2, 0];
 
 function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -97,9 +97,8 @@ function addDays(iso: string, days: number): string {
 export function hlsStack(date: string): { url: string; date: string; layer: GibsLayer }[] {
   return HLS_DAY_OFFSETS.flatMap((off) => {
     const d = addDays(date, off);
-    // L30 first, so for the same day the Sentinel-2 tile (more frequent passes) is drawn on top.
-    return [...HLS_LAYERS]
-      .reverse()
+    // Four Sentinel-2 days cover the area; every extra layer adds hundreds of tiles while zooming on a phone.
+    return HLS_LAYERS.slice(0, 1)
       .filter((l) => d >= l.firstDate && d <= l.lastDate)
       .map((layer) => ({ url: gibsTileUrl(layer, d), date: d, layer }));
   });

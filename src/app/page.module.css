@@ -14,17 +14,10 @@
   border: 1px solid var(--panel-border);
   border-radius: var(--panel-radius);
   background: var(--glass-gloss), var(--panel-bg);
-  box-shadow: var(--panel-shadow);
-}
-/* The blur lives on its own layer behind the content, so scrolling text never makes the browser blur the map again. */
-.panel::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
+  /* Plain blur only. An SVG displacement filter here cut panel scrolling from about 150 to 42 frames a second. */
   -webkit-backdrop-filter: var(--panel-filter);
   backdrop-filter: var(--panel-filter);
+  box-shadow: var(--panel-shadow);
 }
 
 @media (min-width: 1280px) {

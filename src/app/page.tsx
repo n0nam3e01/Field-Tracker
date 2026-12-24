@@ -4,7 +4,6 @@ import dynamic from "next/dynamic";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LangSwitch } from "@/components/LangSwitch";
-import { useLiquidGlass } from "@/components/LiquidGlass";
 import { MapView } from "@/components/MapView";
 import { PinIcon, PlacePicker } from "@/components/PlacePicker";
 import { PrintSheet } from "@/components/PrintSheet";
@@ -158,8 +157,6 @@ export default function Page() {
   const [urlRead, setUrlRead] = useState(false);
   const resultsRef = useRef<HTMLElement>(null);
   const placeRef = useRef<HTMLElement>(null);
-  useLiquidGlass(resultsRef);
-  useLiquidGlass(placeRef);
 
   const loadKey = selected === "field" ? (field ? `field:${field.center.map((x) => x.toFixed(4)).join()}#${attempt}` : null) : selected ? `${selected}#${attempt}` : null;
   const series: Load<PowerSeries> | null = !loadKey ? null : loaded?.key === loadKey ? loaded.result : { state: "loading" };

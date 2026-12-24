@@ -408,6 +408,7 @@ export default memo(function PointMap({
             url={tileUrl}
             maxNativeZoom={9}
             maxZoom={14}
+            updateWhenZooming={false}
             attribution={`${attribution}: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noreferrer">NASA GIBS</a>`}
             eventHandlers={tileHandlers}
           />
@@ -415,7 +416,7 @@ export default memo(function PointMap({
         {tileUrl &&
           detailUrls.map((url, i) => (
             // Empty or cloudy days are transparent or white; days nearer the imagery date sit on top.
-            <TileLayer key={url} url={url} minZoom={HLS_MIN_ZOOM} maxNativeZoom={12} maxZoom={14} zIndex={2 + i} />
+            <TileLayer key={url} url={url} minZoom={HLS_MIN_ZOOM} maxNativeZoom={12} maxZoom={14} zIndex={2 + i} updateWhenZooming={false} updateWhenIdle keepBuffer={1} />
           ))}
         <WheelZoomWhenFullScreen />
         {/* Borders in their own pane (z 350): above imagery (tiles, z 200), always below markers and the field

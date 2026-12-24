@@ -26,13 +26,16 @@ function localDate(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Usually about 2 s; after this the farmer gets an error with a retry instead of an endless wait. */
+const TIMEOUT_MS = 40_000;
+
 function fetchOnce(url: string, label: string): Promise<PowerSeries> {
   const cached = memo.get(url);
   if (cached) return cached;
   const p = (async () => {
     let res: Response;
     try {
-      res = await fetch(url);
+      res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch {
       throw new Error("Could not reach NASA POWER. Check your internet connection and try again.");
     }

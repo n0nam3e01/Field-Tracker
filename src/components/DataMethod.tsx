@@ -94,9 +94,8 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           </dd>
           <dt>NASA HLS imagery (Satellite view, zoomed in)</dt>
           <dd>
-            Harmonized Landsat Sentinel-2: HLS S30 (Sentinel-2) and HLS L30 (Landsat 8/9), 30&nbsp;m, from GIBS up to zoom
-            level 12 (capabilities read 24 Nov 2026). From zoom 10, days from 8 before to 8 after the image date are laid
-            over MODIS, nearest day on top. One day covers only part of the area and may be cloudy. Display only.
+            Harmonized Landsat Sentinel-2: HLS S30 (Sentinel-2), 30&nbsp;m, from GIBS up to zoom
+            level 12 (capabilities read 24 Nov 2026). From zoom 10, four Sentinel-2 days near the image date are laid over MODIS, nearest day on top. One day covers only part of the area and may be cloudy. Display only.
           </dd>
           <dt>Land condition by region (Kazakhstan official reporting)</dt>
           <dd>
@@ -281,9 +280,8 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           </dd>
           <dt>Снимки NASA HLS (вид «Спутник» при приближении)</dt>
           <dd>
-            Harmonized Landsat Sentinel-2: HLS S30 (Sentinel-2) и HLS L30 (Landsat 8/9), 30&nbsp;м, GIBS отдаёт их до
-            масштаба 12 (возможности прочитаны 24 ноября 2026 года). С масштаба 10 поверх MODIS кладутся дни от 8 до и до 8
-            после даты снимка, ближайший сверху. Один день покрывает только часть территории и бывает облачным. Только для
+            Harmonized Landsat Sentinel-2: HLS S30 (Sentinel-2), 30&nbsp;м, GIBS отдаёт их до
+            масштаба 12 (возможности прочитаны 24 ноября 2026 года). С масштаба 10 поверх MODIS кладутся 4 дня рядом с датой снимка, ближайший сверху. Один день покрывает только часть территории и бывает облачным. Только для
             показа.
           </dd>
           <dt>Состояние земель по областям (официальная отчётность Казахстана)</dt>

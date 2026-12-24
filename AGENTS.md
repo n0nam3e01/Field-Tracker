@@ -37,15 +37,15 @@ Use the installed skills: `emil:emil-design-eng`, `emil:apple-design`, `emil:ani
 ### Liquid Glass (floating panels and controls over the map)
 Glass means clear, refracting glass like Apple's Liquid Glass, not a dark blurred slab.
 - See-through frosted glass (the owner's reference: liquidglassdesign.com "Liquid Glass Widget Components"): a thin tint (`--glass-fill`: white 50 % light, ink 58 % dark) with `backdrop-filter: blur(24px) saturate(170–180%)` so the map's colours glow through, a soft gloss across the top (`--glass-gloss`) and a bright thin rim. Cards inside a panel are tinted layers of the same glass (`--ctl-fill`), not opaque white boxes. Sticky chrome inside a panel (tab bar) uses the denser `--chrome-fill`. No `brightness()` or `saturate()` below 1. Blur above 24 px is not allowed.
-- Accent: the selected tab, language, theme and map view are a glowing lime drop (`--drop`, `--drop-shadow`, dark `--drop-ink`), as in the reference "A tab bar that flows instead of slides". The drop is the only glossy gradient allowed; `--go` stays the primary action colour.
-- Edges sell it: a 1 px inner highlight on the top edge, a soft inner shade on the bottom edge (inset box-shadows), and a faint outer shadow for depth. Optional edge refraction with an SVG `feDisplacementMap` filter (`backdrop-filter: url(#…)`, Chromium only), always with the plain blur as fallback, switched off while the map is being dragged or zoomed. Check map panning stays smooth on a mid-range Android phone (or DevTools 4× CPU throttle).
+- Accent: the selected main tab is a glowing lime drop (`--drop`, `--drop-shadow`, dark `--drop-ink`), as in the reference "A tab bar that flows instead of slides". Only the main tabs glow; language, theme, map view and other choices are flat, so a setting never outshines the answer. The farmer's field on the map uses the same lime (`--field-line`). `--go` stays the primary action colour.
+- Edges sell it: a 1 px inner highlight on the top edge, a soft inner shade on the bottom edge (inset box-shadows), and a faint outer shadow for depth. No SVG displacement in `backdrop-filter`: measured on 2026-12-24, it cut panel scrolling at 1080p from about 150 to 42 frames a second.
 - Hierarchy by material: big surfaces (side panels, sheets) get a little more blur and depth than small chips. Never stack glass on glass: only surfaces that sit directly on the map are glass; buttons and `summary` rows inside a glass panel are plain tinted fills without their own backdrop-filter (a nested backdrop-filter samples only the panel, not the map).
 - Legibility first: text on glass meets 4.5:1, computed with the tint composited over pure white and over the darkest map tile; add a denser layer under text blocks where needed, and use weight 500+ for small text on glass.
 - Never animate or transition `backdrop-filter`. Glass sits only on a few fixed surfaces, never on every card in a scrolling list.
 - `prefers-reduced-transparency: reduce` (Chromium only; Safari ignores it) and `prefers-contrast: more`: solid `--surface`, no backdrop filter, visible 1 px border.
 
 ### Motion
-- Frequency gate first: things done many times a day (year, crop, map pan/zoom, keyboard actions) get no animation, or a colour/opacity change of 150 ms or less. Exception chosen by the owner: the lime drop of the tabs and the header switches flows to the new choice (glide plus a stretch, 320–380 ms, `--ease-drawer`, no overshoot, off under reduced motion).
+- Frequency gate first: things done many times a day (year, crop, map pan/zoom, keyboard actions) get no animation, or a colour/opacity change of 150 ms or less. Exception chosen by the owner: the lime drop of the tabs flows to the new choice (glide plus a stretch, 320–380 ms, `--ease-drawer`, no overshoot, off under reduced motion).
 - Every animation has a purpose (feedback, spatial link, state change, avoiding a jarring jump). No purpose, no animation.
 - Easing and duration come from tokens in `globals.css` `:root`, never raw values in modules: `--ease-out` cubic-bezier(0.22, 1, 0.36, 1) for enter/exit (exists), `--ease-in-out` cubic-bezier(0.77, 0, 0.175, 1) for on-screen moves and `--ease-drawer` cubic-bezier(0.32, 0.72, 0, 1) for sheets (create them there when first needed). Never `ease-in`, never overshoot unless a gesture carried momentum.
 - Durations: press 90–160 ms, popovers 125–200 ms, menus 150–250 ms, sheets and dialogs 250–400 ms. Exits are ~60–70 % of entrances. Nothing a farmer triggers repeatedly takes over 300 ms.
@@ -81,14 +81,6 @@ Not allowed: parallax on text or over the map, pinned scrollytelling, scroll-scr
 - Reserve space for anything that loads (map, chart, AI summary, banners). Target CLS under 0.1.
 - Every async view has loading, error and empty states; errors say the cause and offer a retry; the previous result stays while the new one loads.
 - Charts: units on axes, legend next to the chart, exact values on tap and focus, a text summary next to them, bars tappable on a phone (whole column is the hit area).
-
-## Current code that does not follow these rules yet
-Fix these when you work in that area; do not copy them as patterns.
-- `src/lib/smoothScroll.ts` (wheel and keyboard glide, 800 ms, called from `page.tsx`) is scroll-jacking: remove it in the scroll rework.
-- `--panel-filter` in `globals.css` uses `blur(34px) saturate(0.35) brightness(…)`: this is the dark slab to replace with Liquid Glass. Buttons and `details > summary` inside panels carry their own backdrop-filter (`saturate(2)`): glass on glass.
-- `--glass-spring` (overshoot, 420 ms), transitions on `box-shadow` and `filter`, the `go-pulse` box-shadow loop, and the squashed press `scale(0.95, 0.92)`.
-- `Hint` has no close button in the phone sheet; `soil`, `dry` and `legume` hints exist in `glossary.ts` but are never shown.
-- Map wheel zoom traps page scroll (`PointMap.tsx`); `.mapLayer` uses `45vh`; EN/RU/KZ buttons are 36 px.
 
 ## Code
 - Next.js + TypeScript strict, CSS Modules. No `any`, no `@ts-ignore` without a comment saying why.
