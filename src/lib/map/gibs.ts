@@ -4,6 +4,8 @@
  * https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml
  */
 
+import CLEAR_DAYS from "./clearDays.json";
+
 export type ViewMode = "map" | "satellite" | "ndvi";
 
 const DAY_MS = 86_400_000;
@@ -35,7 +37,8 @@ export const GIBS_LAYERS: Record<Exclude<ViewMode, "map">, GibsLayer> = {
     format: "jpg",
     maxNativeZoom: 9,
     firstDate: "2000-02-24",
-    lastDate: daysAgo(3),
+    // GIBS stopped publishing this layer after 2 Dec 2026 (capabilities read 2026-12-23); newer mid-seasons use VIIRS.
+    lastDate: "2026-12-02",
     sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
   },
   ndvi: {
@@ -44,7 +47,8 @@ export const GIBS_LAYERS: Record<Exclude<ViewMode, "map">, GibsLayer> = {
     format: "png",
     maxNativeZoom: 9,
     firstDate: "2025-02-12",
-    lastDate: daysAgo(3),
+    // Last day published, as above.
+    lastDate: "2026-12-01",
     sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
   },
 };
@@ -101,24 +105,42 @@ export function hlsStack(date: string): { url: string; date: string; layer: Gibs
   });
 }
 
-/** Newest imagery date for a layer: used for the current season, so the map shows the field as it is now. */
-export function latestImageryDate(layer: GibsLayer): string {
-  return layer.lastDate;
+/** The satellite layer that follows MODIS Terra; same colours and tile grid. */
+const VIIRS: GibsLayer = {
+  id: "VIIRS_NOAA20_CorrectedReflectance_TrueColor",
+  title: "VIIRS NOAA-20 Corrected Reflectance (True Color)",
+  format: "jpg",
+  maxNativeZoom: 9,
+  firstDate: "2022-01-14",
+  lastDate: daysAgo(3),
+  sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
+};
+
+/** The layer that covers 15 July of the season: MODIS Terra while it lasts, then VIIRS. */
+export function layerFor(mode: Exclude<ViewMode, "map">, seasonYear: number): GibsLayer {
+  const wanted = `${seasonYear}-${MID_SEASON}`;
+  return mode === "satellite" && wanted > GIBS_LAYERS.satellite.lastDate && wanted <= VIIRS.lastDate ? VIIRS : GIBS_LAYERS[mode];
 }
 
-/** Mid-season date (15 July, our choice) used to show a past season's fields in the growing season. */
+/** Mid-season date (15 July, our choice): the map always shows the season's fields while they grow, never snow. */
 export const MID_SEASON = "07-15";
 
 /**
- * Imagery date for a season year: 15 July of that year if the layer covers it, otherwise 15 July of the
- * latest year the layer covers. Returns the date and whether it fell back.
+ * Imagery date for a season year: the clearest summer day (or 15 July) of that year if the layer covers it,
+ * otherwise of the latest year the layer covers. Returns the date and whether it fell back.
  */
+function midSeason(layer: GibsLayer, year: number): string {
+  // True colour shows clouds, so each year has its clearest summer day; the 8-day greenness layer needs no choice.
+  const clear = layer.id === GIBS_LAYERS.satellite.id ? (CLEAR_DAYS as Record<string, string>)[year] : undefined;
+  return `${year}-${clear ?? MID_SEASON}`;
+}
+
 export function imageryDate(layer: GibsLayer, seasonYear: number): { date: string; fellBack: boolean } {
-  const wanted = `${seasonYear}-${MID_SEASON}`;
+  const wanted = midSeason(layer, seasonYear);
   if (wanted >= layer.firstDate && wanted <= layer.lastDate) return { date: wanted, fellBack: false };
   const lastYear = Number(layer.lastDate.slice(0, 4));
-  const latest = `${lastYear}-${MID_SEASON}` <= layer.lastDate ? lastYear : lastYear - 1;
-  return { date: `${latest}-${MID_SEASON}`, fellBack: true };
+  const latest = midSeason(layer, lastYear) <= layer.lastDate ? lastYear : lastYear - 1;
+  return { date: midSeason(layer, latest), fellBack: true };
 }
 
 /**

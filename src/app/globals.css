@@ -31,6 +31,12 @@
   --control-border: #8a8a8a;
   /* Data tint for precipitation only; never used for actions or status. */
   --data-rain: #3f6f86;
+  /* Good news in text (word plus icon, never colour alone); the empty part of a scale; form fields; the advised option. */
+  --go-ink: #14652d;
+  --track: #c9c9c5;
+  --field-fill: #ffffff;
+  --tip-fill: rgb(29 122 58 / 0.12);
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E");
   --radius: 18px;
   --radius-sm: 12px;
   --radius-pill: 999px;
@@ -68,7 +74,7 @@
   --card: rgb(255 255 255 / 0.05);
   --shadow: 0 10px 30px rgb(0 0 0 / 0.6);
   --text: #f2f2f2;
-  --muted: #bdbdbd; /* 4.5:1 on the dark glass even over white cloud */
+  --muted: #d2d2d2; /* 4.5:1 on cards even over white cloud (tint plus card, see --ctl-fill) */
   --border: #2e2e2e;
   --accent: #f2f2f2;
   --go: #3fbf68;
@@ -87,6 +93,11 @@
   --map-border: #6e6e6e;
   --control-border: #747474;
   --data-rain: #7fb3c9;
+  --go-ink: #7fe39c;
+  --track: #55585e;
+  --field-fill: rgb(10 11 14 / 0.72);
+  --tip-fill: rgb(127 227 156 / 0.14);
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%23f2f2f2' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -112,7 +123,7 @@ h1 { font-size: var(--step-3); }
 h2 { font-size: var(--step-2); }
 
 /* Comfortable measure for running text; cards and tables keep the full column. */
-main p, main li, main dd, main caption, aside p { max-width: 58ch; }
+main p, main li, main dd, main caption, aside p { max-width: 62ch; }
 
 a { color: var(--accent); }
 
@@ -183,7 +194,7 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
    "html" in the selectors lets this layer beat the component modules. */
 :root {
   /* See-through frosted glass: the strong blur averages the map under it, so a thinner tint stays readable. */
-  --glass-fill: rgb(255 255 255 / 0.5);
+  --glass-fill: rgb(255 255 255 / 0.62);
   /* A soft gloss across the top of every glass surface, like light on a drop. */
   --glass-gloss: radial-gradient(120% 55% at 0% 0%, rgb(255 255 255 / 0.4) 0%, rgb(255 255 255 / 0) 60%),
     linear-gradient(180deg, rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0) 30%);
@@ -198,7 +209,7 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
     inset 0 0 22px rgb(255 255 255 / 0.35), 0 18px 44px rgb(20 24 30 / 0.18), 0 2px 6px rgb(20 24 30 / 0.1);
   --panel-radius: 26px;
   /* Controls inside a glass panel: a tinted drop with its own small rim and specular line, no backdrop-filter. */
-  --ctl-fill: rgb(255 255 255 / 0.5);
+  --ctl-fill: rgb(255 255 255 / 0.55);
   --ctl-fill-on: rgb(255 255 255 / 0.92);
   --ctl-border: rgb(20 24 30 / 0.1);
   --ctl-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.95), inset -1px -1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(20 24 30 / 0.08);
@@ -209,7 +220,7 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 :root[data-theme="dark"] {
-  --glass-fill: rgb(20 22 28 / 0.52);
+  --glass-fill: rgb(18 20 26 / 0.64);
   --glass-gloss: radial-gradient(120% 55% at 0% 0%, rgb(255 255 255 / 0.13) 0%, rgb(255 255 255 / 0) 60%),
     linear-gradient(180deg, rgb(255 255 255 / 0.08) 0%, rgb(255 255 255 / 0) 30%);
   --chrome-fill: rgb(12 13 16 / 0.92);
@@ -217,7 +228,8 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
   --panel-border: rgb(255 255 255 / 0.14);
   --panel-shadow: inset 2px 2px 0 -0.5px rgb(255 255 255 / 0.42), inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.16),
     inset 0 0 22px rgb(255 255 255 / 0.07), 0 18px 48px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
-  --ctl-fill: rgb(255 255 255 / 0.07);
+  /* Cards in the dark theme are a darker layer of the same glass: calmer, and text keeps its contrast over clouds. */
+  --ctl-fill: rgb(6 8 12 / 0.34);
   --ctl-fill-on: rgb(255 255 255 / 0.18);
   --ctl-border: rgb(255 255 255 / 0.12);
   --ctl-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 1px 0 0 rgb(255 255 255 / 0.07), inset 0 -1px 0 rgb(0 0 0 / 0.25),
@@ -240,76 +252,6 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
   }
 }
 
-/* Every control inside the panels and every disclosure row: a small drop of tinted glass. */
-html :is(
-  button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"],
-  button[class*="optionButton"], button[class*="secondary"], button[class*="drawSecondary"],
-  button[class*="retry"], button[class*="aiButton"], button[class*="continueButton"],
-  button[class*="primary"], button[class*="drawPrimary"], button[class*="changeLocation"], button[class*="linkButton"]
-),
-html details:not(.glass-off) > summary {
-  border: 1px solid var(--ctl-border);
-  background: var(--ctl-fill);
-  color: var(--text);
-  text-decoration: none;
-  box-shadow: var(--ctl-shadow);
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-/* Single-line buttons are capsules. */
-html :is(
-  button[class*="switchButton"], button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"],
-  button[class*="aiButton"], button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
-  button[class*="changeLocation"], button[class*="linkButton"], button[class*="stepButton"]
-) { border-radius: var(--radius-pill); }
-
-/* Chosen place, chosen view and the main actions: a brighter, raised drop. The chosen place also gets a tick
-   (page.module.css), so the choice is not shown by brightness alone. */
-html :is(
-  button[class*="pointButton"][aria-pressed="true"], button[class*="switchButton"][aria-pressed="true"],
-  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"]
-) {
-  background: var(--ctl-fill-on);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: var(--ctl-shadow-on);
-}
-
-/* Press: a quick, even dip (feedback); release eases back without overshoot. Hover only changes the fill. */
-html :is(
-  button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"], button[class*="optionButton"],
-  button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
-  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
-  button[class*="changeLocation"], button[class*="linkButton"]
-),
-html details:not(.glass-off) > summary {
-  transition: transform 200ms var(--ease-out), background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  html :is(
-    button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"], button[class*="optionButton"],
-    button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
-    button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
-    button[class*="changeLocation"], button[class*="linkButton"]
-  ):hover:not([aria-disabled="true"]):not([aria-pressed="true"]),
-  html details:not(.glass-off) > summary:hover {
-    background: var(--ctl-fill-on);
-    text-decoration: none;
-  }
-}
-html :is(
-  button[class*="pointButton"], button[class*="switchButton"], button[class*="stepButton"],
-  button[class*="secondary"], button[class*="drawSecondary"], button[class*="retry"], button[class*="aiButton"],
-  button[class*="continueButton"], button[class*="primary"], button[class*="drawPrimary"],
-  button[class*="changeLocation"], button[class*="linkButton"]
-):active:not([aria-disabled="true"]) {
-  transform: scale(0.97);
-  transition-duration: 100ms;
-}
-/* Full-width rows dip less, so they do not seem to shrink sideways. */
-html button[class*="optionButton"]:active:not([aria-disabled="true"]),
-html details:not(.glass-off) > summary:active { transform: scale(0.99); transition-duration: 100ms; }
-
 /* ---------- Disclosure rows ----------
    Every <details><summary> is a full-width glass button with a chevron; the content eases in on open.
    ":not(.glass-off)" only raises specificity so this layer beats the old per-component link styles. */
@@ -321,12 +263,18 @@ html details:not(.glass-off) > summary {
   gap: var(--space-3);
   min-height: 48px;
   padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--ctl-border);
   border-radius: var(--radius-sm);
+  background: var(--ctl-fill);
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms var(--ease-out);
 }
+@media (hover: hover) and (pointer: fine) { html details:not(.glass-off) > summary:hover { background: var(--ctl-fill-on); } }
 html details:not(.glass-off) > summary::-webkit-details-marker { display: none; }
 html details:not(.glass-off) > summary::marker { content: ""; }
 html details:not(.glass-off) > summary::after {
@@ -348,13 +296,8 @@ html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 200ms
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html button:active, html details:not(.glass-off) > summary:active { transform: none !important; }
   html details[open]:not(.glass-off) > :not(summary) { animation: none; }
 }
-
-/* Link-style buttons ("Change location", "Back to 2026") are glass capsules too. */
-html :is(button[class*="changeLocation"], button[class*="linkButton"]) { min-height: 44px; padding: 0 var(--space-4); font-weight: 600; }
-html button[class*="changeLocation"] { margin-bottom: var(--space-3); }
 
 /* ---------- Toggle switches (theme, language) and result tabs ----------
    All clear and white: a frosted, see-through track and a white glass knob with a glossy highlight. */
@@ -399,7 +342,12 @@ html button[class*="changeLocation"] { margin-bottom: var(--space-3); }
   --drop-shadow: inset 0 1px 1px rgb(255 255 255 / 0.85), inset 0 -3px 8px rgb(40 90 0 / 0.25),
     0 0 0 1px rgb(110 190 40 / 0.45), 0 0 22px rgb(170 240 90 / 0.55), 0 4px 12px rgb(40 80 0 / 0.2);
   --drop-ink: #0f2105;
+  /* The farmer's field on the map: the same acid lime, with a dark casing so it shows on snow and on dark forest. */
+  --field-line: #a8f53a;
+  --field-casing: #0f2105;
 }
+/* Native selects open with the system list: give it solid theme colours. */
+option { background: var(--surface); color: var(--text); }
 :root[data-theme="dark"] {
   --drop-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -4px 10px rgb(60 120 0 / 0.35),
     0 0 0 1px rgb(205 255 140 / 0.65), 0 0 18px rgb(180 255 90 / 0.55), 0 0 44px rgb(160 240 80 / 0.3),
@@ -408,17 +356,6 @@ html button[class*="changeLocation"] { margin-bottom: var(--space-3); }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root, :root[data-theme="dark"] { --drop: #a6ec5f; --drop-shadow: 0 0 0 2px #0f2105; }
 }
-html button[class*="switchButton"][aria-pressed="true"] {
-  background: var(--drop) !important;
-  color: var(--drop-ink) !important;
-  border-color: transparent !important;
-  box-shadow: var(--drop-shadow) !important;
-}
-
-/* Rounder corners for the multi-line glass buttons too (place buttons, option rows, disclosure rows). */
-html :is(button[class*="pointButton"], button[class*="optionButton"]),
-html details:not(.glass-off) > summary { border-radius: 18px; }
-
 /* ---------- Scrollbars ----------
    Thin, see-through and rounded, in the glass style: no arrows, no grey track. The thumb is dark on the light theme
    and light on the dark theme, and gets a little stronger on hover. */

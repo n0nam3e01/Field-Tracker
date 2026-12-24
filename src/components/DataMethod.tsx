@@ -19,7 +19,7 @@ export function DataMethod({ series }: { series: PowerSeries | null }) {
 function DataMethodEn({ series }: { series: PowerSeries | null }) {
   return (
     <section aria-labelledby="data-method" className={styles.section}>
-      <h2 id="data-method" className={styles.heading}>Data &amp; method</h2>
+      <h3 id="data-method" className={styles.heading}>Data &amp; method</h3>
       <p className={styles.subtitle}>For your agronomist, and to check the numbers.</p>
       <details className={styles.panel}>
         <summary>Data, method, limits</summary>
@@ -78,14 +78,16 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           <dd>
             FAO Irrigation Water Management Training Manual 3 (growing period, seasonal water need), FAO-56 Table 22
             (rooting depth), Government of Saskatchewan (legume nitrogen). Global or Canadian reference values, not from
-            Kazakhstan. Links: “Crop data sources” on this tab.
+            Kazakhstan. Links: the source list above.
           </dd>
           <dt>NASA GIBS imagery (Satellite and NDVI views)</dt>
           <dd>
             MODIS Terra Corrected Reflectance (True Color), from 24 Feb 2000, and MODIS Terra NDVI 8-day composite, from 12
-            Feb 2025 (GIBS WMTS capabilities, read 15 Nov 2026). Zoom level 9, about 180&nbsp;m per pixel here. Current
-            season: the newest image (yesterday for true colour and NDVI, 2 days back for HLS). Past season: 15 July of that
-            year if the layer has it, else 15 July of the latest year. The date used is shown under the map. Needs the
+            Feb 2025 (GIBS WMTS capabilities, read 15 Nov 2026). Zoom level 9, about 180&nbsp;m per pixel here.
+            GIBS stopped both layers in early December 2026; true colour for later summers comes from VIIRS NOAA-20. The
+            picture is always a summer day of the shown season, when fields can be told apart: for true colour the clearest
+            day between 25 June and 10 August (picked from small previews, scripts/pick-clear-days.mjs), for greenness 15
+            July. If a season has no picture, the latest year is shown. The date is on the map. Needs the
             internet. Context only: no result is computed from these. Clouds can hide the ground; true colour joins several
             passes, so seams can show. NDVI runs from 0.1 (bare, dry or sparse) to 1.0 (dense green plants); values below 0,
             such as water, are clear. Low values can also be cloud or snow.
@@ -103,7 +105,7 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             same report&apos;s regional sections. The eroded share of arable land is our calculation (not for Kostanay: no
             arable area in the report). National context: 21.31% of land degraded in 2019 (SDG 15.3.1, UNCCD). Region-wide
             totals; they say nothing about one field. Humus, bonitet and salinity by region: not found in public reports.
-            Links and table rows: Sources tab and data/land in the repository.
+            Links and table rows: the source list above and data/land in the repository.
           </dd>
           <dt>Map borders</dt>
           <dd>Natural Earth country and province borders (public domain), clipped to this area.</dd>
@@ -121,7 +123,8 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             inside the season only.
           </li>
           <li>
-            Soil moisture: mean daily GWETROOT over the same season, rounded to 2 decimals. Lower (drier) ranks worse.
+            Soil moisture: mean daily GWETROOT over the same season, rounded to 2 decimals and shown in percent.
+            Lower (drier) ranks worse.
             Checks: unitless, all values within 0–1, same days and point as the weather.
           </li>
           <li>
@@ -131,16 +134,17 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           </li>
           <li>
             Days between frosts per calendar year: from the last day below 0&nbsp;°C before 15 July to the first on or after
-            it. The season and the 15 July split suit northern Kazakhstan; check them for a field elsewhere. Count the years
-            with at least the days each crop needs from sowing to harvest (your value, or FAO&apos;s shortest).
+            it. The season and the 15 July split suit northern Kazakhstan; check them for a field elsewhere.
           </li>
           <li>
             &quot;When to sow&quot;: for a sowing date (1 April – 30 June) and N days to harvest, count the years with no
-            minimum below 0&nbsp;°C in the N days from sowing, using the same spring and autumn frost per year. Sown the day
-            after the last spring frost, a crop fits exactly when the days between frosts are at least N, as in the rotation
-            check; tests confirm this on all 4 demo places. Dates are days of the year, so in leap years they fall one
-            calendar day earlier. Start date: the day after the 9-in-10 last spring frost (clamped to 1 April – 30 June).
-            Start length: FAO&apos;s shortest period for the first crop of your rotation (spring wheat if none).
+            minimum below 0&nbsp;°C in the N days from sowing. The same date is tried on every year, as a farmer has to
+            choose it in advance. The best date is the one with the most such years (the middle of the longest run if
+            several tie); neighbouring dates with at most 2 fewer such years are shown as the range. The same count is used
+            in &quot;What to sow&quot;: each crop on its own best date, and the crop with the fewest good years sets the
+            number for a rotation. Days are your value, or FAO&apos;s shortest. A separate Python check
+            (scripts/check_best_sowing.py) gives the same numbers for the 4 saved towns. Dates are days of the year, so in
+            leap years they fall one calendar day earlier.
           </li>
           <li>Typical year: share of years with frost in each month and the median monthly precipitation, 1981–2025.</li>
           <li>
@@ -184,7 +188,8 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           on screen comes from the sources above.
         </p>
         <p>
-          The &quot;Summary&quot; box on the Crops tab is written by Google Gemini once a rotation is filled in. It gets only
+          &quot;Explain it in words&quot; under &quot;What to sow&quot; is written by Google Gemini when you open it.
+          It gets only
           the facts on the rotation cards and may cite only NASA POWER and the FAO and Saskatchewan sources listed there.
           The app rejects an answer with any number not in those facts, a web link or another source. The summary is
           labelled as AI-written; the cards stay the reference.
@@ -198,7 +203,7 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
 function DataMethodRu({ series }: { series: PowerSeries | null }) {
   return (
     <section aria-labelledby="data-method" className={styles.section}>
-      <h2 id="data-method" className={styles.heading}>Данные и метод</h2>
+      <h3 id="data-method" className={styles.heading}>Данные и метод</h3>
       <p className={styles.subtitle}>Для агронома и для проверки цифр.</p>
       <details className={styles.panel}>
         <summary>Данные, расчёт, ограничения</summary>
@@ -264,8 +269,11 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           <dd>
             MODIS Terra Corrected Reflectance (True Color), с 24 февраля 2000 года, и MODIS Terra NDVI, 8-дневный композит, с
             12 февраля 2025 года (возможности GIBS WMTS, прочитано 15 ноября 2026 года). Масштаб 9, здесь около 180&nbsp;м на
-            пиксель. Текущий сезон: самый свежий снимок (вчерашний для естественных цветов и NDVI, двухдневный для HLS).
-            Прошлый сезон: 15 июля того года, если он есть в слое, иначе 15 июля последнего года. Дата снимка — под картой.
+            пиксель. GIBS перестал обновлять оба слоя в начале декабря 2026 года; для следующих лет естественные
+            цвета берутся из VIIRS NOAA-20. Снимок всегда летний, за выбранный сезон, когда поля хорошо различимы: в
+            естественных цветах — самый ясный день с 25 июня по 10 августа (выбран по маленьким копиям снимков,
+            scripts/pick-clear-days.mjs), для зелени — 15 июля. Если за сезон снимков нет, показан последний год. Дата — на
+            карте.
             Нужен интернет. Только для контекста: результаты по ним не считаются. Облака могут закрывать землю; снимок в
             естественных цветах собран из нескольких пролётов, поэтому видны швы. NDVI — от 0,1 (голая, сухая или редкая
             растительность) до 1,0 (густые зелёные растения); ниже 0, например вода, — прозрачно. Низкие значения дают и
@@ -284,8 +292,8 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             Национальный доклад Минэкологии о состоянии окружающей среды за 2022 год (табл. 5.4); площадь пашни — из разделов
             об областях того же доклада. Доля эродированной пашни — наш расчёт (для Костанайской нет: площади пашни в докладе
             нет). По стране: 21,31% земель деградировано в 2019 году (ЦУР 15.3.1, UNCCD). Это итоги по области, не по полю.
-            Гумус, бонитет и засолённость по областям в открытых отчётах не найдены. Ссылки и строки таблиц — во вкладке
-            «Источники» и в data/land репозитория.
+            Гумус, бонитет и засолённость по областям в открытых отчётах не найдены. Ссылки и строки таблиц — в списке
+            источников выше и в data/land репозитория.
           </dd>
           <dt>Границы на карте</dt>
           <dd>Границы стран и областей Natural Earth (общественное достояние), обрезанные по этому району.</dd>
@@ -302,7 +310,8 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             осадками меньше 1&nbsp;мм (CDD) и число дней с минимумом ниже 0&nbsp;°C (FD), по ETCCDI, только внутри сезона.
           </li>
           <li>
-            Влажность почвы: среднее суточного GWETROOT за тот же сезон, до 2 знаков. Меньше (суше) — хуже. Проверки: без
+            Влажность почвы: среднее суточного GWETROOT за тот же сезон, до 2 знаков, на экране в процентах.
+            Меньше (суше) — хуже. Проверки: без
             единиц, все значения в 0–1, те же дни и точка, что у погоды.
           </li>
           <li>
@@ -312,17 +321,16 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           </li>
           <li>
             Дни между заморозками по годам: от последнего дня ниже 0&nbsp;°C до 15 июля до первого 15 июля или позже. Сезон
-            и граница 15 июля подобраны для севера Казахстана; для другого места их надо проверить. Посчитать годы, где дней
-            не меньше, чем нужно культуре от посева до уборки (ваше значение или наименьшее FAO).
+            и граница 15 июля подобраны для севера Казахстана; для другого места их надо проверить.
           </li>
           <li>
             «Когда сеять»: для даты посева (1 апреля – 30 июня) и N дней до уборки посчитать годы, где за N дней от посева
-            минимум ни разу не был ниже 0&nbsp;°C. Заморозки каждого года — те же. При посеве на следующий день после
-            последнего весеннего заморозка культура успевает ровно тогда, когда дней между заморозками не меньше N, — как в
-            сравнении севооборотов; тесты проверяют это на всех 4 демо-местах. Даты — дни года, поэтому в високосные годы
-            они на календарный день раньше. Исходная дата — день после последнего весеннего заморозка «9 лет из 10» (в
-            пределах 1 апреля – 30 июня). Исходная длина — наименьшее значение FAO для первой культуры севооборота (яровая
-            пшеница, если не выбрана).
+            минимум ни разу не был ниже 0&nbsp;°C. Одну и ту же дату проверяем на всех годах: фермер выбирает её заранее.
+            Лучшая дата — та, с которой таких лет больше всего (если дат несколько — середина самой длинной серии); в
+            промежуток входят соседние даты, где таких лет меньше не больше чем на 2. Тот же счёт — в «Что сеять»: каждая
+            культура в свой лучший день, а число для севооборота задаёт культура, у которой хороших лет меньше всего. Дни
+            до уборки — ваше значение или наименьшее FAO. Отдельный расчёт на Python (scripts/check_best_sowing.py) даёт те
+            же числа для 4 сохранённых городов. Даты — дни года, поэтому в високосные годы они на календарный день раньше.
           </li>
           <li>Типичный год: доля лет с заморозками в каждом месяце и медиана месячных осадков, 1981–2025.</li>
           <li>
@@ -367,7 +375,7 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           включая перевод. Все данные на экране — из источников выше.
         </p>
         <p>
-          Блок «Кратко» на вкладке «Культуры» пишет Google Gemini. Он получает только факты с карточек севооборотов и может
+          «Объяснить словами» во вкладке «Что сеять» пишет Google Gemini, когда вы это открываете. Он получает только факты с карточек севооборотов и может
           ссылаться только на NASA POWER и указанные там источники FAO и Саскачевана. Приложение отклоняет ответ с числом не
           из этих фактов, веб-ссылкой или другим источником. Сводка помечена как написанная ИИ; главное — карточки.
         </p>

@@ -53,7 +53,7 @@ export function dayMonth(lang: Lang, d: Date): string {
   return lang === "en" ? s.replace("Sept", "Sep") : s;
 }
 
-/** "15 Jul 2026" / "15 июля 2026 г." for an ISO date. */
+/** "15 Jul 2026" / "15 июля 2026" for an ISO date; the Russian "г." is dropped, it doubled the full stop at sentence ends. */
 export function fullDate(lang: Lang, iso: string): string {
   if (lang === "kk") {
     const d = new Date(`${iso}T00:00:00Z`);
@@ -61,7 +61,7 @@ export function fullDate(lang: Lang, iso: string): string {
   }
   return new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: lang === "en" ? "short" : "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
-  );
+  ).replace(/\s?г\.$/, "");
 }
 
 /** Short month names, January first: "Jan" / "янв". */

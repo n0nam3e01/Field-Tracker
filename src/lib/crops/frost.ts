@@ -43,6 +43,49 @@ export function sowingCheck(ffy: FrostFreeYear[], sowDoy: number, days: number):
   }));
 }
 
+/** Sowing dates the app considers: 1 April to 30 June (day of year, non-leap). */
+export const SOW_MIN = 91;
+export const SOW_MAX = 181;
+
+/** Team choice: a date with up to 2 fewer frost-free years than the best one counts as "nearly as good". */
+const NEAR_BEST_YEARS = 2;
+
+export interface BestSowing {
+  /** Day of year. One date for every year, as a farmer would have to choose it in advance. */
+  sow: number;
+  /** Dates around `sow` that are nearly as good (at most NEAR_BEST_YEARS fewer frost-free years), first and last. */
+  from: number;
+  to: number;
+  /** Years with no frost from sowing to harvest when sown on that date. */
+  ok: number;
+  total: number;
+}
+
+/**
+ * The single sowing date with the most past years without frost from sowing to harvest. Used everywhere (crop
+ * comparison, "When to sow", print sheet, AI facts), so the same crop never gets two different counts.
+ * Several dates can tie: the middle of the longest run of tied dates is taken, as it is the furthest from both frosts.
+ */
+export function bestSowing(ffy: FrostFreeYear[], days: number): BestSowing | null {
+  if (!ffy.length) return null;
+  const counts: number[] = [];
+  for (let d = SOW_MIN; d <= SOW_MAX; d++) counts.push(sowingCheck(ffy, d, days).filter((r) => r.frost === null).length);
+  const ok = Math.max(...counts);
+  let best = { from: 0, len: 0 };
+  for (let i = 0; i < counts.length; ) {
+    let j = i;
+    while (j < counts.length && counts[j] === ok) j++;
+    if (j - i > best.len) best = { from: i, len: j - i };
+    i = Math.max(j, i + 1);
+  }
+  const mid = best.from + Math.floor((best.len - 1) / 2);
+  let from = mid;
+  let to = mid;
+  while (from > 0 && counts[from - 1]! >= ok - NEAR_BEST_YEARS) from--;
+  while (to < counts.length - 1 && counts[to + 1]! >= ok - NEAR_BEST_YEARS) to++;
+  return { sow: SOW_MIN + mid, from: SOW_MIN + from, to: SOW_MIN + to, ok, total: ffy.length };
+}
+
 const doy = (t: number, year: number) => Math.round((t - Date.UTC(year, 0, 1)) / DAY_MS) + 1;
 
 /**

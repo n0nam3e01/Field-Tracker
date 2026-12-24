@@ -42,3 +42,5 @@
   bottom: var(--space-3);
   font-size: var(--step-0);
 }
+.sheet { padding: var(--space-4); }
+.sheet button { display: block; width: 100%; margin-top: var(--space-3); }

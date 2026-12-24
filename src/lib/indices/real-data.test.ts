@@ -4,7 +4,7 @@ import type { PowerSeries } from "@/lib/power/types";
 import { summarizeLatestSeason, summarizeSeason } from "./threats";
 import { monthStrip } from "./months";
 import { median } from "./rank";
-import { frostFreeByYear } from "@/lib/crops/frost";
+import { bestSowing, frostFreeByYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
 import { evaluate } from "@/lib/crops/rotation";
 
@@ -34,12 +34,16 @@ describe("latest season on the cached NASA POWER data matches the Python cross-c
   }
 });
 
-/** Frost-free season 1981–2025 (last T2M_MIN < 0 before 15 Jul to first on/after 15 Jul), Python cross-check 2026-11-14. */
+/**
+ * Frost-free season 1981–2025 (last T2M_MIN < 0 before 15 Jul to first on/after 15 Jul), Python cross-check 2026-11-14.
+ * Crop counts: years without frost from sowing to harvest on the best single sowing date, checked independently with
+ * scripts/check_best_sowing.py (straight from daily T2M_MIN) on 2026-12-24.
+ */
 const FROST_FREE = {
-  astana: { median: 140, min: 101, max: 181, wheat: 37, pea: 45, lentil: 14, sunflower: 32 },
-  kokshetau: { median: 140, min: 101, max: 161, wheat: 38, pea: 45, lentil: 10, sunflower: 33 },
-  kostanay: { median: 141, min: 102, max: 189, wheat: 41, pea: 45, lentil: 11, sunflower: 38 },
-  petropavl: { median: 135, min: 103, max: 164, wheat: 38, pea: 45, lentil: 6, sunflower: 32 },
+  astana: { median: 140, min: 101, max: 181, wheat: 31, pea: 44, lentil: 7, sunflower: 27, sowWheat: 143 },
+  kokshetau: { median: 140, min: 101, max: 161, wheat: 33, pea: 45, lentil: 4, sunflower: 28, sowWheat: 145 },
+  kostanay: { median: 141, min: 102, max: 189, wheat: 33, pea: 45, lentil: 7, sunflower: 29, sowWheat: 140 },
+  petropavl: { median: 135, min: 103, max: 164, wheat: 33, pea: 45, lentil: 3, sunflower: 26, sowWheat: 145 },
 } as const;
 
 describe("frost-free season and crop fit on cached data match the Python cross-check", () => {
@@ -51,6 +55,9 @@ describe("frost-free season and crop fit on cached data match the Python cross-c
       expect([lens.length, median(lens), Math.min(...lens), Math.max(...lens)]).toEqual([45, e.median, e.min, e.max]);
       const fits = evaluate(["wheat", "pea", "lentil", "sunflower"], ffy).fits.map((f) => f.fitsYears);
       expect(fits).toEqual([e.wheat, e.pea, e.lentil, e.sunflower]);
+      const best = bestSowing(ffy, 120)!;
+      expect([best.sow, best.ok]).toEqual([e.sowWheat, e.wheat]);
+      expect(best.from <= best.sow && best.sow <= best.to).toBe(true);
     });
   }
 });

@@ -1,0 +1,86 @@
+/* Shared controls and result blocks. One primary button (go), one secondary (quiet), one icon button, one card.
+   The glowing lime drop belongs to the main tabs only; everything here stays calm. */
+.go, .quiet, .icon {
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--ctl-fill);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.go, .quiet { min-height: 44px; padding: 0 var(--space-4); overflow-wrap: anywhere; }
+.go { min-height: 48px; border-color: transparent; background: var(--go); color: var(--go-text); }
+.wide { width: 100%; }
+.icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; }
+.icon svg, .withIcon svg { flex: none; }
+.withIcon { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); }
+.go:active, .quiet:active, .icon:active { transform: scale(0.97); }
+.icon[aria-disabled="true"], .icon:disabled { opacity: 0.35; cursor: default; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .quiet:hover, .icon:hover:not(:disabled) { background: var(--ctl-fill-on); }
+  .go:hover { background: color-mix(in srgb, var(--go) 88%, var(--text)); }
+}
+
+/* Segmented choice: flat selected fill, no glow (settings must not outshine the answer). */
+.seg { display: inline-flex; padding: 0; border: 1px solid var(--ctl-border); border-radius: var(--radius-pill); background: var(--ctl-fill); max-width: 100%; }
+.segItem {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.segItem[aria-pressed="true"], .segItem[aria-checked="true"] { background: var(--text); color: var(--surface); }
+
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--radius);
+  background: var(--ctl-fill);
+}
+.stack { display: grid; gap: var(--space-4); }
+.stack > * { min-width: 0; margin: 0; }
+
+.eyebrow { margin: 0; color: var(--muted); font-size: var(--step--1); font-weight: 600; }
+.answer { margin: 0; font-size: clamp(1.6rem, 6.4cqi, 2rem); line-height: 1.15; letter-spacing: -0.015em; font-weight: 700; text-wrap: balance; }
+.sub { margin: var(--space-2) 0 0; }
+.fine { margin: 0; color: var(--muted); font-size: var(--step--1); line-height: 1.45; }
+
+/* Ten dots: years out of ten. The number always stands next to them. */
+.dots { display: inline-grid; grid-template-columns: repeat(10, 1fr); gap: 4px; width: 100%; max-width: 220px; vertical-align: middle; }
+.dots i { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--control-border); }
+.dots i[data-on] { background: var(--go); box-shadow: none; }
+.dotsSmall { grid-template-columns: repeat(5, 9px); gap: 4px; width: auto; }
+
+.select {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 34px 0 var(--space-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  appearance: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  background: var(--field-fill) no-repeat right 12px center / 12px var(--caret);
+  cursor: pointer;
+}
+.select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .go, .quiet, .icon, .segItem { transition: none; }
+  .go:active, .quiet:active, .icon:active { transform: none; }
+}

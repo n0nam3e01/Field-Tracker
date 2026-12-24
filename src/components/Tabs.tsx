@@ -52,7 +52,8 @@ export function Tabs<T extends string>({
             role="tab"
             id={`${idPrefix}-tab-${t.id}`}
             aria-selected={selected}
-            aria-controls={`${idPrefix}-panel-${t.id}`}
+            // Only the active panel exists in the page.
+            aria-controls={selected ? `${idPrefix}-panel-${t.id}` : undefined}
             tabIndex={selected ? 0 : -1}
             className={styles.tab}
             onClick={() => onChange(t.id)}

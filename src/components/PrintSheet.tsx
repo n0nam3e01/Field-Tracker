@@ -94,7 +94,7 @@ const T = copy(
       `Посев ${sow}, ${days} дн. до уборки (${harvest}): без заморозков в ${ok} из ${total} ${yearsRu(total)} (${period}).`,
     rotTitle: "Сравнение севооборотов",
     fits: (n: number | null, total: number, atMost: boolean) =>
-      n === null ? "Дни между заморозками: неизвестно" : `Дней хватает всем культурам: ${atMost ? "не больше чем в " : "в "}${n} из ${total} ${yearsRu(total)}`,
+      n === null ? "Заморозки: неизвестно" : `Без заморозка от посева до уборки: ${atMost ? "не больше чем в " : "в "}${n} из ${total} ${yearsRu(total)}`,
     water: { less: "Меньше воды, чем сейчас", "about the same": "Воды столько же", more: "Больше воды, чем сейчас", unknown: "Потребность в воде: неизвестно" },
     n: (yes: boolean) => (yes ? "Даёт азот (бобовая)" : "Азот не даёт"),
     askTitle: "Что спросить",
@@ -138,7 +138,7 @@ const T = copy(
       `Егу: ${sow}, жинауға дейін ${days} күн (${harvest}): ${total} жылдың ${ok} жылында үсік болмады (${period}).`,
     rotTitle: "Ауыспалы егістерді салыстыру",
     fits: (n: number | null, total: number, atMost: boolean) =>
-      n === null ? "Үсіктер арасындағы күндер: белгісіз" : `Барлық дақылға күн жетеді: ${total} жылдың ${atMost ? "ең көбі " : ""}${n} жылында`,
+      n === null ? "Үсік: белгісіз" : `Егуден жинауға дейін үсіксіз: ${total} жылдың ${atMost ? "ең көбі " : ""}${n} жылында`,
     water: { less: "Қазіргіден су азырақ", "about the same": "Су шамамен бірдей", more: "Қазіргіден су көбірек", unknown: "Су қажеттілігі: белгісіз" },
     n: (yes: boolean) => (yes ? "Азот береді (бұршақ тұқымдас)" : "Азот бермейді"),
     askTitle: "Не сұрау керек",
@@ -170,17 +170,16 @@ interface Props {
   summary: SeasonSummary;
   ffy: FrostFreeYear[];
   sowing: SowingInput;
-  defaultDays: number;
   rotation: RotationInput;
   /** Address that reopens this view (same as "Copy link"). */
   url: string;
 }
 
 /** One printable page for the agronomist. Hidden on screen, the only thing shown when printing. */
-export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation, url }: Props) {
+export function PrintSheet({ series, summary, ffy, sowing, rotation, url }: Props) {
   const lang = useLang();
   const t = T[lang];
-  const sow = useMemo(() => resolveSowing(ffy, sowing, defaultDays), [ffy, sowing, defaultDays]);
+  const sow = useMemo(() => resolveSowing(ffy, sowing, rotation.years, rotation.days), [ffy, sowing, rotation.years, rotation.days]);
   // The starting example is not the farmer's rotation, so it is not printed as theirs.
   const chosenKey = !rotation.example && rotation.years.every((y) => y !== null) ? rotation.years.join(",") : null;
   const options: RotationOption[] | null = useMemo(

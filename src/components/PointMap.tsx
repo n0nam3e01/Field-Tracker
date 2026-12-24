@@ -5,7 +5,7 @@ import { useLang } from "@/lib/i18n/lang";
 import { placeLabel } from "@/lib/i18n/format";
 import "leaflet/dist/leaflet.css";
 import type { Feature, FeatureCollection } from "geojson";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { memo, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Pane, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents, ZoomControl } from "react-leaflet";
 import { MIN_DRAW_ZOOM, type LatLon } from "@/lib/map/geo";
 import { mapInsets } from "@/lib/map/layout";
@@ -73,20 +73,6 @@ function DrawClicks({
   return null;
 }
 
-/** Marks the page while the map moves, so the glass panels drop their edge refraction until it stops (LiquidGlass.tsx). */
-function MapMotionFlag() {
-  const root = typeof document === "undefined" ? null : document.documentElement;
-  useMapEvents({
-    movestart() {
-      root?.setAttribute("data-map-moving", "");
-    },
-    moveend() {
-      root?.removeAttribute("data-map-moving");
-    },
-  });
-  return null;
-}
-
 /**
  * Wheel zoom only when the map fills the screen behind floating panels (from 1280px). Below that the map sits in
  * the page, and a wheel over it must scroll the page, not zoom the map; the +/- buttons and pinch still zoom.
@@ -101,10 +87,16 @@ function WheelZoomWhenFullScreen() {
     // A trackpad pinch arrives as a wheel event with ctrlKey; it keeps zooming the map (not the page) when wheel
     // zoom is off. A plain wheel still scrolls the page.
     const box = map.getContainer();
+    let pinch = 0;
     const onPinch = (e: WheelEvent) => {
       if (!e.ctrlKey || map.scrollWheelZoom.enabled()) return;
       e.preventDefault();
-      map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() - e.deltaY * 0.01, { animate: false });
+      // Pinch steps are far smaller than the map's half-level zoom steps: add them up, zoom when a step is reached.
+      pinch -= e.deltaY * 0.01;
+      const step = Math.trunc(pinch / 0.5) * 0.5;
+      if (!step) return;
+      pinch -= step;
+      map.setZoomAround(map.mouseEventToContainerPoint(e), map.getZoom() + step, { animate: false });
     };
     sync();
     window.addEventListener("resize", sync);
@@ -296,6 +288,8 @@ function PlainAttributionPrefix() {
   return null;
 }
 
+const NO_URLS: string[] = [];
+
 interface Props {
   points: DemoPoint[];
   selected: string | null;
@@ -308,14 +302,17 @@ interface MapProps extends Props {
   tileUrl: string | null;
   /** Sharper HLS tiles drawn above the main imagery from HLS_MIN_ZOOM, bottom layer first. */
   detailUrls?: string[];
-  tileAttribution: string;
-  onImageryError: () => void;
-  onImageryLoad: () => void;
+  /** Word before the NASA GIBS link. */
+  attribution: string;
+  /** Each main-layer tile that loaded or failed, with the layer URL it belongs to. */
+  onTile: (url: string, ok: boolean) => void;
   drawing: boolean;
   draft: LatLon[];
   field: LatLon[] | null;
   /** Centre of the farmer's field; shown as a marker when there is no outline (typed point). */
   fieldCenter: LatLon | null;
+  /** Label of the farmer's own place. */
+  fieldName: string | null;
   onAddCorner: (p: LatLon) => void;
   onZoom: (z: number) => void;
   /** Fill the parent (full-screen layout) instead of the fixed-height card. */
@@ -335,20 +332,21 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback;
 }
 
-export default function PointMap({
+/** Memoised: tapping tabs, crops or dates must not make Leaflet and its markers render again. */
+export default memo(function PointMap({
   points,
   selected,
   onSelect,
   mode,
   tileUrl,
-  detailUrls = [],
-  tileAttribution,
-  onImageryError,
-  onImageryLoad,
+  detailUrls = NO_URLS,
+  attribution,
+  onTile,
   drawing,
   draft,
   field,
   fieldCenter,
+  fieldName,
   onAddCorner,
   onZoom,
   fill = false,
@@ -362,20 +360,13 @@ export default function PointMap({
     return () => window.removeEventListener(THEME_EVENT, onChange);
   }, []);
   // Leaflet writes marker colours as SVG attributes, so read the theme tokens (again only when the scheme changes).
-  const { ink, accent, surface } = useMemo(
-    () => ({ ink: cssVar("--text", "#111111"), accent: cssVar("--accent", "#111111"), surface: cssVar("--surface", "#ffffff") }),
+  const { ink, accent, surface, lime, casing } = useMemo(
+    () => ({ lime: cssVar("--field-line", "#a8f53a"), casing: cssVar("--field-casing", "#0f2105"), ink: cssVar("--text", "#111111"), accent: cssVar("--accent", "#111111"), surface: cssVar("--surface", "#ffffff") }),
     // `scheme` is the trigger: the CSS variables change with the theme switch, which React cannot see.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scheme],
   );
-  // Stable tile handlers, so react-leaflet does not re-bind them on every render.
-  const errRef = useRef(onImageryError);
-  const loadRef = useRef(onImageryLoad);
-  useEffect(() => {
-    errRef.current = onImageryError;
-    loadRef.current = onImageryLoad;
-  });
-  const tileHandlers = useMemo(() => ({ tileerror: () => errRef.current(), tileload: () => loadRef.current() }), []);
+  const tileHandlers = useMemo(() => (tileUrl ? { tileerror: () => onTile(tileUrl, false), tileload: () => onTile(tileUrl, true) } : undefined), [tileUrl, onTile]);
   return (
     <div
       className={`${styles.wrap} ${fill ? styles.fill : ""}`}
@@ -417,7 +408,7 @@ export default function PointMap({
             url={tileUrl}
             maxNativeZoom={9}
             maxZoom={14}
-            attribution={tileAttribution}
+            attribution={`${attribution}: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noreferrer">NASA GIBS</a>`}
             eventHandlers={tileHandlers}
           />
         )}
@@ -427,7 +418,6 @@ export default function PointMap({
             <TileLayer key={url} url={url} minZoom={HLS_MIN_ZOOM} maxNativeZoom={12} maxZoom={14} zIndex={2 + i} />
           ))}
         <WheelZoomWhenFullScreen />
-        <MapMotionFlag />
         {/* Borders in their own pane (z 350): above imagery (tiles, z 200), always below markers and the field
             (overlay pane, z 400), even when the layer is re-created. Keyed by mode: the style is set at creation. */}
         <Pane name="borders" style={{ zIndex: 350 }}>
@@ -444,20 +434,27 @@ export default function PointMap({
           surface={surface}
         />
         {field && field.length >= 3 && (
-          <Polygon positions={field} pathOptions={{ color: accent, weight: 3, fillColor: accent, fillOpacity: 0.15 }} interactive={false} />
+          <>
+            <Polygon positions={field} pathOptions={{ color: casing, weight: 7, opacity: 0.75, fill: false }} interactive={false} />
+            <Polygon positions={field} pathOptions={{ color: lime, weight: 4, fillColor: lime, fillOpacity: 0.35 }} interactive={false} />
+          </>
         )}
-        {!field && fieldCenter && (
-          <CircleMarker center={fieldCenter} radius={9} pathOptions={{ color: ink, fillColor: accent, weight: 2, fillOpacity: 1 }} interactive={false}>
+        {!field && fieldCenter && fieldName && (
+          <CircleMarker center={fieldCenter} radius={9} pathOptions={{ color: casing, fillColor: lime, weight: 3, fillOpacity: 1 }} interactive={false}>
             <Tooltip permanent direction="right" offset={[10, 0]} className={styles.label}>
-              {lang === "ru" ? "Ваше поле" : lang === "kk" ? "Сіздің алқабыңыз" : "Your field"}
+              {fieldName}
             </Tooltip>
           </CircleMarker>
         )}
         {drawing && draft.length > 0 && (
           <>
-            <Polyline positions={draft.length >= 3 ? [...draft, draft[0]!] : draft} pathOptions={{ color: surface, weight: 2, dashArray: "6 4" }} interactive={false} />
+            {draft.length >= 3 && (
+              <Polygon positions={draft} pathOptions={{ stroke: false, fillColor: lime, fillOpacity: 0.3 }} interactive={false} />
+            )}
+            <Polyline positions={draft.length >= 3 ? [...draft, draft[0]!] : draft} pathOptions={{ color: casing, weight: 6, opacity: 0.75 }} interactive={false} />
+            <Polyline positions={draft.length >= 3 ? [...draft, draft[0]!] : draft} pathOptions={{ color: lime, weight: 3 }} interactive={false} />
             {draft.map((p, i) => (
-              <CircleMarker key={i} center={p} radius={5} pathOptions={{ color: ink, fillColor: surface, weight: 2, fillOpacity: 1 }} interactive={false} />
+              <CircleMarker key={i} center={p} radius={7} pathOptions={{ color: casing, fillColor: lime, weight: 3, fillOpacity: 1 }} interactive={false} />
             ))}
           </>
         )}
@@ -477,4 +474,4 @@ export default function PointMap({
       </MapContainer>
     </div>
   );
-}
+});

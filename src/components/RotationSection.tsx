@@ -1,19 +1,20 @@
 "use client";
 
+import { Dots } from "./Dots";
 import { Hint } from "./Hint";
 import { useMemo, useState } from "react";
 import { CROP_BY_ID, CROPS, SOURCES, type SourceTag } from "@/lib/crops/crops";
-import { frostFreeByYear } from "@/lib/crops/frost";
-import { formatDoy, frostDates } from "@/lib/crops/frostDates";
+import type { FrostFreeYear } from "@/lib/crops/frost";
 import { buildOptions, daysFor, WATER_SAME_MM, type CropFit, type FarmerDays, type OptionKind, type Priority, type RotationOption } from "@/lib/crops/rotation";
-import { median } from "@/lib/indices/rank";
 import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
-import { buildFacts } from "@/lib/ai/summary";
+import { PLAIN } from "@/lib/ai/plain";
+import { buildFacts, pickSuggestion } from "@/lib/ai/summary";
 import { RotationSummary } from "./RotationSummary";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import { cropName, kkOrdLoc, OPTION_DISPLAY_TITLE, outOf10, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
 import styles from "./RotationSection.module.css";
+import ui from "./ui.module.css";
 
 export const ROTATION_YEARS = 3;
 
@@ -110,21 +111,21 @@ const T = copy(
     reasonLegume: (to: string) => ` ${capitalize(to)} is a legume; it may add nitrogen to the soil.`,
     reasonWater: (to: string, from: string, less: boolean) =>
       less ? ` ${capitalize(to)} needs less water than ${from} (FAO).` : ` ${capitalize(to)} needs slightly less water than ${from} (FAO).`,
-    reasonSeason: (to: string, from: string) => ` ${capitalize(to)} fit between frosts in more past years than ${from}.`,
+    reasonSeason: (to: string, from: string) => ` ${capitalize(to)} went without frost in more past years than ${from}.`,
     reasonFamily: (to: string) => ` Related crops came one after another here; ${to} is from another family.`,
     more: "More details",
     ruleLegume: "Our rule: where a cereal follows a cereal, put in a legume, which can add nitrogen to the soil.",
     ruleWater: "Our rule: swap the crop with the highest FAO water need for the lowest one in our table",
     ruleFamily: "Our rule: where a crop family follows itself, put in a crop from another family",
     ruleFamilyEnd: " Whether this helps against pests or disease is for your agronomist; we have no pest data.",
-    ruleSeason: "Our rule: swap the crop that fit between frosts in the fewest years for the one that fit in the most",
+    ruleSeason: "Our rule: swap the crop with the fewest years without frost for the one with the most",
     legumesLeftOut: " (legumes left out; they have their own option)",
-    factEvery: "Years when every crop fit between frosts",
+    factEvery: "Years without frost from sowing to harvest, all crops",
     factUnknown: "Unknown: no days to harvest for these crops",
     factAtMost: (n: number, total: number, period: string, names: string) => `At most ${n} of ${total} years (${period}); no data for ${names}`,
     factFits: (n: number, total: number, period: string) => `${n} of ${total} years (${period})`,
     hardest: (name: string) => `Takes longest to grow: ${name}`,
-    longEnoughFor: (name: string) => `${capitalize(name)}: fits between frosts`,
+    longEnoughFor: (name: string) => `${capitalize(name)}: years without frost`,
     unknown: "Unknown",
     nOfYears: (n: number, total: number) => `${n} of ${total} years`,
     waterNeed: (pair: string | null) => `Water need${pair ? `: ${pair}` : " vs now"}`,
@@ -142,7 +143,7 @@ const T = copy(
     faoPeriod: (r: string) => `FAO growing period ${r}`,
     noFaoPeriod: "no FAO growing period",
     usingDays: (d: number, mine: boolean, n: number, total: number) =>
-      `With ${d} days (${mine ? "your value" : "shortest FAO value"}), there were enough days between frosts in ${n} of ${total} years (NASA POWER).`,
+      `With ${d} days (${mine ? "your value" : "shortest FAO value"}), there was no frost from sowing to harvest in ${n} of ${total} years (NASA POWER).`,
     waterIrrigated: (r: string) => `Water need ${r} per season, irrigated`,
     rooting: (r: string) => `Rooting depth ${r}`,
     sask: (name: string, pct: number, r: string) => `${name}: in Saskatchewan, Canada, ${pct}% of plant nitrogen comes from the air and ${r} is fixed`,
@@ -237,22 +238,22 @@ const T = copy(
     reasonLegume: (to: string) => ` «${to}» — бобовая, может дать почве азот.`,
     reasonWater: (to: string, from: string, less: boolean) =>
       less ? ` Культуре «${to}» нужно меньше воды, чем «${from}» (FAO).` : ` Культуре «${to}» нужно чуть меньше воды, чем «${from}» (FAO).`,
-    reasonSeason: (to: string, from: string) => ` Для «${to}» чаще хватало дней без заморозков, чем для «${from}».`,
+    reasonSeason: (to: string, from: string) => ` «${to}»: лет без заморозка больше, чем у «${from}».`,
     reasonFamily: (to: string) => ` Здесь родственные культуры шли подряд; «${to}» — из другого семейства.`,
     more: "Подробнее",
     ruleLegume: "Наше правило: где зерновая идёт после зерновой, ставим бобовую — она может дать почве азот.",
     ruleWater: "Наше правило: культуру с наибольшей потребностью в воде по FAO меняем на самую экономную из нашей таблицы",
     ruleFamily: "Наше правило: где семейство культур идёт само за собой, ставим культуру другого семейства",
     ruleFamilyEnd: " Поможет ли это от вредителей и болезней — решит агроном; данных о вредителях у нас нет.",
-    ruleSeason: "Наше правило: культуру, которой реже всех хватало дней без заморозков, меняем на ту, которой хватало чаще всех",
+    ruleSeason: "Наше правило: культуру, у которой меньше всего лет без заморозка, меняем на ту, у которой их больше всего",
     legumesLeftOut: " (без бобовых — у них свой вариант)",
-    factEvery: "Годы, когда все культуры успели между заморозками",
+    factEvery: "Лет без заморозка от посева до уборки, все культуры",
     factUnknown: "Неизвестно: для этих культур нет дней до уборки",
     factAtMost: (n: number, total: number, period: string, names: string) =>
       `Не больше ${n} из ${total} ${yearsN("ru", total)} (${period}); нет данных для: ${names}`,
     factFits: (n: number, total: number, period: string) => `${n} из ${total} ${yearsN("ru", total)} (${period})`,
     hardest: (name: string) => `Дольше всех растёт: ${name}`,
-    longEnoughFor: (name: string) => `${capitalize(name)}: хватает дней без заморозков`,
+    longEnoughFor: (name: string) => `${capitalize(name)}: лет без заморозка`,
     unknown: "Неизвестно",
     nOfYears: (n: number, total: number) => `${n} из ${total} ${yearsN("ru", total)}`,
     waterNeed: (pair: string | null) => `Нужно воды${pair ? `: ${pair}` : " по сравнению с текущим"}`,
@@ -365,16 +366,16 @@ const T = copy(
     reasonLegume: (to: string) => ` «${to}» — бұршақ тұқымдас, топыраққа азот бере алады.`,
     reasonWater: (to: string, from: string, less: boolean) =>
       less ? ` «${to}» дақылына «${from}» дақылынан су азырақ керек (FAO).` : ` «${to}» дақылына «${from}» дақылынан су сәл азырақ керек (FAO).`,
-    reasonSeason: (to: string, from: string) => ` «${to}» үшін үсіксіз күндер «${from}» дақылына қарағанда жиірек жетті.`,
+    reasonSeason: (to: string, from: string) => ` «${to}»: үсіксіз жылдары «${from}» дақылынан көбірек.`,
     reasonFamily: (to: string) => ` Мұнда туыс дақылдар қатар келді; «${to}» — басқа тұқымдастан.`,
     more: "Толығырақ",
     ruleLegume: "Біздің ереже: дәнді дақылдан кейін дәнді келетін жерге бұршақ тұқымдас қоямыз — ол топыраққа азот бере алады.",
     ruleWater: "Біздің ереже: FAO бойынша суды ең көп қажет ететін дақылды кестеміздегі ең үнемдісіне ауыстырамыз",
     ruleFamily: "Біздің ереже: бір тұқымдас өзінен кейін келетін жерге басқа тұқымдас дақыл қоямыз",
     ruleFamilyEnd: " Бұл зиянкестер мен аурулардан көмектесе ме — агроном шешеді; бізде зиянкестер туралы дерек жоқ.",
-    ruleSeason: "Біздің ереже: үсіксіз күндер ең сирек жеткен дақылды ең жиі жеткен дақылға ауыстырамыз",
+    ruleSeason: "Біздің ереже: үсіксіз жылдары ең аз дақылды үсіксіз жылдары ең көп дақылға ауыстырамыз",
     legumesLeftOut: " (бұршақ тұқымдастарсыз — оларға бөлек нұсқа бар)",
-    factEvery: "Барлық дақылға үсіксіз күндер жеткен жылдар",
+    factEvery: "Егуден жинауға дейін үсіксіз жылдар, барлық дақыл",
     factUnknown: "Белгісіз: бұл дақылдар үшін жинауға дейінгі күндер жоқ",
     factAtMost: (n: number, total: number, period: string, names: string) =>
       `${total} жылдың ең көбі ${n} жылында (${period}); деректер жоқ: ${names}`,
@@ -438,20 +439,122 @@ function Src({ tag }: { tag: SourceTag }) {
 // Word joiner after the dash and a no-break space before the unit keep "120–150 days" on one line.
 const range = (r: readonly [number, number], unit: string) => `${r[0]}–\u2060${r[1]}\u00a0${unit}`;
 
+const B = copy(
+  {
+    you: "What do you sow, year by year?",
+    example: "This is an example. Put in your own crops.",
+    goal: "What matters more?",
+    advice: "Our tip",
+    keep: "Keep your rotation as it is",
+    keepWhy: "Our rules found no swap that fits your goal without a loss. Ask an agronomist before changing it.",
+    now: "Now",
+    onYear: (i: number) => `in year ${i}`,
+    was: (c: string) => `instead of ${c}`,
+    compare: "Compare",
+    frost: "Years without frost, sowing to harvest",
+    outOf: (x: number, atMost: boolean) => `${atMost ? "up to " : ""}${x} of 10`,
+    water: "Water needed",
+    w: { less: "less", "about the same": "same", more: "more", unknown: "not known" } as Record<RotationOption["water"], string>,
+    base: "as now",
+    soil: "Nitrogen for the soil",
+    adds: "may add", none: "no",
+    unknown: "not known",
+    how: (period: string) => `Each crop is sown on its best date for frost, the same one as in “When to sow”; the crop with the fewest good years sets the number. NASA POWER, ${period}; growing days and water: FAO guide, the shortest growing time.`,
+    more: (name: string) => `More: ${name}`,
+    words: "Explain it in words (written by AI)",
+    myDays: "Set the days of my varieties",
+    next: "See when to sow",
+  },
+  {
+    you: "Что вы сеете по годам?",
+    example: "Это пример. Поставьте свои культуры.",
+    goal: "Что важнее?",
+    advice: "Наш совет",
+    keep: "Оставьте севооборот как есть",
+    keepWhy: "По нашим правилам нет замены, которая подходит под вашу цель и ничего не ухудшает. Прежде чем менять, спросите агронома.",
+    now: "Сейчас",
+    onYear: (i: number) => `на ${i}-й год`,
+    was: (c: string) => `сейчас там ${c}`,
+    compare: "Сравнение",
+    frost: "Лет без заморозка от посева до уборки",
+    outOf: (x: number, atMost: boolean) => `${atMost ? "до " : ""}${x} из 10`,
+    water: "Воды нужно",
+    w: { less: "меньше", "about the same": "столько же", more: "больше", unknown: "неизвестно" } as Record<RotationOption["water"], string>,
+    base: "как сейчас",
+    soil: "Азот в почву",
+    adds: "может дать", none: "нет",
+    unknown: "неизвестно",
+    how: (period: string) => `Каждую культуру сеем в её лучший по заморозкам день — тот же, что в «Когда сеять». Число задаёт культура, у которой хороших лет меньше всего. NASA POWER, ${period}; срок роста (самый короткий) и вода — справочник FAO.`,
+    more: (name: string) => `Подробнее: ${name}`,
+    words: "Объяснить словами (пишет ИИ)",
+    myDays: "Указать дни своих сортов",
+    next: "Посмотреть, когда сеять",
+  },
+  {
+    you: "Жылдар бойынша не егесіз?",
+    example: "Бұл — мысал. Өз дақылдарыңызды қойыңыз.",
+    goal: "Не маңыздырақ?",
+    advice: "Біздің кеңес",
+    keep: "Ауыспалы егісті сол күйінде қалдырыңыз",
+    keepWhy: "Ережелеріміз бойынша мақсатыңызға сай, ештеңені нашарлатпайтын ауыстыру жоқ. Өзгертпес бұрын агрономнан сұраңыз.",
+    now: "Қазір",
+    onYear: (i: number) => `${i}-жылы`,
+    was: (c: string) => `қазір онда ${c}`,
+    compare: "Салыстыру",
+    frost: "Егуден жинауға дейін үсіксіз жылдар",
+    outOf: (x: number, atMost: boolean) => `${atMost ? "≤ " : ""}${x}/10`,
+    water: "Қажет су",
+    w: { less: "азырақ", "about the same": "бірдей", more: "көбірек", unknown: "белгісіз" } as Record<RotationOption["water"], string>,
+    base: "қазіргідей",
+    soil: "Топыраққа азот",
+    adds: "бере алады", none: "жоқ",
+    unknown: "белгісіз",
+    how: (period: string) => `Әр дақыл үсік бойынша ең жақсы күні егіледі — «Қашан егу» бөліміндегі күн. Санды жақсы жылдары ең аз дақыл анықтайды. NASA POWER, ${period}; өсу мерзімі (ең қысқасы) мен су — FAO анықтамалығы.`,
+    more: (name: string) => `Толығырақ: ${name}`,
+    words: "Сөзбен түсіндіру (ЖИ жазады)",
+    myDays: "Өз сорттарымның күндерін көрсету",
+    next: "Қашан егу керегін көру",
+  },
+);
+
 interface Props {
   /** null while the place's data is loading or failed: the form stays, results wait. */
   series: PowerSeries | null;
+  ffy: FrostFreeYear[];
   input: RotationInput;
   onChange: (next: RotationInput) => void;
+  onSowing: () => void;
 }
 
-export function RotationSection({ series, input, onChange }: Props) {
+/** A disclosure that builds its content only while it is open: closed details cost nothing on a phone. */
+function Lazy({ title, children }: { title: string; children: () => React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{title}</summary>
+      {open && <div>{children()}</div>}
+    </details>
+  );
+}
+
+/** The crop with the fewest frost-free years sets the option's number; atMost when some crop has no growing days. */
+function frostOf(o: RotationOption): { n: number; total: number; atMost: boolean } | null {
+  const known = o.evaluation.fits.filter((f) => f.fitsYears !== null);
+  if (!known.length) return null;
+  return {
+    n: Math.min(...known.map((f) => f.fitsYears!)),
+    total: known[0]!.totalYears,
+    atMost: o.evaluation.fits.some((f) => f.fitsYears === null && f.crop.group !== "fallow"),
+  };
+}
+
+export function RotationSection({ series, ffy, input, onChange, onSowing }: Props) {
   const lang = useLang();
   const t = T[lang];
+  const b = B[lang];
   const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const { years, priority, days } = input;
   const setYears = (f: (ys: (string | null)[]) => (string | null)[]) => onChange({ ...input, years: f(years), example: false });
-  const setPriority = (p: Priority) => onChange({ ...input, priority: p });
   /** Returns false if the value was rejected. An empty field goes back to the FAO guide value. */
   const setDays = (id: string, raw: string): boolean => {
     const next: Record<string, number> = { ...days };
@@ -462,219 +565,141 @@ export function RotationSection({ series, input, onChange }: Props) {
     onChange({ ...input, days: next });
     return true;
   };
-  const chosenCrops = [...new Set(years.filter((y): y is string => y !== null))]
-    .map((id) => CROP_BY_ID[id]!)
-    .filter((c) => c.group !== "fallow");
-
-  const ffy = useMemo(() => (series ? frostFreeByYear(series) : []), [series]);
-  const lengths = useMemo(() => ffy.map((y) => y.frostFreeDays), [ffy]);
+  const chosenCrops = [...new Set(years.filter((y): y is string => y !== null))].map((id) => CROP_BY_ID[id]!).filter((c) => c.group !== "fallow");
   const period = ffy.length ? `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}` : "";
-  const dates = useMemo(() => frostDates(ffy), [ffy]);
-  const noFrostYears = ffy.filter((y) => y.lastSpringFrost === null || y.firstAutumnFrost === null).length;
-
   const chosenKey = years.every((y) => y !== null) ? years.join(",") : null;
-  const options = useMemo(
-    () => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), priority, ffy, days) : null),
-    [chosenKey, priority, ffy, days],
-  );
+  const options = useMemo(() => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), priority, ffy, days) : null), [chosenKey, priority, ffy, days]);
+  const pick = options ? pickSuggestion(options, priority) : null;
+  const tip = pick === null ? null : options![pick]!;
+  const plain = PLAIN[lang];
   const cell = cellSizeKm(series?.lat ?? 0);
   const cellText = `${Math.round(cell.northSouth)} × ${Math.round(cell.eastWest)} ${lang === "en" ? "km" : "км"}`;
+  const nameOf = (o: RotationOption) => (o.change ? `${cn(o.change.to.crop)} ${b.onYear(o.change.index + 1)}` : b.now);
+  // Best frost number of the row gets the strong colour only when it really beats "now".
+  const nowFrost = options ? frostOf(options[0]!) : null;
 
   return (
-    <section aria-labelledby="rotations" className={styles.section}>
-      <h2><span id="rotations">{t.compare}</span> <Hint term="rotation" /></h2>
-      {series && ffy.length === 0 && (
-        <p className={styles.note}>
-          {t.noYear}
-        </p>
-      )}
-
-      <fieldset className={styles.fieldset}>
-        <legend>{t.currentRotation}</legend>
-        {input.example && <p className={styles.example}>{t.example}</p>}
+    <div className={ui.stack}>
+      <section className={`${ui.card} ${ui.stack}`} aria-labelledby="rotations">
+        <div>
+          <h2 id="rotations" className={styles.q}>{b.you} <Hint term="rotation" /></h2>
+          {input.example && <p className={ui.fine}>{b.example}</p>}
+        </div>
         <div className={styles.selects}>
           {years.map((v, i) => (
-            <label key={i} className={styles.selectLabel}>
+            <label key={i} className={styles.year}>
               <span>{t.year(i + 1)}</span>
-              <select
-                value={v ?? ""}
-                onChange={(e) => setYears((ys) => ys.map((y, j) => (j === i ? e.target.value || null : y)))}
-              >
+              <select className={ui.select} value={v ?? ""} onChange={(e) => setYears((ys) => ys.map((y, j) => (j === i ? e.target.value || null : y)))}>
                 <option value="">{t.chooseCrop}</option>
-                {CROPS.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {cn(c)}
-                  </option>
-                ))}
+                {CROPS.map((c) => <option key={c.id} value={c.id}>{cn(c)}</option>)}
               </select>
             </label>
           ))}
         </div>
-      </fieldset>
-
-      <fieldset className={styles.fieldset}>
-        <legend>{t.mattersMost}</legend>
-        <div className={styles.radios}>
-          {PRIORITY_IDS.map((id) => (
-            <label key={id} className={styles.radio}>
-              <input type="radio" name="priority" value={id} checked={priority === id} onChange={() => setPriority(id)} />
-              {t.priority[id]}
-            </label>
-          ))}
+        <div className={styles.goal} role="group" aria-labelledby="goal">
+          <span id="goal">{b.goal}</span>
+          <span className={ui.seg}>
+            {PRIORITY_IDS.map((id) => (
+              <button key={id} type="button" className={ui.segItem} aria-pressed={priority === id} onClick={() => onChange({ ...input, priority: id })}>{t.priority[id]}</button>
+            ))}
+          </span>
         </div>
-      </fieldset>
+      </section>
 
-      {chosenCrops.length > 0 && (
-        <details className={styles.details}>
-          <summary>{t.optionalDays}</summary>
-          <fieldset className={styles.fieldset}>
-            <legend>{t.howManyDays}</legend>
-            <p className={styles.hint}>
-              {t.filledFao} <Src tag="C1" />. {t.changeThem}
-            </p>
-            <div className={styles.selects}>
-              {chosenCrops.map((c) => (
-                <DaysInput key={c.id} cropId={c.id} name={cn(c)} days={days} onCommit={setDays} />
-              ))}
-            </div>
-          </fieldset>
-        </details>
-      )}
-
-      {!series && <p className={styles.muted}>{t.chooseLocation}</p>}
-      {series && !chosenKey && <p className={styles.muted}>{t.chooseEach}</p>}
+      {series && ffy.length === 0 && <p>{t.noYear}</p>}
+      {series && !chosenKey && <p>{t.chooseEach}</p>}
       {options && (
         <>
-          <h3 className={styles.stepTitle}>{t.result}</h3>
-          {options.length === 1 && (
-            <p className={styles.note}>{t.noAlt}</p>
-          )}
-          {options.length === 2 && <p className={styles.note}>{t.oneAlt}</p>}
-          {/* No AI summary for the starting example: it would describe crops the farmer did not choose. */}
-          {series && (input.example
-            ? <p className={styles.note}>{t.exampleSummary}</p>
-            : <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />)}
-          <OptionList options={options} period={period} cellText={cellText} />
+          <section className={ui.card} aria-labelledby="tip" aria-live="polite">
+            <p className={ui.eyebrow}>{b.advice}</p>
+            <h3 id="tip" className={ui.answer}>{tip ? nameOf(tip) : b.keep}</h3>
+            <p className={ui.sub}>
+              {tip?.change
+                ? [plain.howToTry(tip.change.index + 1, tip.change.to.crop, tip.change.from.crop),
+                   tip.change.to.crop.group === "legume" ? `${plain.nitrogen(tip.change.to.crop)} ${plain.nitrogenMeans}` : null,
+                   plain.water(tip.change.to.crop, tip.change.from.crop, tip.water)].filter(Boolean).join(" ")
+                : b.keepWhy}
+            </p>
+          </section>
+
+          <section aria-labelledby="compare">
+            <h3 id="compare" className={styles.q}>{b.compare}</h3>
+            <table className={styles.board}>
+              <colgroup>{options.map((o, i) => <col key={o.kind} data-tip={i === pick || undefined} />)}</colgroup>
+              <thead>
+                <tr>
+                  {options.map((o) => (
+                    <th key={o.kind} scope="col">
+                      {o.change ? cn(o.change.to.crop) : b.now}
+                      <small>{o.change ? b.onYear(o.change.index + 1) : years.map((id, k) => (k ? cn(CROP_BY_ID[id!]!).toLowerCase() : cn(CROP_BY_ID[id!]!))).join(", ")}</small>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th colSpan={options.length} scope="rowgroup">{b.frost}</th></tr>
+                <tr>
+                  {options.map((o) => {
+                    const f = frostOf(o);
+                    const x = f ? outOf10(f.n, f.total) : 0;
+                    return (
+                      <td key={o.kind} data-good={(f && nowFrost && f.n > nowFrost.n) || undefined}>
+                        {f ? <><Dots n={x} small /><b>{b.outOf(x, f.atMost)}</b></> : b.unknown}
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tbody>
+              <tbody>
+                <tr><th colSpan={options.length} scope="rowgroup">{b.water}</th></tr>
+                <tr>
+                  {options.map((o) => (
+                    <td key={o.kind} data-good={(o.change && o.water === "less") || undefined} data-bad={(o.change && o.water === "more") || undefined}>
+                      <b>{o.change ? b.w[o.water] : b.base}</b>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+              <tbody>
+                <tr><th colSpan={options.length} scope="rowgroup">{b.soil}</th></tr>
+                <tr>
+                  {options.map((o) => (
+                    <td key={o.kind} data-good={o.evaluation.legumes.length > 0 || undefined}>
+                      <b>{o.evaluation.legumes.length ? b.adds : b.none}</b>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+            <p className={ui.fine}>{b.how(period)}</p>
+          </section>
+
+          <button type="button" className={`${ui.go} ${ui.wide}`} onClick={onSowing}>{b.next}</button>
+
+          <div className={styles.rows}>
+            {options.filter((o) => o.change).map((o) => (
+              <Lazy key={`${o.kind}-${o.cropIds.join()}`} title={b.more(nameOf(o))}>{() => <OptionCard option={o} period={period} cellText={cellText} />}</Lazy>
+            ))}
+            {chosenCrops.length > 0 && (
+              <Lazy title={b.myDays}>
+                {() => (
+                  <>
+                    <p className={ui.fine}>{t.filledFao} <Src tag="C1" />. {t.changeThem}</p>
+                    <div className={styles.daysList}>{chosenCrops.map((c) => <DaysInput key={c.id} cropId={c.id} name={cn(c)} days={days} onCommit={setDays} />)}</div>
+                  </>
+                )}
+              </Lazy>
+            )}
+            {/* The AI text only retells the facts above, so it is asked for only when the farmer opens it. */}
+            {series && !input.example && (
+              <Lazy title={b.words}>{() => <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />}</Lazy>
+            )}
+          </div>
         </>
       )}
-
-      <div className={styles.faq}>
-        <h3 className={styles.stepTitle}>{t.questions}</h3>
-        {lengths.length > 0 && (
-          <details className={styles.details}>
-            <summary>{t.ffQ}</summary>
-            <p>
-              {t.ffTypicalA}
-              <strong>{t.ffTypicalB(Math.round(median(lengths)))}</strong>
-              {t.ffTypicalC(Math.min(...lengths), Math.max(...lengths), period)}
-              {dates && t.ff9(formatDoy(dates.spring9of10, lang), formatDoy(dates.autumn9of10, lang))}
-            </p>
-            <p className={styles.muted}>
-              {t.ffHow}
-              {noFrostYears > 0 && t.ffNoFrost(noFrostYears, ffy.length)}
-            </p>
-          </details>
-        )}
-        <details className={styles.details}>
-          <summary>{t.daysQ}</summary>
-          <p className={styles.muted}>
-            {t.daysA1} <Src tag="C1" />. {t.daysA2}
-          </p>
-        </details>
-        {/* Only when no shown option uses less water; a legume option can be the less-water one too. */}
-        {options && !options.some((o) => o.kind === "water" || (o.kind !== "current" && o.water === "less")) && (
-          <details className={styles.details}>
-            <summary>{t.waterQ}</summary>
-            <p className={styles.muted}>
-              {t.waterA} <Src tag="C1" />.
-            </p>
-          </details>
-        )}
-        {options && options.length < 3 && (
-          <details className={styles.details}>
-            <summary>{t.fewerQ}</summary>
-            <p className={styles.muted}>
-              {t.fewerA} <Src tag="C1" />.
-            </p>
-          </details>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/** One button per option; the card opens below it with a height animation. All start closed. */
-function OptionList({ options, period, cellText }: { options: RotationOption[]; period: string; cellText: string }) {
-  const lang = useLang();
-  const t = T[lang];
-  const cn = (c: { id: string; name: string }) => cropName(lang, c);
-  const [open, setOpen] = useState<Set<string>>(() => new Set());
-  const toggle = (k: string) =>
-    setOpen((s) => {
-      const n = new Set(s);
-      if (n.has(k)) n.delete(k);
-      else n.add(k);
-      return n;
-    });
-  const changeText = (o: RotationOption) =>
-    o.change
-      ? t.changeText(o.change.index + 1, cn(o.change.to.crop), cn(o.change.from.crop))
-      : o.evaluation.crops.map(cn).join(" → ");
-  // The quick-comparison values, shown on every button so options compare without opening them.
-  const chips = (o: RotationOption): string[] => {
-    const known = o.evaluation.fits.filter((f) => f.fitsYears !== null);
-    const worst = known.length ? known.reduce((a, b) => (b.fitsYears! < a.fitsYears! || (b.fitsYears === a.fitsYears && (b.days ?? 0) > (a.days ?? 0)) ? b : a)) : null;
-    const unknown = o.evaluation.fits.some((f) => f.fitsYears === null && f.crop.group !== "fallow");
-    return [
-      worst ? t.chipFrost(unknown, worst.fitsYears!, worst.totalYears) : t.chipFrostUnknown,
-      ...(o.kind === "current" ? [] : [t.chipWater(o.water)]),
-      o.evaluation.legumes.length ? t.addsN : t.noN,
-    ];
-  };
-  return (
-    <div className={styles.optionList}>
-      <p className={styles.glanceCaption}>
-        {t.tapOption(period)} <Src tag="C1" />.
-      </p>
-      {options.map((o) => {
-        const isOpen = open.has(o.kind);
-        const panelId = `option-panel-${o.kind}`;
-        return (
-          <div key={o.kind} className={`${styles.optionItem} ${o.kind === "current" ? styles.current : ""}`}>
-            <button
-              type="button"
-              className={styles.optionButton}
-              aria-expanded={isOpen}
-              aria-controls={panelId}
-              onClick={() => toggle(o.kind)}
-            >
-              <span className={styles.optionText}>
-                <span className={styles.optionTitle}>{t.title[o.kind]}</span>
-                <span className={styles.optionLine}>{changeText(o)}</span>
-                <span className={styles.chips}>
-                  {chips(o).map((c) => (
-                    <span key={c} className={styles.chip}>
-                      {c}
-                    </span>
-                  ))}
-                </span>
-              </span>
-              <svg className={styles.chevron} width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                <polyline points="5,7.5 10,12.5 15,7.5" fill="none" stroke="currentColor" strokeWidth="2" />
-              </svg>
-            </button>
-            <div id={panelId} className={styles.optionPanel} data-open={isOpen} inert={!isOpen}>
-              <div className={styles.optionPanelInner}>
-                <OptionCard option={o} period={period} cellText={cellText} />
-              </div>
-            </div>
-          </div>
-        );
-      })}
     </div>
   );
 }
-
 
 function DaysInput({ cropId, name, days, onCommit }: { cropId: string; name: string; days: FarmerDays; onCommit: (id: string, raw: string) => boolean }) {
   const lang = useLang();
@@ -746,17 +771,6 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
   const to = o.change ? cn(o.change.to.crop) : "";
   const from = o.change ? cn(o.change.from.crop) : "";
 
-  const benefits: React.ReactNode[] = [];
-  if (ev.legumes.length) {
-    benefits.push(
-      <>{t.benefitLegume(ev.legumes.map(cn).join(", "))} <Src tag="C3" />.</>,
-    );
-  }
-  if (o.kind !== "current" && o.water === "less") {
-    benefits.push(<>{t.benefitWater(o.change ? cn(o.change.to.crop) : "", o.change ? cn(o.change.from.crop) : "")} <Src tag="C1" />.</>);
-  }
-  if (ev.mixesRoots) benefits.push(<>{t.benefitRoots} <Src tag="C2" />.</>);
-
   return (
     <article className={styles.card} aria-label={t.title[o.kind]}>
       <ol className={styles.sequence} aria-label={t.byYear}>
@@ -774,24 +788,17 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
       <div className={styles.why}>
         <p>
           <strong>{t.why}</strong>
-          {o.kind === "current" && t.whyCurrent}
-          {o.kind !== "current" && o.change && t.swap(to, from, o.change.index + 1)}
           {o.kind === "legume" && o.change && t.reasonLegume(to)}
           {o.kind === "water" && o.change && t.reasonWater(to, from, o.water === "less")}
           {o.kind === "season" && o.change && t.reasonSeason(to, from)}
           {o.kind === "family" && o.change && t.reasonFamily(to)}
         </p>
-        {o.kind !== "current" && o.change && (
-          <details className={`${styles.details} ${styles.more}`}>
-            <summary>{t.more}</summary>
-            <p>
-              {o.kind === "legume" && t.ruleLegume}
-              {o.kind === "water" && `${t.ruleWater}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
-              {o.kind === "family" && `${t.ruleFamily}${o.legumesExcluded ? t.legumesLeftOut : ""}.${t.ruleFamilyEnd}`}
-              {o.kind === "season" && `${t.ruleSeason}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
-            </p>
-          </details>
-        )}
+        <p className={ui.fine}>
+          {o.kind === "legume" && t.ruleLegume}
+          {o.kind === "water" && `${t.ruleWater}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
+          {o.kind === "family" && `${t.ruleFamily}${o.legumesExcluded ? t.legumesLeftOut : ""}.${t.ruleFamilyEnd}`}
+          {o.kind === "season" && `${t.ruleSeason}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
+        </p>
       </div>
 
       <dl className={styles.facts}>
@@ -832,15 +839,6 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
                   {capitalize(WATER_WORD[lang][o.water])} <span className={styles.ddAside}>{t.irrigatedShort}</span>
                 </>
               )}
-              {o.change?.to.crop.waterMm && o.change.from.crop.waterMm && (
-                <details className={`${styles.details} ${styles.more}`}>
-                  <summary>{t.more}</summary>
-                  <p>
-                    {t.vs(range(o.change.to.crop.waterMm, t.mm), range(o.change.from.crop.waterMm, t.mm))} {t.perSeason} <Src tag="C1" />.{" "}
-                    {t.waterHow(WATER_SAME_MM)}
-                  </p>
-                </details>
-              )}
             </dd>
           </div>
         )}
@@ -866,21 +864,13 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
               {f.crop.rootM && <>{t.rooting(range(f.crop.rootM, t.m))} <Src tag="C2" />.</>}
             </li>
           ))}
+          {o.change?.to.crop.waterMm && o.change.from.crop.waterMm && <li>{t.waterHow(WATER_SAME_MM)}</li>}
           {legume && legume.nFixKgHa && (
             <li>
               {t.sask(cn(legume), legume.nFromAirPct ?? 0, range(legume.nFixKgHa, t.kgNha))} <Src tag="C3" />.
             </li>
           )}
         </ul>
-      </details>
-
-      <details className={styles.details}>
-        <summary>{t.benefits}</summary>
-        {benefits.length ? (
-          <ul>{benefits.map((b, i) => <li key={i}>{b}</li>)}</ul>
-        ) : (
-          <p>{t.noBenefit}</p>
-        )}
       </details>
 
       <details className={styles.details}>

@@ -1,5 +1,5 @@
 import { CROP_BY_ID, mid, type Crop } from "./crops";
-import type { FrostFreeYear } from "./frost";
+import { bestSowing, type FrostFreeYear } from "./frost";
 
 export type Priority = "soil" | "water";
 export type OptionKind = "current" | "legume" | "water" | "season" | "family";
@@ -12,8 +12,10 @@ export interface CropFit {
   /** Days from sowing to harvest used for the check. null if neither the farmer nor FAO gives one. */
   days: number | null;
   daysSource: "farmer" | "FAO" | null;
-  /** Years with at least `days` frost-free days. null if `days` is null or there are no years. */
+  /** Years with no frost from sowing to harvest, sown on this crop's best single date (bestSowing). null if unknown. */
   fitsYears: number | null;
+  /** That best sowing date (day of year). null if `days` is null or there are no years. */
+  sow: number | null;
   totalYears: number;
 }
 
@@ -61,15 +63,16 @@ export function evaluate(cropIds: string[], ffy: FrostFreeYear[], days: FarmerDa
     if (!c) throw new Error(`Unknown crop "${id}"`);
     return c;
   });
-  const lengths = ffy.map((y) => y.frostFreeDays);
   const fits = crops.map((crop): CropFit => {
     const d = daysFor(crop, days);
+    const best = d.days !== null ? bestSowing(ffy, d.days) : null;
     return {
       crop,
       days: d.days,
       daysSource: d.source,
-      fitsYears: d.days !== null && lengths.length ? lengths.filter((l) => l >= d.days!).length : null,
-      totalYears: lengths.length,
+      fitsYears: best?.ok ?? null,
+      sow: best?.sow ?? null,
+      totalYears: ffy.length,
     };
   });
   const withWater = crops.filter((c) => c.waterMm);
@@ -227,7 +230,11 @@ export function buildOptions(current: string[], priority: Priority, ffy: FrostFr
   const noLegumes = legume !== null;
   const water = make("water", waterSwap(current, legume?.cropIds ?? null, noLegumes), noLegumes);
   const season = make("season", seasonSwap(current, fitsOf, daysOf, noLegumes), noLegumes);
-  const family = make("family", familySwap(current, fitsOf, noLegumes), noLegumes);
+  // "Break a run of one family" has no source for a gain here, so it is shown only when it costs nothing we can count:
+  // not fewer frost-free years than now.
+  const worstFit = (ev: RotationEval) => Math.min(...ev.fits.map((f) => f.fitsYears ?? Infinity));
+  const familyOption = make("family", familySwap(current, fitsOf, noLegumes), noLegumes);
+  const family = familyOption && worstFit(familyOption.evaluation) >= worstFit(curEval) ? familyOption : null;
   // The family rule comes last: it is the fallback that keeps the comparison at 3 options.
   const order = priority === "water" ? [water, season, legume, family] : [legume, season, water, family];
   const seen = new Set([current.join()]);

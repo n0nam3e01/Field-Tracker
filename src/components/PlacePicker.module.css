@@ -1,0 +1,22 @@
+.box { display: grid; gap: var(--space-3); }
+.box > * { margin: 0; }
+.promise { font-size: var(--step-1); font-weight: 650; line-height: 1.3; text-wrap: balance; }
+.label { display: grid; gap: var(--space-2); font-weight: 600; }
+.input { width: 100%; min-height: 48px; padding: 0 var(--space-4); border: 1px solid var(--control-border); border-radius: var(--radius-sm); background-color: var(--field-fill); color: var(--text); font: inherit; }
+.input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.status:empty { display: none; }
+.results { list-style: none; padding: 0; border: 1px solid var(--ctl-border); border-radius: var(--radius-sm); overflow: hidden; background: var(--field-fill); }
+.results li + li { border-top: 1px solid var(--ctl-border); }
+.result { display: grid; gap: 1px; width: 100%; min-height: 52px; padding: var(--space-2) var(--space-4); border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation; }
+.result small { color: var(--muted); font-size: var(--step--1); font-weight: 400; }
+.result:active { background: var(--selected-bg); }
+@media (hover: hover) and (pointer: fine) { .result:hover { background: var(--selected-bg); } }
+.result:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.draw { display: grid; gap: var(--space-3); }
+.draw > * { margin: 0; }
+.steps { padding-left: var(--space-5); }
+.coords { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.coords button { grid-column: 1 / -1; }
+.error { color: var(--unusual); font-weight: 600; }
+.error:empty { display: none; }

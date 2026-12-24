@@ -3,65 +3,51 @@
 import { useState } from "react";
 import { copy, useLang } from "@/lib/i18n/lang";
 import styles from "./ShareBar.module.css";
+import ui from "./ui.module.css";
 
 const T = copy(
-  {
-    title: "For your agronomist",
-    lead: "One page: place, season, sowing dates, rotations, what the tool does not know, sources.",
-    print: "Print or PDF",
-    copyLink: "Copy link",
-    copied: "Copied. Opens this place, season and rotation.",
-    copyFailed: "Could not copy. Copy the link below.",
-  },
-  {
-    title: "Для агронома",
-    lead: "Одна страница: место, сезон, сроки сева, севооборот, чего инструмент не знает, источники.",
-    print: "Печать или PDF",
-    copyLink: "Копировать ссылку",
-    copied: "Скопировано. Откроет это место, сезон и севооборот.",
-    copyFailed: "Не скопировалось. Скопируйте ссылку ниже.",
-  },
-  {
-    title: "Агрономға",
-    lead: "Бір бет: орын, маусым, себу мерзімі, ауыспалы егіс, құрал не білмейді, дереккөздер.",
-    print: "Басып шығару немесе PDF",
-    copyLink: "Сілтемені көшіру",
-    copied: "Көшірілді. Осы орынды, маусымды және ауыспалы егісті ашады.",
-    copyFailed: "Көшірілмеді. Төмендегі сілтемені көшіріңіз.",
-  },
+  { send: "Send", copied: "Link copied", failed: "Copy this link:", print: "Print a page for the agronomist" },
+  { send: "Отправить", copied: "Ссылка скопирована", failed: "Скопируйте ссылку:", print: "Распечатать страницу для агронома" },
+  { send: "Жіберу", copied: "Сілтеме көшірілді", failed: "Сілтемені көшіріңіз:", print: "Агрономға арналған бетті басып шығару" },
 );
 
-/** Print the agronomist sheet (see PrintSheet) or copy a link that reopens this view. */
-export function ShareBar({ url }: { url: string }) {
-  const lang = useLang();
-  const t = T[lang];
-  // Remembers which link the last copy was for, so the message disappears as soon as the view (and its link) changes.
+/** Sends the verdict and a link that reopens this view: the phone's own share menu, or the clipboard on a computer. */
+export function ShareButton({ url, text }: { url: string; text: string }) {
+  const t = T[useLang()];
+  // Tied to the link, so the message disappears as soon as the view changes.
   const [last, setLast] = useState<{ url: string; ok: boolean } | null>(null);
   const state = last?.url === url ? (last.ok ? "copied" : "failed") : "idle";
-  async function copyLink() {
+  const send = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Field Tracker", text, url });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return; // closed by the person
+      }
+    }
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(`${text}\n${url}`);
       setLast({ url, ok: true });
     } catch {
       setLast({ url, ok: false });
     }
-  }
+  };
   return (
-    <section className={`${styles.bar} no-print`} aria-label={t.title}>
-      <h3 className={styles.title}>{t.title}</h3>
-      <p className={styles.lead}>{t.lead}</p>
-      <div className={styles.buttons}>
-        <button type="button" className={styles.button} onClick={() => window.print()}>
-          {t.print}
-        </button>
-        <button type="button" className={styles.button} onClick={copyLink}>
-          {t.copyLink}
-        </button>
-      </div>
-      <p className={styles.status} role="status">
-        {state === "copied" ? t.copied : state === "failed" ? t.copyFailed : ""}
-      </p>
-      {state === "failed" && <input className={styles.url} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t.copyLink} />}
-    </section>
+    <span className={styles.wrap}>
+      <button type="button" className={`${ui.quiet} ${ui.withIcon}`} onClick={send}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 15V4M8 7.500 12 3.500l4 4M5 12v7h14v-7" />
+        </svg>
+        {t.send}
+      </button>
+      <span className={styles.status} role="status">{state === "copied" ? t.copied : state === "failed" ? t.failed : ""}</span>
+      {state === "failed" && <input className={styles.url} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t.failed} />}
+    </span>
   );
+}
+
+export function PrintButton({ onPrint }: { onPrint: () => void }) {
+  const t = T[useLang()];
+  return <button type="button" className={ui.quiet} onClick={onPrint}>{t.print}</button>;
 }

@@ -5,11 +5,12 @@ import { createPortal } from "react-dom";
 import { GLOSSARY, type Term } from "@/lib/i18n/glossary";
 import { copy, useLang } from "@/lib/i18n/lang";
 import styles from "./Hint.module.css";
+import ui from "./ui.module.css";
 
 const T = copy(
-  { what: (w: string) => `What is “${w}”?`, close: "Close" },
-  { what: (w: string) => `Что такое «${w}»?`, close: "Закрыть" },
-  { what: (w: string) => `«${w}» деген не?`, close: "Жабу" },
+  { what: (w: string) => `What is “${w}”?`, close: "Got it" },
+  { what: (w: string) => `Что такое «${w}»?`, close: "Понятно" },
+  { what: (w: string) => `«${w}» деген не?`, close: "Түсінікті" },
 );
 
 /** Phones get a sheet along the bottom of the screen instead of a bubble next to the button. */
@@ -103,6 +104,9 @@ export function Hint({ term }: { term: Term }) {
         createPortal(
           <span ref={pop} id={id} role="note" lang={lang} className={`${styles.pop} ${place.sheet ? styles.sheet : ""}`} style={style}>
             <strong>{g.word}.</strong> {g.text}
+            {place.sheet && (
+              <button type="button" className={ui.quiet} onClick={() => { setPlace(null); btn.current?.focus(); }}>{T[lang].close}</button>
+            )}
           </span>,
           document.body,
         )}

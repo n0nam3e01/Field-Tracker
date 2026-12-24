@@ -111,9 +111,9 @@ const W = {
     mm: "mm",
     rsN: "can add nitrogen to the soil",
     rsWater: "needs less water than now",
-    rsFit: (n: number, total: number, now: number) => `enough frost-free days in ${n} of ${total} years (now ${now} of ${total})`,
-    ruleSoil: "Priority 'Improve soil': the option that can add nitrogen; if several, the one with the most frost-free years.",
-    ruleWater: "Priority 'Save water': the option that needs less water than now; if several, the one with the most frost-free years.",
+    rsFit: (n: number, total: number, now: number) => `no frost from sowing to harvest in ${n} of ${total} years (now ${now} of ${total})`,
+    ruleSoil: "Priority 'Improve soil': the option that can add nitrogen; if several, the one with the most years without frost.",
+    ruleWater: "Priority 'Save water': the option that needs less water than now; if several, the one with the most years without frost.",
     ruleNone: "No option matches the priority, so the advice is to keep the current rotation and check it with an agronomist.",
   },
   ru: {
@@ -126,9 +126,9 @@ const W = {
     mm: "мм",
     rsN: "может добавить азот в почву",
     rsWater: "нужно меньше воды, чем сейчас",
-    rsFit: (n: number, total: number, now: number) => `дней без заморозков хватало в ${n} из ${total} ${yearsRu(total)} (сейчас ${now} из ${total})`,
-    ruleSoil: "Приоритет «Улучшить почву»: вариант, который может добавить азот; если таких несколько — тот, где больше лет хватало дней без заморозков.",
-    ruleWater: "Приоритет «Сэкономить воду»: вариант, которому нужно меньше воды, чем сейчас; если таких несколько — тот, где больше лет хватало дней без заморозков.",
+    rsFit: (n: number, total: number, now: number) => `заморозка от посева до уборки не было в ${n} из ${total} ${yearsRu(total)} (сейчас ${now} из ${total})`,
+    ruleSoil: "Приоритет «Улучшить почву»: вариант, который может добавить азот; если таких несколько — тот, где больше лет без заморозка.",
+    ruleWater: "Приоритет «Сэкономить воду»: вариант, которому нужно меньше воды, чем сейчас; если таких несколько — тот, где больше лет без заморозка.",
     ruleNone: "Ни один вариант не подходит под приоритет, поэтому совет — оставить текущий севооборот и обсудить его с агрономом.",
   },
   kk: {
@@ -141,9 +141,9 @@ const W = {
     mm: "мм",
     rsN: "топыраққа азот бере алады",
     rsWater: "қазіргіден су азырақ керек",
-    rsFit: (n: number, total: number, now: number) => `${total} жылдың ${n} жылында үсіксіз күндер жетті (қазір ${total} жылдың ${now} жылында)`,
-    ruleSoil: "«Топырақты жақсарту» басымдығы: топыраққа азот бере алатын нұсқа; бірнешеу болса — үсіксіз күндер жеткен жылдары көбірек болғаны.",
-    ruleWater: "«Суды үнемдеу» басымдығы: қазіргіден су азырақ керек нұсқа; бірнешеу болса — үсіксіз күндер жеткен жылдары көбірек болғаны.",
+    rsFit: (n: number, total: number, now: number) => `${total} жылдың ${n} жылында егуден жинауға дейін үсік болмады (қазір ${total} жылдың ${now} жылында)`,
+    ruleSoil: "«Топырақты жақсарту» басымдығы: топыраққа азот бере алатын нұсқа; бірнешеу болса — үсіксіз жылдары көбірек болғаны.",
+    ruleWater: "«Суды үнемдеу» басымдығы: қазіргіден су азырақ керек нұсқа; бірнешеу болса — үсіксіз жылдары көбірек болғаны.",
     ruleNone: "Басымдыққа сай нұсқа жоқ, сондықтан кеңес — қазіргі ауыспалы егісті қалдырып, агрономмен талқылау.",
   },
 };
@@ -163,7 +163,7 @@ function optionPlain(o: RotationOption, lang: Lang): OptionFacts["plain"] {
   };
 }
 
-/** Years in which every crop of the option had enough frost-free days (the card's number), or null if unknown. */
+/** Years in which every crop of the option had no frost from sowing to harvest (the card's number), or null if unknown. */
 function fitYears(o: RotationOption): { n: number; total: number } | null {
   const known = o.evaluation.fits.filter((f) => f.fitsYears !== null);
   if (!known.length || o.evaluation.fits.some((f) => f.fitsYears === null && f.crop.group !== "fallow")) return null;
@@ -174,7 +174,7 @@ function fitYears(o: RotationOption): { n: number; total: number } | null {
 /**
  * Team rule for the summary's advice line (not an agronomic recommendation): among the alternatives, take the ones
  * that match the farmer's priority (soil: can add nitrogen; water: needs less water than now), then the one with the
- * most years of enough frost-free days. Returns the index into options, or null.
+ * most years without frost. Returns the index into options, or null.
  */
 export function pickSuggestion(options: RotationOption[], priority: Priority): number | null {
   // Soil: the change itself must put a legume in. An option that only keeps the farmer's own legume adds nothing for soil.
@@ -325,8 +325,8 @@ Russian output:
 - Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.
 - Example of the style only. N, M, K stand for numbers and <А>, <Б>, <В> for crops from the JSON; never copy these crops or numbers, take yours from the JSON:
 Коротко: мы посмотрели погоду у вас с 1981 по 2025 год и проверили, хватает ли культурам тёплых дней без заморозков.
-- Как сейчас: сейчас у вас <А>, потом <А>, потом <Б>. Дней без заморозков хватало в N из M лет. [NASA POWER]
-- <название варианта>: на 2-й год вместо <А> — <В>. <В> может добавить азот в почву. Дней без заморозков хватало в K из M лет. [NASA POWER, C1, C3]
+- Как сейчас: сейчас у вас <А>, потом <А>, потом <Б>. Заморозка от посева до уборки не было в N из M лет. [NASA POWER]
+- <название варианта>: на 2-й год вместо <А> — <В>. <В> может добавить азот в почву. Заморозка от посева до уборки не было в K из M лет. [NASA POWER, C1, C3]
 Совет: вам важна почва. Сначала присмотритесь к варианту с культурой <В>. Азот — это питание для следующей культуры. Попробуйте на одном поле: на 2-й год посейте <В> вместо <А>.
 Перед решением: поговорите с агрономом. Погода здесь — по большой округе, а не по вашему полю.`;
 
@@ -343,8 +343,8 @@ Kazakh output:
 - Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.
 - Example of the style only. N, M, K stand for numbers and <А>, <Б>, <В> for crops from the JSON; never copy these crops or numbers, take yours from the JSON:
 Қысқаша: біз сіздің жеріңіздегі 1981–2025 жылдардағы ауа райын қарап, дақылдарға үсіксіз жылы күндер жете ме, соны тексердік.
-- Қазіргідей: қазір сізде <А>, содан кейін <А>, содан кейін <Б>. M жылдың N жылында үсіксіз күндер жетті. [NASA POWER]
-- <нұсқа атауы>: 2-жылы <А> орнына <В> егіледі. <В> топыраққа азот бере алады. M жылдың K жылында үсіксіз күндер жетті. [NASA POWER, C1, C3]
+- Қазіргідей: қазір сізде <А>, содан кейін <А>, содан кейін <Б>. M жылдың N жылында егуден жинауға дейін үсік болмады. [NASA POWER]
+- <нұсқа атауы>: 2-жылы <А> орнына <В> егіледі. <В> топыраққа азот бере алады. M жылдың K жылында егуден жинауға дейін үсік болмады. [NASA POWER, C1, C3]
 Кеңес: сізге топырақ маңызды, сондықтан алдымен <В> нұсқасын қарап көріңіз. Азот — келесі дақылға қорек. Бір алқапта сынап көріңіз: 2-жылы <А> орнына <В> егіңіз.
 Шешім алдында: агрономмен сөйлесіңіз. Мұндағы ауа райы сіздің алқабыңыз бойынша емес, үлкен аумақ бойынша.`;
 

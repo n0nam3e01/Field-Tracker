@@ -63,3 +63,41 @@ export function searchSettlements(places: Settlement[], query: string, limit = 8
   });
   return scored.sort((a, b) => b.s - a.s || a.i - b.i).slice(0, limit).map((x) => x.p);
 }
+
+const LATIN: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r",
+  с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts", ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+  ә: "a", і: "i", ң: "n", ғ: "g", ү: "u", ұ: "u", қ: "k", ө: "o", һ: "h",
+};
+/** Rough Latin spelling, so "Акмурза" also finds the villages GeoNames lists only as "Akmurza". */
+const toLatin = (s: string) => s.replace(/[а-яәіңғүұқөһ]/g, (c) => LATIN[c] ?? c);
+
+/** True when a and b differ by at most `max` single-letter changes (insert, delete, replace). */
+function within(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next.push(Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    if (Math.min(...next) > max) return false;
+    row = next;
+  }
+  return row[b.length]! <= max;
+}
+
+/**
+ * What the search field shows: exact matches first; else matches by the Latin spelling; else names one or two letters
+ * away ("Федоравка"), marked exact: false so the screen can ask "did you mean".
+ */
+export function findSettlements(places: Settlement[], query: string, limit = 6): { places: Settlement[]; exact: boolean } {
+  const direct = searchSettlements(places, query, limit);
+  const latin = toLatin(norm(query));
+  const spelled = latin === norm(query) ? [] : searchSettlements(places, latin, limit).filter((p) => !direct.includes(p));
+  const all = [...direct, ...spelled].slice(0, limit);
+  if (all.length) return { places: all, exact: true };
+  const q = norm(query);
+  if (q.length < 4) return { places: [], exact: true };
+  const max = q.length >= 7 ? 2 : 1;
+  const close = places.filter((p) => [p.ru, p.kk, p.en].map(norm).some((n) => within(q, n, max) || within(latin, n, max)));
+  return { places: close.slice(0, limit), exact: close.length === 0 };
+}

@@ -48,7 +48,7 @@ export const PLAIN = {
   en: {
     current: (crops: string[]) => `You now grow ${crops.join(", then ")}.`,
     change: (year: number, to: Crop, from: Crop) => `In year ${year}, ${cropCase("en", to, "nom")} goes in instead of ${cropCase("en", from, "nom")}.`,
-    frost: (n: number, total: number) => `Enough frost-free days in ${n} of ${total} years.`,
+    frost: (n: number, total: number) => `No frost from sowing to harvest in ${n} of ${total} years.`,
     water: (to: Crop, from: Crop, w: WaterWord) =>
       w === "less" ? `${cap(cropCase("en", to, "nom"))} needs less water than ${cropCase("en", from, "nom")}.`
       : w === "more" ? `${cap(cropCase("en", to, "nom"))} needs more water than ${cropCase("en", from, "nom")}.`
@@ -64,7 +64,7 @@ export const PLAIN = {
   ru: {
     current: (crops: string[]) => `Сейчас у вас ${crops.join(", потом ")}.`,
     change: (year: number, to: Crop, from: Crop) => `На ${year}-й год вместо ${cropCase("ru", from, "gen")} — ${cropCase("ru", to, "nom")}.`,
-    frost: (n: number, total: number) => `Дней без заморозков хватало в ${n} из ${total} ${yearsRu(total)}.`,
+    frost: (n: number, total: number) => `Заморозка от посева до уборки не было в ${n} из ${total} ${yearsRu(total)}.`,
     water: (to: Crop, from: Crop, w: WaterWord) =>
       w === "less" ? `${cap(cropCase("ru", to, "dat"))} нужно меньше воды, чем ${cropCase("ru", from, "dat")}.`
       : w === "more" ? `${cap(cropCase("ru", to, "dat"))} нужно больше воды, чем ${cropCase("ru", from, "dat")}.`
@@ -80,7 +80,7 @@ export const PLAIN = {
   kk: {
     current: (crops: string[]) => `Қазір сізде ${crops.join(", содан кейін ")}.`,
     change: (year: number, to: Crop, from: Crop) => `${year}-жылы ${cropCase("kk", from, "gen")} орнына ${cropCase("kk", to, "nom")} егіледі.`,
-    frost: (n: number, total: number) => `${total} жылдың ${n} жылында үсіксіз күндер жетті.`,
+    frost: (n: number, total: number) => `${total} жылдың ${n} жылында егуден жинауға дейін үсік болмады.`,
     water: (to: Crop, from: Crop, w: WaterWord) =>
       w === "less" ? `${cap(cropCase("kk", to, "dat"))} ${cropCase("kk", from, "abl")} су азырақ керек.`
       : w === "more" ? `${cap(cropCase("kk", to, "dat"))} ${cropCase("kk", from, "abl")} су көбірек керек.`

@@ -1,154 +1,142 @@
 "use client";
 
-import { Hint } from "./Hint";
 import { useId, useMemo, useRef } from "react";
-import { sowingCheck, type FrostFreeYear } from "@/lib/crops/frost";
+import { CROP_BY_ID, type Crop } from "@/lib/crops/crops";
+import { bestSowing, SOW_MAX, SOW_MIN, sowingCheck, type FrostFreeYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
+import { daysFor, type FarmerDays } from "@/lib/crops/rotation";
 import { cellSizeKm } from "@/lib/power/grid";
-import { copy, useLang, type Lang } from "@/lib/i18n/lang";
-import { daysWord, kkOrdLoc, monthNames, outOf10, plural } from "@/lib/i18n/format";
+import { copy, useLang } from "@/lib/i18n/lang";
+import { cropName, daysWord, kkOrdLoc, monthNames, outOf10, plural } from "@/lib/i18n/format";
+import { Dots } from "./Dots";
+import { Hint } from "./Hint";
 import styles from "./SowingCheck.module.css";
+import ui from "./ui.module.css";
 
-/** Slider limits. Sowing: 1 Apr – 30 Jun (day of year in a non-leap year). Days: covers every FAO range in the crop table. */
-export const SOW_MIN = 91;
-export const SOW_MAX = 181;
+export { SOW_MAX, SOW_MIN };
+/** Covers every FAO range in the crop table. */
 export const DAYS_MIN = 60;
 export const DAYS_MAX = 220;
 /** The timeline shows 1 Mar – 30 Nov. */
 const AXIS_FROM = 60;
 const AXIS_TO = 334;
-
-const yearsOf = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["year", "years"] : lang === "kk" ? ["жыл"] : ["года", "лет", "лет"]);
-
-/** "Usually frost-free" when the shown count is at least 9 years out of 10: the same 9-in-10 cut-off as the frost dates. */
+/** "Usually frost-free" when at least 9 years out of 10 had no frost: the same cut-off as the frost dates. */
 const SAFE_OF_10 = 9;
 
 const T = copy(
   {
     title: "When to sow",
-    lead: "Pick a sowing date and growing time. See how many past years had no frost.",
-    spring: (med: string, p9: string) => `Last spring frost: usually about ${med}; in 9 years out of 10 by ${p9}.`,
-    autumn: (med: string, p9: string) => `First autumn frost: usually about ${med}; in 9 years out of 10 not before ${p9}.`,
-    datesSource: (period: string) => `Frost dates: NASA POWER, ${period}.`,
-    sowLabel: "Sowing date",
-    daysLabel: "Days to harvest",
+    best: "Fewest frosts if you sow",
+    from: (a: string, b: string) => (a === b ? `around ${a}` : `${a} – ${b}`),
+    mine: (d: string) => `If you sow on ${d}`,
+    odds: (x: number) => `${x} year${x === 1 ? "" : "s"} out of 10 had no frost from sowing to harvest`,
+    safe: "Usually without frost.",
+    risky: "Frost risk stays: consider a faster variety or crop.",
+    riskyDate: "Frost risk is higher on this date.",
+    only: "This looks only at frost in past years. Soil moisture, heat and your variety matter too: ask an agronomist.",
+    sow: "Sowing",
+    days: "Days to harvest",
     harvest: (d: string) => `Harvest about ${d}`,
-    harvestLate: "Harvest after 31 Dec",
-    sowDefault: "Picked the day after spring frosts were over in 9 years out of 10.",
-    sowClamped: (d: string) => `Picked ${d}, the nearest the slider allows.`,
-    sowClampedMore: (d: string) => `Why sowing starts at ${d}: the day after spring frosts end (9 of 10 years) is off the slider, so we use the nearest date.`,
-    daysDefault: (crop: string, n: number) => `Picked ${n} ${daysWord("en", n)}, the shortest growing time for ${crop} in the UN (FAO) guide. Adjust for your variety.`,
-    yours: "Your value.",
-    reset: "Reset",
-    result: (ok: number, total: number) => `${outOf10(ok, total) >= SAFE_OF_10 ? "Usually frost-free" : "Frost risk"}: ${outOf10(ok, total)} years out of 10 (${ok} of ${total})`,
-    verdictMore: "\u201cUsually frost-free\u201d means no frost between sowing and harvest in at least 9 years out of 10 (our choice, the same 9-in-10 cut-off as the frost dates).",
-    // Names the fixed dates, so it cannot be confused with the rotation cards' count (any long-enough gap between frosts).
-    resultText: (period: string, sow: string, harvest: string) => `had no frost between sowing on ${sow} and harvest on ${harvest} (${period}, NASA POWER).`,
-    resultTextLate: (period: string, sow: string) => `had no frost from sowing on ${sow} to a harvest after 31 Dec (${period}, NASA POWER).`,
-    limitShort: "From past years: not a forecast, not a yield estimate. Area weather, not your exact field.",
-    more: "More",
-    yearsTitle: "Years with frost",
-    springYears: "Frost on or after sowing",
-    autumnYears: "Frost before harvest",
-    none: "none",
-    earlier: "One day earlier",
-    later: "One day later",
-    fewer: "One day fewer",
-    more1: "One day more",
-    legendRisk: "Frost possible",
-    legendWindow: "Sowing to harvest",
-    legendMedian: "Usual date",
-    legendMore: "Shaded: before the spring date and after the autumn date that hold in 9 of 10 years. Dashed: the usual dates. “Usually” is the median: half the years earlier, half later.",
-    limits: (ns: number, ew: number) =>
-      `Frost here means air at 2 m below 0 °C, averaged over about ${ns} × ${ew} km (NASA POWER), not measured at your field. Many crops survive a light frost.`,
-    sourceMore: (period: string) => `Variable: NASA POWER T2M_MIN (daily lowest air temperature at 2 m), daily, ${period}.`,
+    harvestLate: "Harvest after 31 December",
+    fao: (n: number) => `${n} ${daysWord("en", n)} is the shortest growing time in the UN (FAO) guide. Set your variety's days.`,
+    reset: "Back to the best date",
+    earlier: "One day earlier", later: "One day later", fewer: "One day fewer", more: "One day more",
+    risk: "Frost possible", window: "Sowing to harvest",
+    spring: "Last spring frost, usually", autumn: "First autumn frost, usually", spring9: "In 9 years of 10 no later than", autumn9: "In 9 years of 10 no earlier than",
+    tryDate: "Try your own date",
+    details: "Frost dates and years with frost",
+    count: (ok: number, total: number, period: string) => `No frost in ${ok} of ${total} years (${period}, NASA POWER).`,
+    springYears: "Frost on or after sowing", autumnYears: "Frost before harvest", none: "none",
+    how: (ns: number, ew: number) => `One sowing date is tried on every past year; the best is the date with the most years without frost, and dates with at most 2 fewer such years are shown as the range. Frost is air at 2 m below 0 °C (T2M_MIN), averaged over about ${ns} × ${ew} km, not measured at your field. Many crops survive a light frost.`,
     noData: "Not enough complete years of data here to check frost dates.",
+    crop: "Crop",
   },
   {
     title: "Когда сеять",
-    lead: "Выберите дату посева и срок роста. Покажем, сколько лет обошлось без заморозка.",
-    spring: (med: string, p9: string) => `Последний весенний заморозок: обычно около ${med}; в 9 годах из 10 — не позже ${p9}.`,
-    autumn: (med: string, p9: string) => `Первый осенний заморозок: обычно около ${med}; в 9 годах из 10 — не раньше ${p9}.`,
-    datesSource: (period: string) => `Даты заморозков: NASA POWER, ${period}.`,
-    sowLabel: "Дата посева",
-    daysLabel: "Дней до уборки",
+    best: "Меньше всего заморозков, если сеять",
+    from: (a: string, b: string) => (a === b ? `около ${a}` : `${a} – ${b}`),
+    mine: (d: string) => `Если сеять ${d}`,
+    odds: (x: number) => `${x} ${plural("ru", x, ["год", "года", "лет"])} из 10 от посева до уборки не было заморозка`,
+    safe: "Обычно без заморозка.",
+    risky: "Риск заморозка остаётся: подумайте о сорте или культуре, которые созревают быстрее.",
+    riskyDate: "С этой датой риск заморозка выше.",
+    only: "Здесь учтены только заморозки прошлых лет. Важны ещё влага в почве, жара и ваш сорт: спросите агронома.",
+    sow: "Посев",
+    days: "Дней до уборки",
     harvest: (d: string) => `Уборка примерно ${d}`,
     harvestLate: "Уборка позже 31 декабря",
-    sowDefault: "Выбран день, после которого весенних заморозков не было в 9 годах из 10.",
-    sowClamped: (d: string) => `Выбрано ${d} — ближайшая дата на шкале.`,
-    sowClampedMore: (d: string) => `Почему посев с ${d}: день после конца весенних заморозков (9 лет из 10) не помещается на ползунок, берём ближайшую дату.`,
-    daysDefault: (crop: string, n: number) => `Выбрано ${n} ${daysWord("ru", n)} — самый короткий срок роста для культуры «${crop}» по справочнику ООН (FAO). Поправьте под свой сорт.`,
-    yours: "Ваше значение.",
-    reset: "Сбросить",
-    result: (ok: number, total: number) => `${outOf10(ok, total) >= SAFE_OF_10 ? "Обычно без заморозка" : "Есть риск заморозка"}: ${outOf10(ok, total)} ${plural("ru", outOf10(ok, total), ["год", "года", "лет"])} из 10 (${ok} из ${total})`,
-    verdictMore: "«Обычно без заморозка» — от посева до уборки заморозка не было хотя бы в 9 годах из 10 (наш выбор, тот же порог «9 из 10», что и для дат заморозков).",
-    resultText: (period: string, sow: string, harvest: string) => `без заморозка от посева ${sow} до уборки ${harvest} (${period}, NASA POWER).`,
-    resultTextLate: (period: string, sow: string) => `без заморозка от посева ${sow} до уборки после 31 декабря (${period}, NASA POWER).`,
-    limitShort: "По прошлым годам: не прогноз и не оценка урожая. Погода по округе, а не точно по вашему полю.",
-    more: "Подробнее",
-    yearsTitle: "Годы с заморозком",
-    springYears: "Заморозок в день посева или позже",
-    autumnYears: "Заморозок до уборки",
-    none: "нет",
-    earlier: "На день раньше",
-    later: "На день позже",
-    fewer: "На день меньше",
-    more1: "На день больше",
-    legendRisk: "Возможен заморозок",
-    legendWindow: "От посева до уборки",
-    legendMedian: "Обычная дата",
-    legendMore: "Штриховка — до весенней и после осенней даты «9 лет из 10». Пунктир — обычные даты. «Обычно» — медиана: в половине лет раньше, в половине позже.",
-    limits: (ns: number, ew: number) =>
-      `Заморозок здесь — воздух на высоте 2 м ниже 0 °C, в среднем по участку около ${ns} × ${ew} км (NASA POWER), а не замер на вашем поле. Многие культуры переносят лёгкий заморозок.`,
-    sourceMore: (period: string) => `Показатель: NASA POWER T2M_MIN (самая низкая за сутки температура воздуха на высоте 2 м), по дням, ${period}.`,
+    fao: (n: number) => `${n} ${daysWord("ru", n)} — самый короткий срок роста по справочнику ООН (FAO). Поставьте дни своего сорта.`,
+    reset: "Вернуть лучшую дату",
+    earlier: "На день раньше", later: "На день позже", fewer: "На день меньше", more: "На день больше",
+    risk: "Возможен заморозок", window: "От посева до уборки",
+    spring: "Последний весенний, обычно", autumn: "Первый осенний, обычно", spring9: "В 9 годах из 10 не позже", autumn9: "В 9 годах из 10 не раньше",
+    tryDate: "Проверить свою дату",
+    details: "Даты заморозков и годы с заморозком",
+    count: (ok: number, total: number, period: string) => `Без заморозка: ${ok} из ${total} лет (${period}, NASA POWER).`,
+    springYears: "Заморозок в день посева или позже", autumnYears: "Заморозок до уборки", none: "нет",
+    how: (ns: number, ew: number) => `Одну дату посева проверяем на всех прошлых годах. Лучшая — та, с которой больше всего лет без заморозка; в промежуток входят и соседние даты, где таких лет меньше не больше чем на 2. Заморозок — воздух на высоте 2 м ниже 0 °C (T2M_MIN), в среднем по участку около ${ns} × ${ew} км, а не замер на вашем поле. Многие культуры переносят лёгкий заморозок.`,
     noData: "Для этого места мало полных лет данных, чтобы проверить заморозки.",
+    crop: "Культура",
   },
   {
     title: "Қашан егу керек",
-    lead: "Егу күнін және өсу мерзімін таңдаңыз. Неше жыл үсіксіз өткенін көрсетеміз.",
-    spring: (med: string, p9: string) => `Көктемгі соңғы үсік: әдетте — ${med}; 10 жылдың 9-ында ең кеші — ${p9}.`,
-    autumn: (med: string, p9: string) => `Күзгі алғашқы үсік: әдетте — ${med}; 10 жылдың 9-ында ең ерте — ${p9}.`,
-    datesSource: (period: string) => `Үсік күндері: NASA POWER, ${period}.`,
-    sowLabel: "Егу күні",
-    daysLabel: "Жинауға дейінгі күндер",
+    best: "Үсік ең аз болатын егу мерзімі",
+    from: (a: string, b: string) => (a === b ? `шамамен ${a}` : `${a} – ${b}`),
+    mine: (d: string) => `Егу күні: ${d}`,
+    odds: (x: number) => `10 жылдың ${kkOrdLoc(x)} егуден жинауға дейін үсік болмады`,
+    safe: "Әдетте үсіксіз.",
+    risky: "Үсік қаупі қалады: тезірек пісетін сортты немесе дақылды ойластырыңыз.",
+    riskyDate: "Бұл күні үсік қаупі жоғарырақ.",
+    only: "Мұнда тек өткен жылдардағы үсік ескерілген. Топырақ ылғалы, ыстық және сортыңыз да маңызды: агрономнан сұраңыз.",
+    sow: "Егу",
+    days: "Жинауға дейінгі күн",
     harvest: (d: string) => `Жинау: шамамен ${d}`,
     harvestLate: "Жинау 31 желтоқсаннан кейін",
-    sowDefault: "Әдепкі: 10 жылдың 9-ында көктемгі үсік біткеннен кейінгі күн.",
-    sowClamped: (d: string) => `${d} қойылды — жүгірткідегі ең жақын күн.`,
-    sowClampedMore: (d: string) => `Неліктен егу күні — ${d}: көктемгі үсік біткеннен кейінгі күн (10 жылдың 9-ы) жүгірткіге сыймайды, ең жақын күн алынды.`,
-    daysDefault: (crop: string, n: number) => `${n} ${daysWord("kk", n)} қойылды — FAO бойынша «${crop}» үшін ең қысқа мерзім. Өз сортыңызға қарай түзетіңіз.`,
-    yours: "Сіздің мәніңіз.",
-    reset: "Қалпына келтіру",
-    result: (ok: number, total: number) => `${outOf10(ok, total) >= SAFE_OF_10 ? "Әдетте үсіксіз" : "Үсік қаупі бар"}: 10 жылдың ${kkOrdLoc(outOf10(ok, total))} (${total} жылдың ${ok}-інде)`,
-    verdictMore: "«Әдетте үсіксіз» — егуден жинауға дейін кемінде 10 жылдың 9-ында үсік болмаған (біздің таңдау, үсік күндеріндегідей «10-нан 9» шегі).",
-    resultText: (period: string, sow: string, harvest: string) => `егу (${sow}) мен жинау (${harvest}) аралығында үсік болмады (${period}, NASA POWER).`,
-    resultTextLate: (period: string, sow: string) => `егу (${sow}) мен 31 желтоқсаннан кейінгі жинау аралығында үсік болмады (${period}, NASA POWER).`,
-    limitShort: "Өткен жылдар бойынша: бұл болжам емес, өнім көлемін де бағаламайды. Ауа райы аумақ бойынша, дәл сіздің алқабыңыз бойынша емес.",
-    more: "Толығырақ",
-    yearsTitle: "Үсік болған жылдар",
-    springYears: "Егу күні немесе одан кейін үсік",
-    autumnYears: "Жинауға дейін үсік",
-    none: "жоқ",
-    earlier: "Бір күн ертерек",
-    later: "Бір күн кешірек",
-    fewer: "Бір күн аз",
-    more1: "Бір күн көп",
-    legendRisk: "Үсік болуы мүмкін",
-    legendWindow: "Егуден жинауға дейін",
-    legendMedian: "Әдеттегі күн",
-    legendMore: "Штрихтау — көктемгі «10 жылдың 9-ы» күніне дейін және күзгісінен кейін. Пунктир — әдеттегі күндер. «Әдетте» — медиана: жылдардың жартысында ертерек, жартысында кешірек.",
-    limits: (ns: number, ew: number) =>
-      `Мұнда үсік — 2 м биіктіктегі ауаның 0 °C-тан төмен болуы, шамамен ${ns} × ${ew} км аумақтың орташасы (NASA POWER), сіздің алқаптағы өлшем емес. Көптеген дақылдар әлсіз үсікке шыдайды.`,
-    sourceMore: (period: string) => `Көрсеткіш: NASA POWER T2M_MIN (2 м биіктіктегі тәуліктік ең төмен ауа температурасы), күн сайын, ${period}.`,
+    fao: (n: number) => `${n} күн — БҰҰ (FAO) анықтамалығындағы ең қысқа өсу мерзімі. Өз сортыңыздың күнін қойыңыз.`,
+    reset: "Ең жақсы күнге қайту",
+    earlier: "Бір күн ертерек", later: "Бір күн кешірек", fewer: "Бір күн аз", more: "Бір күн көп",
+    risk: "Үсік болуы мүмкін", window: "Егуден жинауға дейін",
+    spring: "Көктемгі соңғы үсік, әдетте", autumn: "Күзгі алғашқы үсік, әдетте", spring9: "10 жылдың 9-ында ең кеші", autumn9: "10 жылдың 9-ында ең ертесі",
+    tryDate: "Өз күніңізді тексеру",
+    details: "Үсік күндері және үсік болған жылдар",
+    count: (ok: number, total: number, period: string) => `Үсіксіз: ${total} жылдың ${ok} жылы (${period}, NASA POWER).`,
+    springYears: "Егу күні немесе одан кейін үсік", autumnYears: "Жинауға дейін үсік", none: "жоқ",
+    how: (ns: number, ew: number) => `Бір егу күнін барлық өткен жылда тексереміз. Ең жақсысы — үсіксіз жылдар ең көп болатын күн; аралыққа мұндай жылдары ең көбі 2-ге аз көрші күндер де кіреді. Үсік — 2 м биіктіктегі ауаның 0 °C-тан төмен болуы (T2M_MIN), шамамен ${ns} × ${ew} км аумақтың орташасы, алқабыңыздағы өлшем емес. Көптеген дақылдар әлсіз үсікке шыдайды.`,
     noData: "Бұл орын үшін үсікті тексеруге толық жылдар аз.",
+    crop: "Дақыл",
   },
 );
 
 export interface SowingInput {
-  /** Day of year; null = the default (day after the 9-in-10 last spring frost). */
+  /** Day of year; null = the best date for the crop. */
   sow: number | null;
-  /** null = the default from the rotation's first crop. */
+  /** null = the farmer's or the FAO days of the crop. */
   days: number | null;
+  /** Crop to check; null = the first crop of the rotation that has a growing time. */
+  crop: string | null;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const pos = (doy: number) => ((clamp(doy, AXIS_FROM, AXIS_TO) - AXIS_FROM) / (AXIS_TO - AXIS_FROM)) * 100;
+
+/** Crops of the rotation that can be checked (each once), or spring wheat, the main crop here, when none can. */
+export function sowingCrops(years: (string | null)[], days: FarmerDays): Crop[] {
+  const list = [...new Set(years)].flatMap((id) => (id && daysFor(CROP_BY_ID[id]!, days).days !== null ? [CROP_BY_ID[id]!] : []));
+  return list.length ? list : [CROP_BY_ID.wheat!];
+}
+
+/** Everything the block, the print sheet and the share link need; one method (bestSowing) for all of them. */
+export function resolveSowing(ffy: FrostFreeYear[], input: SowingInput, years: (string | null)[], farmerDays: FarmerDays) {
+  const dates = frostDates(ffy);
+  if (!dates) return null;
+  const crops = sowingCrops(years, farmerDays);
+  const crop = crops.find((c) => c.id === input.crop) ?? crops[0]!;
+  const guide = daysFor(crop, farmerDays);
+  const days = input.days ?? clamp(guide.days!, DAYS_MIN, DAYS_MAX);
+  const best = bestSowing(ffy, days)!;
+  const sow = input.sow ?? best.sow;
+  const rows = sowingCheck(ffy, sow, days);
+  return { dates, crops, crop, fromFao: input.days === null && guide.source === "FAO", days, best, sow, rows, ok: rows.filter((r) => r.frost === null).length };
 }
 
 interface Props {
@@ -156,210 +144,150 @@ interface Props {
   lat: number;
   input: SowingInput;
   onChange: (next: SowingInput) => void;
-  /** Default days and where they come from (an FAO crop value). */
-  defaultDays: { days: number; crop: string };
+  years: (string | null)[];
+  farmerDays: FarmerDays;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const pct = (doy: number) => `${((clamp(doy, AXIS_FROM, AXIS_TO) - AXIS_FROM) / (AXIS_TO - AXIS_FROM)) * 100}%`;
-
-/** Summary of the sowing check for the print sheet and the share link; same numbers as the block shows. */
-export function resolveSowing(ffy: FrostFreeYear[], input: SowingInput, defaultDays: number) {
-  const dates = frostDates(ffy);
-  if (!dates) return null;
-  const wanted = dates.spring9of10 + 1;
-  const sow = input.sow ?? clamp(wanted, SOW_MIN, SOW_MAX);
-  const days = input.days ?? defaultDays;
-  const rows = sowingCheck(ffy, sow, days);
-  // True when the default could not be the day after the 9-in-10 frost because the slider does not reach it.
-  const clamped = input.sow === null && wanted !== sow;
-  return { dates, sow, days, rows, ok: rows.filter((r) => r.frost === null).length, clamped };
-}
-
-export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
+export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays }: Props) {
   const lang = useLang();
   const t = T[lang];
   const id = useId();
-  const res = useMemo(() => resolveSowing(ffy, input, defaultDays.days), [ffy, input, defaultDays.days]);
+  const res = useMemo(() => resolveSowing(ffy, input, years, farmerDays), [ffy, input, years, farmerDays]);
   const months = useMemo(() => monthNames(lang), [lang]);
   const trackRef = useRef<HTMLDivElement>(null);
-  // Pointer drag on the sowing-to-harvest bar: the middle moves the sowing date (days stay), the right end changes
-  // the days, the left end moves the sowing date and keeps the harvest date. A tap elsewhere on the track moves
-  // the sowing date there. Keyboard users have the two sliders below, which stay in sync.
+  // Drag: the middle of the bar moves the sowing date, the right end the days, the left end the sowing date with
+  // the harvest kept. Keyboard and screen-reader users have the − / + buttons below, which do the same.
   const drag = useRef<{ mode: "move" | "start" | "end"; x: number; sow: number; days: number; width: number } | null>(null);
 
-  if (!res) {
-    return (
-      <section aria-labelledby={`${id}-h`} className={styles.block}>
-        <h3 id={`${id}-h`} className={styles.title}>{t.title}</h3>
-        <p className={styles.muted}>{t.noData}</p>
-      </section>
-    );
-  }
-  const { dates, sow, days, rows, ok, clamped } = res;
-  const span = AXIS_TO - AXIS_FROM;
-  const setSow = (v: number) => onChange({ ...input, sow: clamp(Math.round(v), SOW_MIN, SOW_MAX) });
-  const setDays = (v: number) => onChange({ ...input, days: clamp(Math.round(v), DAYS_MIN, DAYS_MAX) });
+  if (!res) return <p>{t.noData}</p>;
+  const { dates, crops, crop, days, best, sow, rows, ok, fromFao } = res;
+  const d = (doy: number) => formatDoy(doy, lang);
+  const set = (next: Partial<SowingInput>) => onChange({ ...input, ...next });
+  const setSow = (v: number) => set({ sow: clamp(v, SOW_MIN, SOW_MAX) });
+  const setDays = (v: number) => set({ days: clamp(v, DAYS_MIN, DAYS_MAX) });
+  const x10 = outOf10(ok, rows.length);
+  const safe = x10 >= SAFE_OF_10;
+  const own = input.sow !== null;
+  const harvest = sow + days;
+  const cell = cellSizeKm(lat);
+  const yearsWith = (f: "spring" | "autumn") => rows.filter((r) => r.frost === f).map((r) => r.year);
+
   const onBarDown = (e: React.PointerEvent<HTMLSpanElement>) => {
     const track = trackRef.current;
     if (!track) return;
-    e.preventDefault();
-    e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
-    const edge = Math.min(16, r.width / 3);
+    const edge = Math.min(24, r.width / 3);
     const mode = e.clientX - r.left < edge ? "start" : r.right - e.clientX < edge ? "end" : "move";
     drag.current = { mode, x: e.clientX, sow, days, width: track.getBoundingClientRect().width };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onBarMove = (e: React.PointerEvent<HTMLSpanElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    const delta = Math.round(((e.clientX - d.x) / d.width) * span);
-    if (d.mode === "move") {
-      const next = clamp(d.sow + delta, SOW_MIN, SOW_MAX);
-      if (next !== sow) setSow(next);
-    } else if (d.mode === "end") {
-      const next = clamp(d.days + delta, DAYS_MIN, DAYS_MAX);
-      if (next !== days) setDays(next);
-    } else {
-      // Left end: keep the harvest date, so the days shrink or grow by the same amount.
-      // Keep the harvest date: the sowing date may only move as far as the days allow.
-      const harvest = d.sow + d.days;
-      const nextSow = clamp(d.sow + delta, Math.max(SOW_MIN, harvest - DAYS_MAX), Math.min(SOW_MAX, harvest - DAYS_MIN));
-      const nextDays = harvest - nextSow;
-      if (nextSow !== sow || nextDays !== days) onChange({ ...input, sow: nextSow, days: nextDays });
+    const g = drag.current;
+    if (!g) return;
+    const delta = Math.round(((e.clientX - g.x) / g.width) * (AXIS_TO - AXIS_FROM));
+    if (g.mode === "end") {
+      const next = clamp(g.days + delta, DAYS_MIN, DAYS_MAX);
+      if (next !== days) set({ days: next, sow });
+      return;
     }
+    if (g.mode === "move") {
+      const next = clamp(g.sow + delta, SOW_MIN, SOW_MAX);
+      if (next !== sow) set({ sow: next });
+      return;
+    }
+    const end = g.sow + g.days;
+    const next = clamp(g.sow + delta, Math.max(SOW_MIN, end - DAYS_MAX), Math.min(SOW_MAX, end - DAYS_MIN));
+    if (next !== sow) set({ sow: next, days: end - next });
   };
-  const onBarUp = () => {
-    drag.current = null;
-  };
-  const onTrackDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setSow(AXIS_FROM + ((e.clientX - r.left) / r.width) * span);
-  };
-  const harvestDoy = sow + days;
-  const period = `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}`;
-  const cell = cellSizeKm(lat);
-  const springYears = rows.filter((r) => r.frost === "spring").map((r) => r.year);
-  const autumnYears = rows.filter((r) => r.frost === "autumn").map((r) => r.year);
-  // Month ticks on the 1st of Apr..Nov (non-leap days of year). March is left out: at the track's edge its label ran into April's.
-  const ticks = [91, 121, 152, 182, 213, 244, 274, 305].map((d, i) => ({ d, label: months[i + 3]! }));
+  const onBarUp = () => { drag.current = null; };
+
+  const step = (label: string, value: string, less: [string, () => void, boolean], more: [string, () => void, boolean]) => (
+    <div className={styles.control}>
+      <span>{label}</span>
+      <span className={styles.stepper}>
+        <button type="button" className={ui.icon} aria-label={less[0]} onClick={less[1]} disabled={less[2]}>−</button>
+        <strong>{value}</strong>
+        <button type="button" className={ui.icon} aria-label={more[0]} onClick={more[1]} disabled={more[2]}>+</button>
+      </span>
+    </div>
+  );
 
   return (
-    <section aria-labelledby={`${id}-h`} className={styles.block}>
-      <h3 id={`${id}-h`} className={styles.title}>{t.title}</h3>
-      <p className={styles.lead}>{t.lead}</p>
-
-      <div className={styles.timeline} aria-hidden="true">
-        <div ref={trackRef} className={styles.track} onPointerDown={onTrackDown}>
-          <span className={styles.risk} style={{ left: 0, width: pct(dates.spring9of10) }} />
-          <span className={styles.risk} style={{ left: pct(dates.autumn9of10), right: 0 }} />
-          <span
-            className={styles.window}
-            style={{ left: pct(sow), width: `calc(${pct(sow + days)} - ${pct(sow)})` }}
-            onPointerDown={onBarDown}
-            onPointerMove={onBarMove}
-            onPointerUp={onBarUp}
-            onPointerCancel={onBarUp}
-          >
-            <i className={styles.grip} />
-            <i className={`${styles.grip} ${styles.gripEnd}`} />
-          </span>
-          <span className={styles.median} style={{ left: pct(dates.springMedian) }} />
-          <span className={styles.median} style={{ left: pct(dates.autumnMedian) }} />
-        </div>
-        <div className={styles.ticks}>
-          {ticks.map((tk) => (
-            <span key={tk.d} style={{ left: pct(tk.d) }}>{tk.label}</span>
-          ))}
-        </div>
-        <div className={styles.legend}>
-          <span><i className={styles.keyRisk} />{t.legendRisk}</span>
-          <span><i className={styles.keyWindow} />{t.legendWindow}</span>
-          <span><i className={styles.keyMedian} />{t.legendMedian}</span>
-        </div>
-      </div>
-
-      <p className={styles.line}>{t.spring(formatDoy(dates.springMedian, lang), formatDoy(dates.spring9of10, lang))} <Hint term="nineOfTen" /></p>
-      <p className={styles.line}>{t.autumn(formatDoy(dates.autumnMedian, lang), formatDoy(dates.autumn9of10, lang))}</p>
-      <p className={styles.source}>{t.datesSource(period)}</p>
-
-      <div className={styles.controls}>
-        <div className={styles.control}>
-          <label htmlFor={`${id}-sow`}>
-            {t.sowLabel}: <strong>{formatDoy(sow, lang)}</strong>
-          </label>
-          <div className={styles.sliderRow}>
-          <button type="button" className={styles.step} aria-label={t.earlier} onClick={() => setSow(sow - 1)} disabled={sow <= SOW_MIN}>−</button>
-          <input
-            id={`${id}-sow`}
-            type="range"
-            min={SOW_MIN}
-            max={SOW_MAX}
-            step={1}
-            value={sow}
-            aria-valuetext={formatDoy(sow, lang)}
-            onChange={(e) => onChange({ ...input, sow: Number(e.target.value) })}
-          />
-          <button type="button" className={styles.step} aria-label={t.later} onClick={() => setSow(sow + 1)} disabled={sow >= SOW_MAX}>+</button>
+    <div className={ui.stack}>
+      <section className={`${ui.card} ${ui.stack}`} aria-labelledby={`${id}-h`}>
+        <h2 className="sr-only">{t.title}</h2>
+        {crops.length > 1 && (
+          <div className={styles.crops} role="group" aria-label={t.crop}>
+            <span className={ui.seg}>
+              {crops.map((c) => (
+                <button key={c.id} type="button" className={ui.segItem} aria-pressed={c.id === crop.id} onClick={() => onChange({ crop: c.id, sow: null, days: null })}>
+                  {cropName(lang, c)}
+                </button>
+              ))}
+            </span>
           </div>
-          <p className={styles.hint}>
-            {input.sow !== null ? t.yours : clamped ? t.sowClamped(formatDoy(sow, lang)) : t.sowDefault}{" "}
-            {input.sow !== null && (
-              <button type="button" className={styles.reset} onClick={() => onChange({ ...input, sow: null })}>
-                {t.reset}
-              </button>
-            )}
-          </p>
+        )}
+        <div>
+          <p className={ui.eyebrow}>{cropName(lang, crop)}{own ? "" : ` · ${t.best}`}</p>
+          <h3 id={`${id}-h`} className={ui.answer}>{own ? t.mine(d(sow)) : t.from(d(best.from), d(best.to))}</h3>
         </div>
-        <div className={styles.control}>
-          <label htmlFor={`${id}-days`}>
-            {t.daysLabel}: <strong>{days}</strong>
-          </label>
-          <div className={styles.sliderRow}>
-          <button type="button" className={styles.step} aria-label={t.fewer} onClick={() => setDays(days - 1)} disabled={days <= DAYS_MIN}>−</button>
-          <input
-            id={`${id}-days`}
-            type="range"
-            min={DAYS_MIN}
-            max={DAYS_MAX}
-            step={1}
-            value={days}
-            aria-valuetext={`${days} ${daysWord(lang, days)}`}
-            onChange={(e) => onChange({ ...input, days: Number(e.target.value) })}
-          />
-          <button type="button" className={styles.step} aria-label={t.more1} onClick={() => setDays(days + 1)} disabled={days >= DAYS_MAX}>+</button>
+        <div className={styles.result} role="status">
+          <Dots n={x10} />
+          <p className={styles.odds}>{t.odds(x10)}</p>
+          <p className={safe ? styles.safe : styles.risky}>{safe ? t.safe : own && ok < best.ok - 2 ? t.riskyDate : t.risky}</p>
+        </div>
+        <div aria-hidden="true">
+          <div ref={trackRef} className={styles.track}>
+            <span className={styles.risk} style={{ left: 0, width: `${pos(dates.spring9of10)}%` }} />
+            <span className={styles.risk} style={{ left: `${pos(dates.autumn9of10)}%`, right: 0 }} />
+            <span
+              className={styles.window}
+              style={{ left: `${pos(sow)}%`, width: `${pos(harvest) - pos(sow)}%` }}
+              onPointerDown={onBarDown}
+              onPointerMove={onBarMove}
+              onPointerUp={onBarUp}
+              onPointerCancel={onBarUp}
+            >
+              <i className={styles.grip} />
+              <i className={`${styles.grip} ${styles.gripEnd}`} />
+            </span>
           </div>
-          <p className={styles.hint}>
-            {harvestDoy > 365 ? t.harvestLate : t.harvest(formatDoy(harvestDoy, lang))}. {input.days === null ? t.daysDefault(defaultDays.crop, defaultDays.days) : t.yours}{" "}
-            {input.days !== null && (
-              <button type="button" className={styles.reset} onClick={() => onChange({ ...input, days: null })}>
-                {t.reset}
-              </button>
-            )}
-          </p>
+          <div className={styles.ticks}>
+            {[91, 121, 152, 182, 213, 244, 274, 305].map((doy, i) => <span key={doy} style={{ left: `${pos(doy)}%` }}>{months[i + 3]}</span>)}
+          </div>
+          <div className={styles.legend}>
+            <span><i className={styles.keyRisk} />{t.risk}</span>
+            <span><i className={styles.keyWindow} />{t.window}</span>
+          </div>
         </div>
-      </div>
-
-      <p className={styles.result} role="status">
-        <strong className={styles.big}>{t.result(ok, rows.length)}</strong> {harvestDoy > 365 ? t.resultTextLate(period, formatDoy(sow, lang)) : t.resultText(period, formatDoy(sow, lang), formatDoy(harvestDoy, lang))}
-      </p>
-      <p className={styles.limits}>{t.limitShort}</p>
-      <details className={styles.details}>
-        <summary>{t.more}</summary>
-        <p className={styles.yearsTitle}>{t.yearsTitle}</p>
-        <dl className={styles.years}>
-          <dt>{t.springYears} ({springYears.length})</dt>
-          <dd>{springYears.length ? springYears.join(", ") : t.none}</dd>
-          <dt>{t.autumnYears} ({autumnYears.length})</dt>
-          <dd>{autumnYears.length ? autumnYears.join(", ") : t.none}</dd>
-        </dl>
-        {clamped && <p>{t.sowClampedMore(formatDoy(sow, lang))}</p>}
-        <p>{t.legendMore}</p>
-        <p>{t.verdictMore}</p>
-        <p>{t.limits(Math.round(cell.northSouth), Math.round(cell.eastWest))}</p>
-        <p>{t.sourceMore(period)}</p>
+        <div className={styles.controls} role="group" aria-label={t.tryDate}>
+          <strong>{t.tryDate}</strong>
+          {step(t.sow, d(sow), [t.earlier, () => setSow(sow - 1), sow <= SOW_MIN], [t.later, () => setSow(sow + 1), sow >= SOW_MAX])}
+          {step(t.days, String(days), [t.fewer, () => setDays(days - 1), days <= DAYS_MIN], [t.more, () => setDays(days + 1), days >= DAYS_MAX])}
+          <p className={ui.fine}>{harvest > 365 ? t.harvestLate : t.harvest(d(harvest))}. {fromFao && t.fao(days)}</p>
+          {(own || input.days !== null) && (
+            <button type="button" className={ui.quiet} onClick={() => set({ sow: null, days: null })}>{t.reset}</button>
+          )}
+        </div>
+      </section>
+      <p className={ui.fine}>{t.only}</p>
+      <details>
+        <summary>{t.details}</summary>
+        <div className={ui.stack}>
+          <dl className={styles.dates}>
+            <div><dt>{t.spring}</dt><dd>{d(dates.springMedian)}</dd></div>
+            <div><dt>{t.spring9} <Hint term="nineOfTen" /></dt><dd>{d(dates.spring9of10)}</dd></div>
+            <div><dt>{t.autumn}</dt><dd>{d(dates.autumnMedian)}</dd></div>
+            <div><dt>{t.autumn9}</dt><dd>{d(dates.autumn9of10)}</dd></div>
+          </dl>
+          <p>{t.count(ok, rows.length, `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}`)}</p>
+          <dl className={styles.years}>
+            <dt>{t.springYears}</dt><dd>{yearsWith("spring").join(", ") || t.none}</dd>
+            <dt>{t.autumnYears}</dt><dd>{yearsWith("autumn").join(", ") || t.none}</dd>
+          </dl>
+          <p className={ui.fine}>{t.how(Math.round(cell.northSouth), Math.round(cell.eastWest))}</p>
+        </div>
       </details>
-    </section>
+    </div>
   );
 }
