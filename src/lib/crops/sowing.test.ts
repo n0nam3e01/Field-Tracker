@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { PowerSeries } from "@/lib/power/types";
-import { frostFreeByYear, sowingCheck, type FrostFreeYear } from "./frost";
+import { bestSowing, frostFreeByYear, sowingCheck, type FrostFreeYear } from "./frost";
 
 const year = (y: number, lastSpringFrost: number | null, firstAutumnFrost: number | null): FrostFreeYear => ({
   year: y,
@@ -46,4 +46,15 @@ describe("sowingCheck agrees with the frost-free season (and the rotation check)
       }
     });
   }
+});
+
+describe("bestSowing with a very long variety", () => {
+  const years: FrostFreeYear[] = [140, 150, 160].map((d, i) => ({ year: 2000 + i, lastSpringFrost: 130, firstAutumnFrost: 131 + d, frostFreeDays: d }));
+  it("never counts a date that failed in every year as nearly as good", () => {
+    for (const days of [150, 160]) {
+      const b = bestSowing(years, days)!;
+      for (let d = b.from; d <= b.to; d++) expect(sowingCheck(years, d, days).some((y) => y.frost === null), `${days} days, day ${d}`).toBe(true);
+    }
+    expect(bestSowing(years, 190)!.ok).toBe(0);
+  });
 });

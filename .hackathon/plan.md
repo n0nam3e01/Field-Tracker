@@ -347,3 +347,17 @@ On-screen numbers before the first tap go from about 15–24 to about 6: the yea
 - Round 1: design 6.3, usability 5.4, speed 5.5. Round 2: 7.4 / 6.7 / 8.0, accessibility 7.3. Round 3: running.
 - Done: three question tabs, one frost method, rain and heat in the season verdict, value-based scales, offline for own places (public/sw.js, src/lib/power/saved.ts), Back button, link checks, summer satellite picture, lime field.
 - Open: Kazakh not checked by a native speaker; data and method section only in RU/EN; no real phone tested; not deployed.
+
+## 2026-12-24: after round 4 (design 7.6, usability 7.3, speed 8.2, accessibility 8.0)
+Fixed: no "best dates" when no date works; saved pages open at once on a weak signal.
+Next, in this order (full reports: scratch file r4.txt, may be gone):
+1. What to sow: real years (2024, 2025, 2026) and advice for spring 2027; compare the two crops, not the weakest one; same in the share text.
+2. Season rows: bars from less to more with the bad zone on its side; title "Много жары, остальное как обычно"; 2012 tip must not clash with the verdict; status word and chevron in fixed columns.
+3. When to sow: dates first, one control for the variety's days; frost-only note right under the dates; wide lime band.
+4. Table: take the crops out of the "Сейчас" header, no mid-word break, bottom padding.
+5. Focus after the green buttons and in the draw bar (inline ref steals focus on every render); Escape leaves drawing.
+6. Satellite: retry single tiles, accept a picture with 70% of tiles, detail layers only after zoom rests; even out the seam.
+7. Area limit 40-64 / 40-95 is far wider than northern Kazakhstan (accepts Tashkent).
+8. Search: Боровской for "Боровское"; the typed name first; coordinates in the search field.
+9. Phone first screen: fewer controls, example marked on its card.
+Round 5 has a fifth critic (layout, site-critics-round.js). Every critic must reach the bar separately. The user typed 9 here; another session relayed 8.5: confirm with the user at 8.5.

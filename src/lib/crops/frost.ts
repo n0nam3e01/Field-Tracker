@@ -81,8 +81,10 @@ export function bestSowing(ffy: FrostFreeYear[], days: number): BestSowing | nul
   const mid = best.from + Math.floor((best.len - 1) / 2);
   let from = mid;
   let to = mid;
-  while (from > 0 && counts[from - 1]! >= ok - NEAR_BEST_YEARS) from--;
-  while (to < counts.length - 1 && counts[to + 1]! >= ok - NEAR_BEST_YEARS) to++;
+  // A date that failed in every past year is never "nearly as good".
+  const enough = Math.max(1, ok - NEAR_BEST_YEARS);
+  while (from > 0 && counts[from - 1]! >= enough) from--;
+  while (to < counts.length - 1 && counts[to + 1]! >= enough) to++;
   return { sow: SOW_MIN + mid, from: SOW_MIN + from, to: SOW_MIN + to, ok, total: ffy.length };
 }
 

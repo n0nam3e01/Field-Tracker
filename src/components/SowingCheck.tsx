@@ -28,7 +28,9 @@ const SAFE_OF_10 = 9;
 const T = copy(
   {
     title: "When to sow",
-    best: "Best sown",
+    best: "Least frost if sown",
+    least: "No good dates. The least bad:",
+    noDate: "Such a long variety does not make it here",
     from: (a: string, b: string) => (a === b ? `around ${a}` : `${a} – ${b}`),
     mine: (d: string) => `If you sow on ${d}`,
     odds: (x: number) => `Then ${x} year${x === 1 ? "" : "s"} out of 10 pass without frost right up to harvest.`,
@@ -61,7 +63,9 @@ const T = copy(
   },
   {
     title: "Когда сеять",
-    best: "Лучше сеять",
+    best: "Меньше всего заморозков, если сеять",
+    least: "Хороших дат нет. Наименее рискованные:",
+    noDate: "С таким сроком здесь не успеть",
     from: (a: string, b: string) => (a === b ? `около ${a}` : `${a} – ${b}`),
     mine: (d: string) => `Если сеять ${d}`,
     odds: (x: number) => `Тогда ${x} ${plural("ru", x, ["год", "года", "лет"])} из 10 ${x === 1 ? "проходит" : "проходят"} без заморозка до самой уборки.`,
@@ -94,7 +98,9 @@ const T = copy(
   },
   {
     title: "Қашан егу керек",
-    best: "Егуге ең жақсы мерзім",
+    best: "Үсік ең аз болатын егу мерзімі",
+    least: "Жақсы күн жоқ. Қаупі ең азы:",
+    noDate: "Мұндай мерзіммен мұнда үлгеру мүмкін емес",
     from: (a: string, b: string) => (a === b ? `шамамен ${a}` : `${a} – ${b}`),
     mine: (d: string) => `Егу күні: ${d}`,
     odds: (x: number) => `Сонда 10 жылдың ${kkOrdLoc(x)} жинауға дейін үсік болмайды.`,
@@ -269,8 +275,8 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays, onDa
         </div>
         <div>
           {!picked && !input.crop && <p className={ui.fine}>{t.forExample}</p>}
-          <p className={ui.eyebrow}>{crops.length > 1 ? "" : `${cropName(lang, crop)}. `}{own ? "" : t.best}</p>
-          <h3 id={`${id}-h`} tabIndex={-1} className={ui.answer}>{own ? t.mine(d(sow)) : t.from(d(best.from), d(best.to))}</h3>
+          <p className={ui.eyebrow}>{crops.length > 1 ? "" : `${cropName(lang, crop)}. `}{own || best.ok === 0 ? "" : outOf10(best.ok, best.total) < 5 ? t.least : t.best}</p>
+          <h3 id={`${id}-h`} tabIndex={-1} className={ui.answer}>{best.ok === 0 ? t.noDate : own ? t.mine(d(sow)) : t.from(d(best.from), d(best.to))}</h3>
         </div>
         <div className={styles.result} role="status">
           <Dots n={x10} />
@@ -281,7 +287,7 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays, onDa
           <div ref={trackRef} className={styles.track} data-marks>
             <span className={styles.risk} style={{ left: 0, width: `${pos(dates.spring9of10)}%` }} />
             <span className={styles.risk} style={{ left: `${pos(dates.autumn9of10)}%`, right: 0 }} />
-            <span className={styles.best} style={{ left: `${pos(best.from)}%`, width: `${Math.max(pos(best.to) - pos(best.from), 1.5)}%` }} />
+            {best.ok > 0 && <span className={styles.best} style={{ left: `${pos(best.from)}%`, width: `${Math.max(pos(best.to) - pos(best.from), 1.5)}%` }} />}
             <span
               className={styles.window}
               style={{ left: `${pos(sow)}%`, width: `${pos(harvest) - pos(sow)}%` }}
