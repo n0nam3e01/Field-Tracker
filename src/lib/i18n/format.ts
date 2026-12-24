@@ -109,13 +109,25 @@ export const CROP_RU: Record<string, string> = {
   wheat: "Яровая пшеница",
   barley: "Ячмень",
   oats: "Овёс",
+  triticale: "Тритикале",
+  buckwheat: "Гречиха",
   millet: "Просо",
+  sorghum: "Сорго",
+  maize: "Кукуруза на зерно",
   flax: "Лён",
-  rapeseed: "Рапс / канола",
+  rapeseed: "Рапс",
   sunflower: "Подсолнечник",
-  pea: "Горох полевой",
+  mustard: "Горчица",
+  safflower: "Сафлор",
+  pea: "Горох",
   lentil: "Чечевица",
   chickpea: "Нут",
+  faba: "Кормовые бобы",
+  bean: "Фасоль",
+  soybean: "Соя",
+  alfalfa: "Люцерна (на сено)",
+  potato: "Картофель",
+  sugarbeet: "Сахарная свёкла",
   fallow: "Пар (без культуры)",
 };
 
@@ -124,79 +136,31 @@ export const CROP_KK: Record<string, string> = {
   wheat: "Жаздық бидай",
   barley: "Арпа",
   oats: "Сұлы",
+  triticale: "Тритикале",
+  buckwheat: "Қарақұмық",
   millet: "Тары",
+  sorghum: "Қонақжүгері",
+  maize: "Жүгері (дәнге)",
   flax: "Зығыр",
-  rapeseed: "Рапс / канола",
+  rapeseed: "Рапс",
   sunflower: "Күнбағыс",
-  pea: "Егістік бұршақ",
+  mustard: "Қыша",
+  safflower: "Мақсары",
+  pea: "Бұршақ",
   lentil: "Жасымық",
   chickpea: "Ноқат",
-  fallow: "Сүдігер (дақылсыз)",
+  faba: "Ат бұршақ",
+  bean: "Үрме бұршақ",
+  soybean: "Соя",
+  alfalfa: "Жоңышқа (шөпке)",
+  potato: "Картоп",
+  sugarbeet: "Қант қызылшасы",
+  fallow: "Сүрі жер (дақылсыз)",
 };
 
 export function cropName(lang: Lang, crop: { id: string; name: string }): string {
   return lang === "ru" ? (CROP_RU[crop.id] ?? crop.name) : lang === "kk" ? (CROP_KK[crop.id] ?? crop.name) : crop.name;
 }
 
-/** Titles of the rotation options, shared by the cards and the AI summary facts so both name options the same way. */
-export const OPTION_TITLE: Record<Lang, Record<"current" | "legume" | "water" | "season" | "family", string>> = {
-  en: {
-    current: "Your current rotation",
-    legume: "Add a legume (a pea-type crop)",
-    water: "A crop that needs less water",
-    season: "A crop that more often has time to grow between frosts",
-    family: "Break a run of one crop family",
-  },
-  ru: {
-    current: "Ваш текущий севооборот",
-    legume: "Добавить бобовую (горох и похожие)",
-    water: "Культура, которой нужно меньше воды",
-    season: "Культура, которая чаще успевает вырасти между заморозками",
-    family: "Прервать повтор одного семейства культур",
-  },
-  kk: {
-    current: "Қазіргі ауыспалы егісіңіз",
-    legume: "Бұршақ тұқымдас дақыл қосу (бұршақ т.б.)",
-    water: "Суды азырақ қажет ететін дақыл",
-    season: "Үсіктер арасында жиі өсіп үлгеретін дақыл",
-    family: "Бір тұқымдас дақылдарды қатар екпеу",
-  },
-};
-
 /** Russian "years" after "из N": 1 год, 2 года, 5 лет (genitive after "из" is the same as these forms). */
 export const yearsRu = (n: number) => plural("ru", n, ["года", "лет", "лет"]);
-
-/** Water comparison words for the rotation cards. */
-export const WATER_WORD: Record<Lang, Record<"less" | "about the same" | "more" | "unknown", string>> = {
-  en: { less: "less", "about the same": "about the same", more: "more", unknown: "unknown" },
-  ru: { less: "меньше", "about the same": "примерно столько же", more: "больше", unknown: "неизвестно" },
-  kk: { less: "азырақ", "about the same": "шамамен бірдей", more: "көбірек", unknown: "белгісіз" },
-};
-
-/**
- * Plain option titles for the screen and the print sheet. OPTION_TITLE above stays as it is, because buildFacts
- * sends it to the AI summary and those facts must not change.
- */
-export const OPTION_DISPLAY_TITLE: Record<Lang, Record<keyof (typeof OPTION_TITLE)["en"], string>> = {
-  en: {
-    current: "As now",
-    legume: "Add a legume (pea)",
-    water: "Needs less water",
-    season: "Fits between frosts more often",
-    family: "No related crops in a row",
-  },
-  ru: {
-    current: "Как сейчас",
-    legume: "Добавить бобовую (горох)",
-    water: "Нужно меньше воды",
-    season: "Чаще хватает дней без заморозков",
-    family: "Без родственных культур подряд",
-  },
-  kk: {
-    current: "Қазіргідей",
-    legume: "Бұршақ тұқымдас дақыл қосу",
-    water: "Су азырақ керек",
-    season: "Үсіксіз күндер жиірек жетеді",
-    family: "Туыс дақылдарды қатар екпеу",
-  },
-};

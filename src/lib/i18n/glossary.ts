@@ -1,7 +1,7 @@
 import type { Lang } from "./format";
 
 /** One-sentence explanations behind the "?" buttons. Plain words; no numbers, so nothing here needs a source. */
-export type Term = "frostFree" | "nineOfTen" | "middle" | "levels" | "soil" | "dry" | "greenness" | "rotation" | "legume";
+export type Term = "frostFree" | "nineOfTen" | "middle" | "levels" | "soil" | "dry" | "greenness" | "rotation";
 
 export const GLOSSARY: Record<Lang, Record<Term, { word: string; text: string }>> = {
   en: {
@@ -13,7 +13,6 @@ export const GLOSSARY: Record<Lang, Record<Term, { word: string; text: string }>
     dry: { word: "Longest dry spell", text: "The most days in a row with almost no rain or snow in the season." },
     greenness: { word: "Plant greenness", text: "A satellite picture where green means growing plants and brown means bare or dry land." },
     rotation: { word: "Crop rotation", text: "The order of crops on one field over the years, for example wheat, then wheat, then barley." },
-    legume: { word: "Legume", text: "Pea, lentil or chickpea: crops that can add nitrogen to the soil for the next crop." },
   },
   ru: {
     frostFree: { word: "Дней без заморозков", text: "Дни между последним весенним и первым осенним заморозком, когда воздух не опускался ниже 0 °C." },
@@ -24,7 +23,6 @@ export const GLOSSARY: Record<Lang, Record<Term, { word: string; text: string }>
     dry: { word: "Дольше всего без дождя", text: "Самое большое число дней подряд почти без дождя и снега за сезон." },
     greenness: { word: "Зелень растений", text: "Снимок со спутника: зелёный цвет — растущие растения, коричневый — голая или сухая земля." },
     rotation: { word: "Севооборот", text: "Порядок культур на одном поле по годам, например пшеница, пшеница, ячмень." },
-    legume: { word: "Бобовые", text: "Горох, чечевица, нут: культуры, которые могут оставить в почве азот для следующей культуры." },
   },
   kk: {
     frostFree: { word: "Үсіксіз күндер", text: "Көктемгі соңғы үсік пен күзгі алғашқы үсік арасындағы, ауа 0 °C-тан төмен түспеген күндер." },
@@ -35,6 +33,5 @@ export const GLOSSARY: Record<Lang, Record<Term, { word: string; text: string }>
     dry: { word: "Ең ұзақ құрғақ кезең", text: "Егіс маусымы ішінде жаңбыр мен қар дерлік болмаған қатарынан ең көп күн." },
     greenness: { word: "Өсімдік жасылдығы", text: "Спутник суреті: жасыл — өсіп тұрған өсімдіктер, қоңыр — жалаңаш немесе құрғақ жер." },
     rotation: { word: "Ауыспалы егіс", text: "Бір алқаптағы дақылдардың жылдар бойынша реті, мысалы бидай, бидай, арпа." },
-    legume: { word: "Бұршақ тұқымдастар", text: "Бұршақ, жасымық, ноқат: келесі дақылға топыраққа азот қалдыра алатын дақылдар." },
   },
 };

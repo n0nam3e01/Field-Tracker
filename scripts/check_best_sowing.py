@@ -15,7 +15,8 @@ for place in ("astana", "kokshetau", "kostanay", "petropavl"):
     years = [y for y in range(1981, 2027)
              if all(tmin.get(dt.date(y, 1, 1) + i * ONE) is not None for i in range((dt.date(y + 1, 1, 1) - dt.date(y, 1, 1)).days))]
     out = []
-    for days in (120, 90, 150, 125):
+    # 120 is a round number for the test; the rest are the advised crops' middle days (src/lib/crops/crops.ts).
+    for days in (120, 110, 100, 108, 94, 105, 80):
         best = {}
         for doy in range(91, 182):
             ok = sum(all(tmin[dt.date(y, 1, 1) + (doy - 1 + i) * ONE] >= 0 for i in range(days)) for y in years)

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { timeLimit } from "@/lib/timeout";
-import type { SummaryFacts } from "@/lib/ai/summary";
+import { ADVICE, type SummaryFacts } from "@/lib/ai/summary";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import styles from "./RotationSection.module.css";
 
@@ -44,9 +44,6 @@ type State =
   | { s: "loading" }
   | { s: "error"; message: string }
   | { s: "done"; text: string; model: string; created: string };
-
-/** The advice line of the summary, in each language. */
-const ADVICE = /^(Advice|Совет|Кеңес)\s*:/;
 
 // One request per set of facts per page visit.
 const cache = new Map<string, Extract<State, { s: "done" }>>();
@@ -90,7 +87,7 @@ export function RotationSummary({ facts }: { facts: SummaryFacts }) {
   }, [key, idle, factsLang]);
 
   const lines = st.s === "done" ? st.text.split("\n").map((l) => l.trim()).filter(Boolean) : [];
-  // Keep the answer's order ("In short", the option lines, "Advice", …); consecutive "- " lines form one list.
+  // Keep the answer's order (the tip, the option lines, how to choose, …); consecutive "- " lines form one list.
   const blocks: { list: boolean; lines: string[] }[] = [];
   for (const l of lines) {
     const item = l.startsWith("- ");

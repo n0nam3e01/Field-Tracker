@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { PowerSeries } from "@/lib/power/types";
 import { frostFreeByYear, type FrostFreeYear } from "./frost";
-import { buildOptions, evaluate } from "./rotation";
+import { CROP_BY_ID, CROPS, SOURCES } from "./crops";
+import { allowedNext, fitOf, nextSpring, planNext, type NextPlan } from "./rotation";
 
 const ffy = (lengths: number[]): FrostFreeYear[] =>
   lengths.map((d, i) => ({ year: 2000 + i, lastSpringFrost: 120, firstAutumnFrost: 121 + d, frostFreeDays: d }));
@@ -31,97 +32,71 @@ describe("frostFreeByYear", () => {
   });
 });
 
-describe("evaluate", () => {
-  it("counts years where the shortest FAO growing period fits", () => {
-    const e = evaluate(["wheat", "pea", "rapeseed"], ffy([100, 119, 120, 130]));
-    expect(e.fits.map((f) => f.fitsYears)).toEqual([2, 4, null]); // wheat >=120, pea >=90, rapeseed: no FAO period
-    expect(e.legumes.map((c) => c.id)).toEqual(["pea"]);
-    expect(e.waterMissing.map((c) => c.id)).toEqual(["rapeseed"]);
-    expect(e.waterMeanMm).toBe((550 + 425) / 2);
-    expect(e.mixesRoots).toBe(false); // pea 0.6-1.0 overlaps wheat 1.0-1.5 at 1.0
-  });
-  it("uses the farmer's days from sowing to harvest instead of the FAO guide", () => {
-    const years = ffy([100, 119, 120, 130]);
-    expect(evaluate(["wheat"], years).fits[0]).toMatchObject({ days: 120, daysSource: "FAO", fitsYears: 2 });
-    expect(evaluate(["wheat"], years, { wheat: 100 }).fits[0]).toMatchObject({ days: 100, daysSource: "farmer", fitsYears: 4 });
-    // A crop with no FAO period becomes checkable once the farmer gives a value.
-    expect(evaluate(["rapeseed"], years).fits[0]!.fitsYears).toBeNull();
-    expect(evaluate(["rapeseed"], years, { rapeseed: 110 }).fits[0]!.fitsYears).toBe(3);
-    expect(evaluate(["fallow"], years, { fallow: 10 }).fits[0]!.days).toBeNull();
-  });
-  it("detects a shallow and deep root mix", () => {
-    expect(evaluate(["lentil", "wheat"], ffy([130])).mixesRoots).toBe(true); // 0.6-0.8 vs 1.0-1.5
+const ids = (p: NextPlan) => p.options.map((o) => o.fit.crop.id);
+const plan = (h: string, years = ffy([130, 140, 150]), days = {}) => planNext(h.split(","), 2027, years, days);
+const HISTORIES = CROPS.flatMap((a) => CROPS.flatMap((b) => CROPS.map((c) => [a.id, b.id, c.id])));
+
+describe("fitOf", () => {
+  it("counts years with the crop's middle days, or the farmer's own", () => {
+    const years = ffy([100, 109, 110, 130]);
+    expect(fitOf("wheat", years)).toMatchObject({ days: 110, daysSource: "guide", fitsYears: 2 }); // middle of 97–122
+    expect(fitOf("wheat", years, { wheat: 100 })).toMatchObject({ days: 100, daysSource: "farmer", fitsYears: 4 });
+    expect(fitOf("alfalfa", years).fitsYears).toBeNull(); // perennial, no days
+    expect(fitOf("fallow", years, { fallow: 10 }).days).toBeNull();
   });
 });
 
-describe("buildOptions", () => {
-  const years = ffy([130, 140, 150]);
-  it("puts a legume after a cereal and does not repeat pea in other options", () => {
-    // All crops fit every year and no non-legume needs less water: the legume option first, then the family fallback.
-    const o = buildOptions(["wheat", "wheat", "barley"], "soil", years);
-    expect(o.map((x) => x.kind)).toEqual(["current", "legume", "family"]);
-    expect(o[1]!.cropIds).toEqual(["wheat", "pea", "barley"]); // wheat after wheat replaced
-    expect(o[1]!.water).toBe("less");
+describe("nextSpring", () => {
+  it("is next year once the season is over", () => {
+    expect([nextSpring("2026-12-20"), nextSpring("2027-03-01"), nextSpring("2027-07-01")]).toEqual([2027, 2027, 2028]);
   });
-  it("offers a shorter-season crop only if the whole rotation then fits more often", () => {
-    const short = ffy([110, 125, 140]); // wheat (>=120) fits 2 of 3, millet (>=105) fits 3, sunflower (>=125) 2
-    // Wheat repeated: swapping one wheat does not help the rotation, so no season option.
-    expect(buildOptions(["wheat", "wheat", "barley"], "soil", short).map((x) => x.kind)).not.toContain("season");
-    const o = buildOptions(["pea", "flax", "pea"], "soil", short); // flax (>=150) fits 0
-    const season = o.find((x) => x.kind === "season")!;
-    expect(season.change!.from.crop.id).toBe("flax");
-    const min = (x: typeof season) => Math.min(...x.evaluation.fits.map((f) => f.fitsYears ?? Infinity));
-    expect(min(season)).toBeGreaterThan(min(o[0]!));
+});
+
+describe("planNext", () => {
+  it("gives different tips for different fields, not always pea", () => {
+    expect(ids(plan("wheat,wheat,wheat"))).toEqual(["flax", "pea", "buckwheat"]);
+    expect(ids(plan("flax,wheat,wheat"))[0]).toBe("rapeseed"); // flax was there within 3 years
+    expect(ids(plan("wheat,wheat,pea"))[0]).toBe("wheat"); // grain uses the nitrogen
+    expect(ids(plan("wheat,flax,wheat"))[0]).toBe("pea"); // no pulse for three years
+    const tips = new Set(HISTORIES.map((h) => ids(plan(h.join()))[0]));
+    expect(tips.size).toBeGreaterThanOrEqual(4);
   });
-  it("season rule never repeats a neighbouring crop", () => {
-    // Rapeseed with a long farmer value fits rarely; wheat would fit more often but sits next to it.
-    const short = ffy([110, 125, 140]);
-    const o = buildOptions(["wheat", "wheat", "rapeseed"], "soil", short, { wheat: 100, rapeseed: 150 });
-    const season = o.find((x) => x.kind === "season");
-    // Either no season option, or one that does not put wheat next to wheat.
-    if (season) expect(season.change!.to.crop.id).not.toBe("wheat");
-  });
-  it("orders by priority", () => {
-    expect(buildOptions(["wheat", "sunflower", "barley"], "water", years).map((x) => x.kind)).toEqual(["current", "water", "legume"]);
-  });
-  it("replaces the thirstiest crop for the water option", () => {
-    const o = buildOptions(["wheat", "sunflower", "barley"], "water", years);
-    expect(o[1]!.change).toMatchObject({ index: 1 });
-    expect(o[1]!.change!.from.crop.id).toBe("sunflower");
-  });
-  it("skips the legume option when a legume is already there", () => {
-    // Lentil (>=150 days) fits 1 of 3 years, so the season rule swaps it for pea.
-    const o = buildOptions(["wheat", "lentil", "barley"], "soil", years);
-    // The water rule would put pea next to lentil (a legume next to a legume), so the family rule fills the third slot.
-    expect(o.map((x) => x.kind)).toEqual(["current", "season", "family"]);
-    expect(o[1]!.cropIds).toEqual(["wheat", "pea", "barley"]);
-  });
-  it("flags legumesExcluded only when a separate legume option exists", () => {
-    const withLegumeOption = buildOptions(["wheat", "sunflower", "barley"], "water", years);
-    expect(withLegumeOption.find((x) => x.kind === "water")!.legumesExcluded).toBe(true);
-    const alreadyLegume = buildOptions(["wheat", "lentil", "barley"], "soil", years);
-    expect(alreadyLegume.filter((x) => x.kind !== "current").every((x) => !x.legumesExcluded)).toBe(true);
-  });
-  it("says unknown water when the swapped crop has no FAO water value", () => {
-    // Lentil has no FAO water value, so swapping it for pea cannot be called "less water".
-    const o = buildOptions(["wheat", "lentil", "barley"], "soil", years);
-    const season = o.find((x) => x.kind === "season")!;
-    expect(season.change!.from.crop.id).toBe("lentil");
-    expect(season.water).toBe("unknown");
-  });
-  it("gives the current rotation plus 2 alternatives for the common wheat-wheat-barley and wheat-only cases", () => {
-    for (const rot of [["wheat", "wheat", "barley"], ["wheat", "wheat", "wheat"], ["barley", "oats", "wheat"]]) {
-      const o = buildOptions(rot, "soil", years);
-      expect(o).toHaveLength(3);
-      expect(new Set(o.map((x) => x.cropIds.join()))).toHaveProperty("size", 3);
+  it("always has something besides pea, from different families, and keeps every break rule", () => {
+    for (const h of HISTORIES) {
+      const p = plan(h.join());
+      expect(p.options.length, h.join()).toBeGreaterThanOrEqual(1);
+      expect(ids(p), h.join()).not.toEqual(["pea"]);
+      const fam = p.options.map((o) => o.fit.crop.family);
+      expect(new Set(fam).size, h.join()).toBe(fam.length);
+      for (const c of p.options.flatMap((o) => [o.fit, ...o.also]).map((f) => f.crop)) {
+        expect(c.advised, `${h} ${c.id}`).toBe(true);
+        expect(allowedNext(c, h.map((id) => CROP_BY_ID[id]!)), `${h} ${c.id}`).toBe(true);
+        expect(c.family, h.join()).not.toBe(CROP_BY_ID[h[2]!]!.family);
+      }
+      const fast = p.options.find((o) => o.goal === "fast");
+      if (fast) expect(p.options.every((o) => o === fast || o.fit.days! >= fast.fit.days! + 10), h.join()).toBe(true);
     }
-    const o = buildOptions(["wheat", "wheat", "wheat"], "soil", years);
-    const fam = o.find((x) => x.kind === "family")!;
-    expect(fam.change!.to.crop.group).not.toBe("cereal");
-    expect(fam.change!.to.crop.group).not.toBe("legume"); // legumes have their own option
   });
-  it("has no water option when no crop has a FAO water value", () => {
-    const o = buildOptions(["flax", "rapeseed", "fallow"], "soil", years);
-    expect(o.map((x) => x.kind)).not.toContain("water");
+  it("moves up a crop that clearly makes it before frost more often", () => {
+    expect(ids(plan("wheat,wheat,wheat", ffy([85, 90, 100, 105, 112])))[0]).toBe("buckwheat"); // flax 1 of 5, buckwheat 5 of 5
+  });
+  it("does not offer a crop that makes it less than 5 years out of 10", () => {
+    expect(ids(plan("wheat,wheat,wheat", ffy([85, 88])))).toEqual(["buckwheat"]);
+    expect(ids(plan("wheat,wheat,wheat", ffy([130, 140, 150]), { pea: 165, lentil: 165 }))).not.toContain("pea");
+    expect(plan("wheat,wheat,wheat", ffy([60, 65])).options).toEqual([]);
+  });
+  it("keeps canola away from sunflower for 3 years, and from flax and pulses for one", () => {
+    for (const h of ["sunflower,flax,wheat", "wheat,sunflower,wheat", "wheat,wheat,pea", "wheat,wheat,flax"])
+      expect(plan(h).options.flatMap((o) => [o.fit, ...o.also]).map((f) => f.crop.id), h).not.toContain("rapeseed");
+  });
+  it("compares water with last year's crop, and says unknown without a FAO value", () => {
+    const water = Object.fromEntries(plan("wheat,wheat,wheat").options.map((o) => [o.fit.crop.id, o.water]));
+    expect(water).toEqual({ flax: "unknown", pea: "less", buckwheat: "unknown" });
+  });
+});
+
+describe("crop table", () => {
+  it("has a source for every number of days", () => {
+    for (const c of CROPS) if (c.days) expect(SOURCES[c.days.source], c.id).toBeDefined();
   });
 });

@@ -18,7 +18,7 @@ const T = copy(
   {
     intro: [
       "Weather and soil moisture: NASA POWER, NASA's daily estimate for the area since 1981.",
-      "Crops (growing days, water, nitrogen): the UN food agency FAO and the Government of Saskatchewan, Canada.",
+      "Crops: days to ripen, breaks and nitrogen come from farm agencies in Canada (Saskatchewan, Ontario); water and the crops for northern Kazakhstan from the UN food agency FAO.",
       "Land condition: Kazakhstan's national environment report and UN land data.",
     ],
     notKnow: "What we don't know",
@@ -36,7 +36,7 @@ const T = copy(
   {
     intro: [
       "Погода и влага в почве: NASA POWER — расчёт NASA по округе за каждый день с 1981 года.",
-      "Культуры (срок роста, вода, азот): FAO, продовольственная организация ООН, и правительство Саскачевана, Канада.",
+      "Культуры: сроки, перерывы и азот — от сельхозведомств Канады (Саскачеван, Онтарио); вода и список культур для севера Казахстана — от FAO, продовольственной организации ООН.",
       "Состояние земель: национальный доклад Казахстана об окружающей среде и данные ООН.",
     ],
     notKnow: "Чего мы не знаем",
@@ -54,7 +54,7 @@ const T = copy(
   {
     intro: [
       "Ауа райы мен топырақ ылғалы: NASA POWER — NASA-ның 1981 жылдан бергі аумақ бойынша күнделікті есебі.",
-      "Дақылдар (өсу мерзімі, су, азот): БҰҰ-ның FAO ұйымы және Саскачеван үкіметі, Канада.",
+      "Дақылдар: пісу мерзімі, үзіліс және азот — Канаданың ауыл шаруашылығы мекемелерінен (Саскачеван, Онтарио); су мен Қазақстанның солтүстігіне арналған тізім — БҰҰ-ның FAO ұйымынан.",
       "Жер жағдайы: Қазақстанның қоршаған орта туралы ұлттық баяндамасы және БҰҰ деректері.",
     ],
     notKnow: "Біз не білмейміз",

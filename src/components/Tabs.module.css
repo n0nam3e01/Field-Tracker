@@ -1,4 +1,4 @@
-/* Recessed glass track with a glowing lime drop that flows under the selected tab (same drop as the header switches). */
+/* Recessed glass track with a glowing lime drop that flows under the selected tab (Switch.tsx uses the same knob and drop). */
 .list {
   --gap: var(--space-1);
   --pad: var(--space-1);

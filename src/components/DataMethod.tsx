@@ -76,9 +76,9 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           </dd>
           <dt>Crop properties</dt>
           <dd>
-            FAO Irrigation Water Management Training Manual 3 (growing period, seasonal water need), FAO-56 Table 22
-            (rooting depth), Government of Saskatchewan (legume nitrogen). Global or Canadian reference values, not from
-            Kazakhstan. Links: the source list above.
+            Government of Saskatchewan (days to maturity, breaks between related crops, legume nitrogen), Ontario
+            (buckwheat), FAO Training Manual 3 (seasonal water need; growing period of crops Saskatchewan does not list).
+            Global or Canadian reference values, not from Kazakhstan. Links: the source list above.
           </dd>
           <dt>NASA GIBS imagery (Satellite and NDVI views)</dt>
           <dd>
@@ -140,8 +140,8 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             minimum below 0&nbsp;°C in the N days from sowing. The same date is tried on every year, as a farmer has to
             choose it in advance. The best date is the one with the most such years (the middle of the longest run if
             several tie); neighbouring dates with at most 2 fewer such years are shown as the range. The same count is used
-            in &quot;What to sow&quot;: each crop on its own best date, and the crop with the fewest good years sets the
-            number for a rotation. Days are your value, or FAO&apos;s shortest. A separate Python check
+            in &quot;What to sow&quot;: each crop on its own best date. Days are your value, or the middle of the
+            source&apos;s range. A separate Python check
             (scripts/check_best_sowing.py) gives the same numbers for the 4 saved towns. Dates are days of the year, so in
             leap years they fall one calendar day earlier.
           </li>
@@ -187,11 +187,11 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           on screen comes from the sources above.
         </p>
         <p>
-          &quot;Explain it in words&quot; under &quot;What to sow&quot; is written by Google Gemini when you open it.
+          &quot;How do they differ?&quot; under &quot;What to sow&quot; is written by Google Gemini when you open it.
           It gets only
-          the facts on the rotation cards and may cite only NASA POWER and the FAO and Saskatchewan sources listed there.
-          The app rejects an answer with any number not in those facts, a web link or another source. The summary is
-          labelled as AI-written; the cards stay the reference.
+          the options and reasons the app has already chosen, and may cite only the sources listed there. The app rejects an
+          answer with a number, a crop, a web link or a source that is not in those facts, or with an option left out. The
+          text is labelled as AI-written; the table stays the reference.
         </p>
       </details>
     </section>
@@ -260,8 +260,8 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           </dd>
           <dt>Свойства культур</dt>
           <dd>
-            Учебное пособие FAO по управлению поливной водой № 3 (период вегетации, сезонная потребность в воде), FAO-56,
-            таблица 22 (глубина корней), Правительство Саскачевана (азот от бобовых). Мировые или канадские справочные
+            Правительство Саскачевана (сроки созревания, перерывы между родственными культурами, азот от бобовых), Онтарио
+            (гречиха), учебное пособие FAO № 3 (потребность в воде; сроки культур, которых нет у Саскачевана). Мировые или канадские справочные
             значения, не казахстанские. Ссылки — в блоке «Источники данных о культурах» на этой вкладке.
           </dd>
           <dt>Снимки NASA GIBS (виды «Спутник» и NDVI)</dt>
@@ -326,8 +326,7 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             минимум ни разу не был ниже 0&nbsp;°C. Одну и ту же дату проверяем на всех годах: фермер выбирает её заранее.
             Лучшая дата — та, с которой таких лет больше всего (если дат несколько — середина самой длинной серии); в
             промежуток входят соседние даты, где таких лет меньше не больше чем на 2. Тот же счёт — в «Что сеять»: каждая
-            культура в свой лучший день, а число для севооборота задаёт культура, у которой хороших лет меньше всего. Дни
-            до уборки — ваше значение или наименьшее FAO. Отдельный расчёт на Python (scripts/check_best_sowing.py) даёт те
+            культура в свой лучший день. Дни до уборки — ваше значение или середина диапазона из источника. Отдельный расчёт на Python (scripts/check_best_sowing.py) даёт те
             же числа для 4 сохранённых городов. Даты — дни года, поэтому в високосные годы они на календарный день раньше.
           </li>
           <li>Типичный год: доля лет с заморозками в каждом месяце и медиана месячных осадков, 1981–2025.</li>
@@ -373,9 +372,9 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           включая перевод. Все данные на экране — из источников выше.
         </p>
         <p>
-          «Объяснить словами» во вкладке «Что сеять» пишет Google Gemini, когда вы это открываете. Он получает только факты с карточек севооборотов и может
-          ссылаться только на NASA POWER и указанные там источники FAO и Саскачевана. Приложение отклоняет ответ с числом не
-          из этих фактов, веб-ссылкой или другим источником. Сводка помечена как написанная ИИ; главное — карточки.
+          «Чем они отличаются?» во вкладке «Что сеять» пишет Google Gemini, когда вы это открываете. Он получает только варианты и причины, которые уже выбрало приложение, и может
+          ссылаться только на указанные там источники. Приложение отклоняет ответ, если в нём есть число, культура, ссылка или
+          источник не из этих фактов или пропущен вариант. Текст помечен как написанный ИИ; главное — таблица.
         </p>
       </details>
     </section>

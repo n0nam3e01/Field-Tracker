@@ -1,7 +1,7 @@
-import { buildFixedParts, checkSummary, isSummaryFacts, KAZAKH_RULES, tidySummary, RUSSIAN_RULES, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
+import { buildFixedParts, checkSummary, isSummaryFacts, systemPrompt, tidySummary, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
 
 /**
- * POST /api/summary: plain-language summary of the rotation facts, written by Gemini.
+ * POST /api/summary: plain-language comparison of the options for next spring, written by Gemini.
  * The API key stays on the server (GEMINI_API_KEY in .env.local / Vercel env vars).
  */
 
@@ -35,7 +35,7 @@ export async function POST(req: Request): Promise<Response> {
   // Sources and limits are fixed on the server, so a client cannot widen the allowed source list.
   const language = parsed.language === "ru" || parsed.language === "kk" ? parsed.language : "en";
   const facts: SummaryFacts = { ...parsed, language, ...buildFixedParts(language) };
-  const system = SYSTEM_PROMPT + (language === "ru" ? RUSSIAN_RULES : language === "kk" ? KAZAKH_RULES : "");
+  const system = systemPrompt(language);
 
   const models = [...new Set([process.env.GEMINI_MODEL, ...MODELS].filter((m): m is string => !!m))];
   const deadline = Date.now() + BUDGET_MS;
@@ -50,7 +50,7 @@ export async function POST(req: Request): Promise<Response> {
     console.error(`Gemini summary rejected (attempt ${attempt}, ${r.model}): ${problems.join("; ")}`);
     feedback = `\n\nYour previous answer was rejected because it ${problems.join("; ")}. Follow the rules exactly.`;
   }
-  return json({ error: "The AI summary did not pass our fact check, so it is not shown. The cards below have the facts." }, 422);
+  return json({ error: "The AI summary did not pass our fact check, so it is not shown. The table has the facts." }, 422);
 }
 
 /** Gemini answers these when it is busy (seen in production: 503 "overloaded"); another try or model may work. */

@@ -4,7 +4,7 @@ import { copy, useLang } from "@/lib/i18n/lang";
 import { fullDate } from "@/lib/i18n/format";
 import { NDVI_STOPS, type ViewMode } from "@/lib/map/gibs";
 import styles from "./MapView.module.css";
-import ui from "./ui.module.css";
+import { Switch } from "./Switch";
 
 const T = copy(
   {
@@ -54,11 +54,7 @@ export function MapView({ mode, onChange, shown, loadingYear, failed, onRetry }:
   const day = shown && fullDate(lang, shown.date);
   return (
     <div className={styles.box}>
-      <div className={`${ui.seg} ${styles.seg}`} role="group" aria-label={t.label}>
-        {MODES.map((m) => (
-          <button key={m} type="button" className={ui.segItem} aria-pressed={mode === m} onClick={() => onChange(m)}>{t.modes[m]}</button>
-        ))}
-      </div>
+      <Switch bare label={t.label} options={MODES.map((m) => ({ value: m, label: t.modes[m] }))} value={mode} onChange={onChange} />
       <p className={styles.note} role="status">
         {failed ? <>{t.failed} <button type="button" onClick={onRetry}>{t.retry}</button></> : loadingYear ? t.fetching(loadingYear) : day ? (shown.fellBack ? t.other(shown.year, day) : t.image(day)) : ""}
         {mode === "ndvi" && !failed && (

@@ -1,17 +1,15 @@
-import { CROP_BY_ID, mid, type Crop } from "./crops";
+import { CROP_BY_ID, CROPS, mid, typicalDays, type Crop, type Family } from "./crops";
 import { bestSowing, type FrostFreeYear } from "./frost";
+import { outOf10 } from "@/lib/i18n/format";
 
-export type Priority = "soil" | "water";
-export type OptionKind = "current" | "legume" | "water" | "season" | "family";
-
-/** Days from sowing to harvest entered by the farmer, by crop id. They override the FAO guide value. */
+/** Days from sowing to harvest entered by the farmer, by crop id. They override the guide value. */
 export type FarmerDays = Readonly<Record<string, number>>;
 
 export interface CropFit {
   crop: Crop;
-  /** Days from sowing to harvest used for the check. null if neither the farmer nor FAO gives one. */
+  /** Days from sowing to harvest used for the check. null if neither the farmer nor a source gives one. */
   days: number | null;
-  daysSource: "farmer" | "FAO" | null;
+  daysSource: "farmer" | "guide" | null;
   /** Years with no frost from sowing to harvest, sown on this crop's best single date (bestSowing). null if unknown. */
   fitsYears: number | null;
   /** That best sowing date (day of year). null if `days` is null or there are no years. */
@@ -19,234 +17,147 @@ export interface CropFit {
   totalYears: number;
 }
 
-export interface RotationEval {
-  crops: Crop[];
-  fits: CropFit[];
-  legumes: Crop[];
-  /** Mean of FAO water-need midpoints over crops that have a value. null if none has one. */
-  waterMeanMm: number | null;
-  /** Crops (not fallow) with no FAO water value. */
-  waterMissing: Crop[];
-  /** True when the rotation has both shallower and deeper rooting crops (ranges do not overlap). */
-  mixesRoots: boolean;
+/** Why a crop is offered. One goal per option, so the options always differ in what they are good for. */
+export type Goal = "grain" | "oil" | "soil" | "fast";
+export type WaterWord = "less" | "about the same" | "more" | "unknown";
+
+export interface NextOption {
+  goal: Goal;
+  fit: CropFit;
+  /** FAO water need compared with last year's crop (midpoints of the FAO ranges). "unknown" if either has no FAO value. */
+  water: WaterWord;
+  /** Other crops that serve the same goal and pass the same rules, best first. */
+  also: CropFit[];
 }
 
-export interface RotationOption {
-  kind: OptionKind;
-  cropIds: string[];
-  change: { index: number; from: CropFit; to: CropFit } | null;
-  evaluation: RotationEval;
-  /**
-   * FAO water need of the crop put in, compared with the crop taken out (midpoints of the FAO ranges).
-   * "unknown" if either crop has no FAO value.
-   */
-  water: "less" | "about the same" | "more" | "unknown";
-  /** True when this option's rule skipped legumes because a separate legume option exists. */
-  legumesExcluded: boolean;
+export interface NextPlan {
+  /** The spring the advice is for. */
+  year: number;
+  /** Crops of the three years before it, oldest first. */
+  history: Crop[];
+  /** Last year's crop sown again: the yardstick the options are compared with. */
+  repeat: CropFit;
+  /** Up to 3 options; the first is the tip. Empty when no advised crop makes it here at least MIN_TEN years out of 10. */
+  options: NextOption[];
 }
 
 /** Difference of FAO range midpoints (mm) below which two crops count as "about the same". Team choice. */
 export const WATER_SAME_MM = 25;
+/** "Ripens fastest" must beat every other option by at least this many days. Team choice. */
+export const FAST_BY_DAYS = 10;
+/** A crop that beats the frost less often than this (years out of 10) is not offered. Team choice. */
+export const MIN_TEN = 5;
+const MAX_OPTIONS = 3;
 
-/** Farmer's value if given, else the shortest FAO total growing period (C1), else null. */
+/** The farmer's value if given, else a middling variety of the guide (typicalDays), else null. */
 export function daysFor(crop: Crop, days: FarmerDays): { days: number | null; source: CropFit["daysSource"] } {
   if (crop.group === "fallow") return { days: null, source: null };
   const own = days[crop.id];
   if (own !== undefined) return { days: own, source: "farmer" };
-  if (crop.growingDays) return { days: crop.growingDays[0], source: "FAO" };
-  return { days: null, source: null };
+  const d = typicalDays(crop);
+  return d === null ? { days: null, source: null } : { days: d, source: "guide" };
 }
 
-export function evaluate(cropIds: string[], ffy: FrostFreeYear[], days: FarmerDays = {}): RotationEval {
-  const crops = cropIds.map((id) => {
-    const c = CROP_BY_ID[id];
-    if (!c) throw new Error(`Unknown crop "${id}"`);
-    return c;
-  });
-  const fits = crops.map((crop): CropFit => {
-    const d = daysFor(crop, days);
-    const best = d.days !== null ? bestSowing(ffy, d.days) : null;
-    return {
-      crop,
-      days: d.days,
-      daysSource: d.source,
-      fitsYears: best?.ok ?? null,
-      sow: best?.sow ?? null,
-      totalYears: ffy.length,
-    };
-  });
-  const withWater = crops.filter((c) => c.waterMm);
-  const roots = crops.map((c) => c.rootM).filter((r): r is NonNullable<Crop["rootM"]> => r !== null);
-  const mixesRoots = roots.some((a) => roots.some((b) => a[1] < b[0]));
-  return {
-    crops,
-    fits,
-    legumes: crops.filter((c) => c.group === "legume"),
-    waterMeanMm: withWater.length ? withWater.reduce((s, c) => s + mid(c.waterMm!), 0) / withWater.length : null,
-    waterMissing: crops.filter((c) => !c.waterMm && c.group !== "fallow"),
-    mixesRoots,
-  };
+export function fitOf(id: string, ffy: FrostFreeYear[], days: FarmerDays = {}): CropFit {
+  const crop = CROP_BY_ID[id];
+  if (!crop) throw new Error(`Unknown crop "${id}"`);
+  const d = daysFor(crop, days);
+  const best = d.days !== null ? bestSowing(ffy, d.days) : null;
+  return { crop, days: d.days, daysSource: d.source, fitsYears: best?.ok ?? null, sow: best?.sow ?? null, totalYears: ffy.length };
 }
 
-const isCereal = (id: string) => CROP_BY_ID[id]?.group === "cereal";
+export const tenOf = (f: CropFit): number | null => (f.fitsYears === null ? null : outOf10(f.fitsYears, f.totalYears));
 
-type Swap = { index: number; to: string } | null;
+/** Next spring after the data ends: autumn data already belongs to the finished season. */
+export const nextSpring = (seriesEnd: string): number => Number(seriesEnd.slice(0, 4)) + (Number(seriesEnd.slice(5, 7)) >= 7 ? 1 : 0);
 
 /**
- * Team rule for every swap: the crop put in must differ from the crops before and after it (the rotation repeats),
- * and a legume never goes next to another legume (pea after pea, or pea after lentil).
+ * Years a field should be free of a family before it comes back, as far as three past years can show it.
+ * Brassicas 3–4 years because of blackleg [C6]; flax at least 3 [C7]; lentil a 2-year break [C6], which we use for
+ * every pulse (our choice). Sunflower 3 is our choice too: sclerotinia stays in the soil for years [C6, C9]. The rest: not right after itself.
  */
-function fitsNeighbours(current: string[], index: number, to: string): boolean {
-  const n = current.length;
-  if (n === 1) return true;
-  const around = [current[(index - 1 + n) % n]!, current[(index + 1) % n]!];
-  const legume = CROP_BY_ID[to]?.group === "legume";
-  return around.every((id) => id !== to && !(legume && CROP_BY_ID[id]?.group === "legume"));
-}
-
-/** Team rule: put a legume in place of a cereal, preferably a cereal that follows another cereal. */
-function legumeSwap(current: string[], fitsOf: (id: string) => number | null): Swap {
-  if (current.some((id) => CROP_BY_ID[id]?.group === "legume")) return null;
-  const n = current.length;
-  // The rotation repeats, so year 1 follows the last year. Check years 2..n first, then year 1.
-  const order = [...Array(n).keys()].slice(1).concat(0);
-  const afterCereal = order.find((i) => isCereal(current[i]!) && isCereal(current[(i - 1 + n) % n]!));
-  const index = afterCereal ?? current.findIndex(isCereal);
-  if (index < 0) return null;
-  // Legumes with a known period: the one with enough frost-free days in the most years, then the lower water need.
-  const candidates = ["pea", "lentil"]
-    .filter((id) => fitsOf(id) !== null)
-    .sort((a, b) => {
-      const f = fitsOf(b)! - fitsOf(a)!;
-      if (f !== 0) return f;
-      const wa = CROP_BY_ID[a]?.waterMm;
-      const wb = CROP_BY_ID[b]?.waterMm;
-      return (wa ? mid(wa) : Infinity) - (wb ? mid(wb) : Infinity);
-    });
-  return candidates[0] ? { index, to: candidates[0] } : null;
-}
-
-/** Team rule: replace the crop with the highest FAO water need by the listed crop with the lowest one. */
-function waterSwap(current: string[], avoid: string[] | null, noLegumes: boolean): Swap {
-  const water = (id: string) => {
-    const w = CROP_BY_ID[id]?.waterMm;
-    return w ? mid(w) : null;
-  };
-  const known = current.map((id, i) => ({ i, w: water(id) })).filter((x): x is { i: number; w: number } => x.w !== null);
-  if (!known.length) return null;
-  const max = Math.max(...known.map((k) => k.w));
-  // Lowest water need first; a crop that cannot sit next to its neighbours is skipped for the next lowest.
-  const candidates = Object.values(CROP_BY_ID)
-    .filter((c) => c.waterMm && mid(c.waterMm) < max && !(noLegumes && c.group === "legume"))
-    .sort((a, b) => mid(a.waterMm!) - mid(b.waterMm!));
-  // Try slots from last to first so the result differs from the legume option when possible.
-  const slots = known.filter((k) => k.w === max).map((k) => k.i).reverse();
-  for (const c of candidates)
-    for (const index of slots) {
-      if (!fitsNeighbours(current, index, c.id)) continue;
-      const next = current.map((id, i) => (i === index ? c.id : id));
-      if (!avoid || next.join() !== avoid.join()) return { index, to: c.id };
-    }
-  return null;
-}
+const BREAK_YEARS: Partial<Record<Family, number>> = { brassica: 3, flax: 3, aster: 3, legume: 2 };
 
 /**
- * Team rule: replace the crop that has enough frost-free days in the fewest years by the crop that has
- * enough in the most years, but only if the whole rotation then works out more often.
+ * Years to wait after another family. Flax: not straight after brassicas or potato [C7]. Buckwheat: not straight after
+ * beans, canola or sunflower, which share white mould [C8]. Canola: 3 years after sunflower, 1 after pulses and flax [C9].
+ * Sunflower straight after canola: our choice, for the same mould.
  */
-function seasonSwap(
-  current: string[],
-  fitsOf: (id: string) => number | null,
-  daysOf: (id: string) => number | null,
-  noLegumes: boolean,
-): Swap {
-  const known = current.map((id, i) => ({ i, f: fitsOf(id) })).filter((x): x is { i: number; f: number } => x.f !== null);
-  if (!known.length) return null;
-  const worst = known.reduce((a, b) => (b.f < a.f ? b : a));
-  // Never put the same crop as the year before or after (the rotation repeats), to avoid back-to-back repeats.
-  // Most years that fit between the frosts; on a tie, the shorter time from sowing to harvest.
-  const best = Object.values(CROP_BY_ID)
-    .filter((c) => c.group !== "fallow" && !(noLegumes && c.group === "legume") && fitsNeighbours(current, worst.i, c.id))
-    .map((c) => ({ id: c.id, f: fitsOf(c.id), d: daysOf(c.id) ?? Infinity }))
-    .filter((c): c is { id: string; f: number; d: number } => c.f !== null)
-    .sort((a, b) => b.f - a.f || a.d - b.d)[0];
-  if (!best || best.f <= worst.f) return null;
-  const minFits = (ids: string[]) => Math.min(...ids.map((id) => fitsOf(id) ?? Infinity));
-  const next = current.map((id, i) => (i === worst.i ? best.id : id));
-  if (minFits(next) <= minFits(current)) return null;
-  return { index: worst.i, to: best.id };
+const WAIT_AFTER: Partial<Record<Family, Partial<Record<Family, number>>>> = {
+  flax: { brassica: 1, potato: 1 },
+  buckwheat: { legume: 1, brassica: 1, aster: 1 },
+  brassica: { aster: 3, legume: 1, flax: 1 },
+  aster: { brassica: 1 },
+};
+
+/** Whether the break rules allow this crop after these three years (oldest first). */
+export function allowedNext(crop: Crop, history: Crop[]): boolean {
+  const within = (family: Family, years: number) => history.slice(-years).some((h) => h.family === family);
+  if (within(crop.family, BREAK_YEARS[crop.family] ?? 1)) return false;
+  return !Object.entries(WAIT_AFTER[crop.family] ?? {}).some(([family, years]) => within(family as Family, years));
 }
 
-/** Only one crop changes, so compare that crop pair; never average over different sets of crops. */
-/**
- * Team rule: where a crop family follows itself (for example cereal after cereal), put a crop from another
- * family in that slot. Candidates need a FAO growing period so the frost check still works; the one that
- * fits between the frosts in the most years wins, then the lower water need. Legumes have their own option.
- */
-function familySwap(current: string[], fitsOf: (id: string) => number | null, noLegumes: boolean): Swap {
-  const n = current.length;
-  const group = (id: string) => CROP_BY_ID[id]?.group;
-  const order = [...Array(n).keys()].slice(1).concat(0);
-  const index = order.find((i) => {
-    const g = group(current[i]!);
-    return g && g !== "fallow" && g === group(current[(i - 1 + n) % n]!);
-  });
-  if (index === undefined) return null;
-  const prev = group(current[(index - 1 + n) % n]!);
-  const next = group(current[(index + 1) % n]!);
-  const best = Object.values(CROP_BY_ID)
-    .filter((c) => c.growingDays && c.group !== "fallow" && c.group !== prev && c.group !== next && !(noLegumes && c.group === "legume"))
-    .map((c) => ({ id: c.id, f: fitsOf(c.id) ?? -1, w: c.waterMm ? mid(c.waterMm) : Infinity }))
-    .sort((a, b) => b.f - a.f || a.w - b.w)[0];
-  return best ? { index, to: best.id } : null;
-}
-
-function compareWater(from: Crop, to: Crop): RotationOption["water"] {
+function compareWater(from: Crop, to: Crop): WaterWord {
   if (!from.waterMm || !to.waterMm) return "unknown";
   const d = mid(to.waterMm) - mid(from.waterMm);
   return Math.abs(d) < WATER_SAME_MM ? "about the same" : d < 0 ? "less" : "more";
 }
 
-/** The current rotation plus up to two alternatives, ordered by the farmer's priority. */
-export function buildOptions(current: string[], priority: Priority, ffy: FrostFreeYear[], days: FarmerDays = {}): RotationOption[] {
-  const curEval = evaluate(current, ffy, days);
-  const fitsOf = (id: string) => evaluate([id], ffy, days).fits[0]?.fitsYears ?? null;
-  const daysOf = (id: string) => evaluate([id], ffy, days).fits[0]?.days ?? null;
-  const make = (kind: OptionKind, swap: Swap, legumesExcluded = false): RotationOption | null => {
-    if (!swap) return null;
-    const ids = current.map((id, i) => (i === swap.index ? swap.to : id));
-    const ev = evaluate(ids, ffy, days);
-    return {
-      kind,
-      cropIds: ids,
-      change: { index: swap.index, from: curEval.fits[swap.index]!, to: ev.fits[swap.index]! },
-      evaluation: ev,
-      water: compareWater(curEval.crops[swap.index]!, ev.crops[swap.index]!),
-      legumesExcluded,
-    };
-  };
-  const legume = make("legume", legumeSwap(current, fitsOf));
-  // Keep legumes out of the other rules when the legume option exists, so the options really differ.
-  const noLegumes = legume !== null;
-  const water = make("water", waterSwap(current, legume?.cropIds ?? null, noLegumes), noLegumes);
-  const season = make("season", seasonSwap(current, fitsOf, daysOf, noLegumes), noLegumes);
-  // "Break a run of one family" has no source for a gain here, so it is shown only when it costs nothing we can count:
-  // not fewer frost-free years than now.
-  const worstFit = (ev: RotationEval) => Math.min(...ev.fits.map((f) => f.fitsYears ?? Infinity));
-  const familyOption = make("family", familySwap(current, fitsOf, noLegumes), noLegumes);
-  const family = familyOption && worstFit(familyOption.evaluation) >= worstFit(curEval) ? familyOption : null;
-  // The family rule comes last: it is the fallback that keeps the comparison at 3 options.
-  const order = priority === "water" ? [water, season, legume, family] : [legume, season, water, family];
-  const seen = new Set([current.join()]);
-  const alts: RotationOption[] = [];
-  for (const o of order) {
-    if (!o || seen.has(o.cropIds.join())) continue;
-    seen.add(o.cropIds.join());
-    alts.push(o);
-    if (alts.length === 2) break;
+const GOAL_FILTER: Record<Goal, (c: Crop) => boolean> = {
+  grain: (c) => c.family === "cereal",
+  oil: (c) => c.group === "oilseed",
+  soil: (c) => c.nFixKgHa !== null,
+  fast: () => true,
+};
+
+/**
+ * On a tie in frost-free years, the order inside a goal. Grain: wheat, the main crop here. Oil: flax is on both of
+ * Saskatchewan's lists of crops that cereal root diseases do not use, canola and sunflower on one each [C6].
+ * Soil: pea usually fixes more nitrogen than lentil [C3].
+ */
+const TIE = ["wheat", "oats", "flax", "rapeseed", "sunflower", "pea", "lentil", "buckwheat"];
+
+/** Which goal matters most after these three years. */
+function goalOrder(history: Crop[]): Goal[] {
+  const [, prev, last] = history as [Crop, Crop, Crop];
+  const had = (f: (c: Crop) => boolean) => history.some(f);
+  const noLegume = !had((c) => c.family === "legume");
+  const rest: Goal[] = noLegume ? ["soil", "oil", "fast"] : ["oil", "soil", "fast"];
+  // The field has had its break from grain, so grain (the main crop here) comes back first.
+  if (last.family !== "cereal") return ["grain", ...rest];
+  // Grain after grain: the break matters most, and an oilseed gives it.
+  if (prev.family === "cereal") return ["oil", "soil", "fast"];
+  return rest;
+}
+
+/**
+ * What to sow next spring after the three past years. Only crops named for northern Kazakhstan are advised, each has
+ * to pass the break rules, and each option serves a different goal. Inside a goal the crop with the most years without
+ * frost wins (in years out of 10), ties by TIE. The goal order is moved only by frost: an option that clearly makes it
+ * more often here (2 or more years out of 10) goes before the first one.
+ */
+export function planNext(historyIds: string[], year: number, ffy: FrostFreeYear[], days: FarmerDays = {}): NextPlan {
+  const history = historyIds.map((id) => {
+    const c = CROP_BY_ID[id];
+    if (!c) throw new Error(`Unknown crop "${id}"`);
+    return c;
+  });
+  const last = history[history.length - 1]!;
+  const candidates = CROPS.filter((c) => c.advised && allowedNext(c, history))
+    .map((c) => fitOf(c.id, ffy, days))
+    .filter((f) => (tenOf(f) ?? 0) >= MIN_TEN);
+  const rank = (a: CropFit, b: CropFit) => tenOf(b)! - tenOf(a)! || TIE.indexOf(a.crop.id) - TIE.indexOf(b.crop.id);
+  const options: NextOption[] = [];
+  for (const goal of goalOrder(history)) {
+    const used = new Set(options.map((o) => o.fit.crop.family));
+    const pool = candidates.filter((f) => GOAL_FILTER[goal](f.crop) && !used.has(f.crop.family));
+    if (goal === "fast") pool.sort((a, b) => tenOf(b)! - tenOf(a)! || a.days! - b.days!);
+    else pool.sort(rank);
+    if (!pool.length || (goal === "fast" && options.some((o) => o.fit.days! - pool[0]!.days! < FAST_BY_DAYS))) continue;
+    options.push({ goal, fit: pool[0]!, water: compareWater(last, pool[0]!.crop), also: goal === "fast" ? [] : pool.slice(1) });
+    if (options.length === MAX_OPTIONS) break;
   }
-  return [
-    { kind: "current", cropIds: current, change: null, evaluation: curEval, water: "about the same", legumesExcluded: false },
-    ...alts,
-  ];
+  const best = options.reduce((m, o, i) => (tenOf(o.fit)! > tenOf(options[m]!.fit)! ? i : m), 0);
+  if (best > 0 && tenOf(options[best]!.fit)! - tenOf(options[0]!.fit)! >= 2) options.unshift(...options.splice(best, 1));
+  return { year, history, repeat: fitOf(last.id, ffy, days), options };
 }

@@ -361,3 +361,7 @@ Next, in this order (full reports: scratch file r4.txt, may be gone):
 8. Search: Боровской for "Боровское"; the typed name first; coordinates in the search field.
 9. Phone first screen: fewer controls, example marked on its card.
 Round 5 has a fifth critic (layout, site-critics-round.js). Every critic must reach the bar separately. The user typed 9 here; another session relayed 8.5: confirm with the user at 8.5.
+
+## 2026-12-24 (late): owner's list
+Done: the lime drop on the language and map switches; zoom buttons in the bottom left corner; new choice of crops (planNext: 23 crops to pick, 3 different options, advice for spring 2027 from real years 2024-2026); new prompt and answer check. This closes items 1 and 4 above.
+Default days to ripen are now the middle of the Saskatchewan range (wheat 110, was FAO's 120), so "When to sow" dates and odds changed too. Not checked by an agronomist.

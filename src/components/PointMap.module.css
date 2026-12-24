@@ -34,5 +34,4 @@
 .fill { height: 100%; border: 0; border-radius: 0; }
 
 /* Full-screen layout: keep zoom buttons and attribution inside the strip between the floating panels. */
-.fill :global(.leaflet-left) { left: var(--map-left-inset, 0px); }
 .fill :global(.leaflet-right) { right: var(--map-right-inset, 0px); }

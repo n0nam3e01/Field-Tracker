@@ -10,7 +10,7 @@ A farmer in northern Kazakhstan picks a place on the map. The page then shows fo
 1. **Season check.** How the 1 April–30 September growing season went in the area, compared with every other season there since 1981. It covers dry spells and frost days, gives a rank among 46 seasons, and shows a history bar for each season. Any past season can be opened.
 2. **What you can do.** Actions for each threat, taken from FAO pages that we read in full, plus frost dates for the place: the median and the 9-in-10 dates for the last spring frost and the first autumn frost.
 3. **A typical year.** For each month, the share of years with frost and the median precipitation.
-4. **Compare rotations.** The farmer enters their 3-year rotation and how many days each crop needs from sowing to harvest. The tool shows the current rotation and up to 2 alternatives, so 3 strategies side by side whenever the rotation has a cereal, a repeated crop family, or a crop with FAO growing-period or water values (all common cases, including wheat-wheat-barley). Rotations made only of crops without FAO values (for example flax, rapeseed, fallow) get fewer, with a note saying why. The alternatives come from simple rules, each labelled as our rule: add a legume, use a crop that fits between the frosts more often, lower water need, or break the run of one crop family. Each card states why the alternative is suggested, the evidence, possible benefits, what the tool does not know, and what to ask an agronomist. The rules and the crop values have not been reviewed by an agronomist.
+4. **What to sow next spring.** The farmer enters the crops of the last three years (23 choices). The tool offers up to 3 crops, each good for something else: a year off grain (an oil crop), food for the soil (pea or lentil), back to grain, or the crop that ripens fastest. Only wheat and crops FAO names for northern Kazakhstan are offered. Breaks between related crops follow Saskatchewan and Ontario guidance. One option is marked as the tip by fixed rules in `src/lib/crops/rotation.ts`. The rules and the crop values have not been reviewed by an agronomist.
 
 A map with three views: **Map**, **Satellite** (NASA GIBS MODIS true colour) and **Plant greenness (NDVI)** (NASA GIBS MODIS NDVI 8-day). The farmer can **draw their own field**. The tool shows its area and checks the field with a live NASA POWER request for its centre. Coordinates can also be typed.
 
@@ -22,7 +22,9 @@ The tool supports decisions. It does not replace the farmer's judgement or local
 |---|---|---|
 | NASA POWER Daily API: T2M_MIN, T2M_MAX, T2M, PRECTOTCORR | All weather results | ½° lat × ⅝° lon grid (about 56 × 40–44 km here), daily, 1981-01-01 to 2026-10-31. Seasons come from MERRA-2 (checked at the Astana point) |
 | NASA POWER Daily API: GWETROOT (root-zone soil wetness, 0–1) | Soil moisture card: season average ranked against 1981–2025 | Same grid and days; model estimate (MERRA-2), not a field measurement. Snapshot in `data/soil/`, downloaded 2026-11-15 |
-| FAO Training Manual 3 (Tables 4 and 5), FAO-56 Table 22 | Crop growing period, water need, rooting depth | Global guide values |
+| FAO Training Manual 3 (Tables 4 and 5) | Seasonal water need; days to maturity where no Canadian value exists | Global guide values |
+| Government of Saskatchewan, Varieties of Grain Crops 2026 and disease management; SK Oilseeds; Ontario (buckwheat); Canola Council | Days to maturity, breaks between related crops | Canadian values, not from Kazakhstan |
+| FAO Conservation Agriculture in practice: Kazakhstan | Which crops may be advised | Northern Kazakhstan |
 | Government of Saskatchewan, legume N fixation | Nitrogen | Canadian values, used as a stand-in (our choice) |
 | FAO Conservation Agriculture; FAO Frost Protection, Ch. 8 | "What you can do" | Read in full on 2026-11-14 |
 | NASA GIBS: MODIS Terra Corrected Reflectance True Color; MODIS Terra NDVI 8-day | Satellite and NDVI map views | Served at zoom level 9 (about 180 m/pixel here). True colour from 2000, NDVI from 2025-02-12. Online only |
@@ -73,7 +75,8 @@ npm test         # unit tests, including checks against an independent Python co
 - NASA GIBS (WMTS): https://nasa-gibs.github.io/gibs-api-docs/
 - NOAA GHCN-Daily, station KZ000028952 (Kustanai): https://www.ncei.noaa.gov/pub/data/ghcn/daily/
 - FAO Irrigation Water Management Training Manual 3, Ch. 2: https://www.fao.org/4/s2022e/s2022e02.htm
-- FAO Irrigation and Drainage Paper 56, Ch. 8: https://www.fao.org/4/x0490e/x0490e0e.htm
+- Saskatchewan, Varieties of Grain Crops 2026: https://saskwheat.ca/wp-content/uploads/2026/02/2026-Varieties-of-Grain-Crops.pdf
+- FAO, Conservation Agriculture in Kazakhstan: https://www.fao.org/conservation-agriculture/in-practice/kazakhstan/en
 - Government of Saskatchewan, Green Manuring with Legumes; Inoculation of Pulse Crops
 - FAO Conservation Agriculture, Soil organic cover; FAO Frost Protection, Ch. 8
 - ETCCDI climate index definitions: https://etccdi.pacificclimate.org/list_27_indices.shtml
@@ -85,4 +88,4 @@ npm test         # unit tests, including checks against an independent Python co
 
 The team came up with the idea. An AI assistant (Claude) was used to write and test code, check data sources and draft text.
 
-In the app, the optional "In plain words" box on the Crops tab is written by Google Gemini on request. It gets only the facts shown on the rotation cards and may cite only NASA POWER, FAO and the Government of Saskatchewan. The server rejects an answer that adds a number not in those facts, a web link, or another source (`src/lib/ai/summary.ts`). The box is labelled as AI-written.
+In the app, "How do they differ?" on the "What to sow" tab is written by Google Gemini on request. The app chooses the crops and writes the reasons; Gemini only retells them. The server rejects an answer with a number, a crop, a link or a source that is not in those facts, or with an option left out (`src/lib/ai/summary.ts`). The text is labelled as AI-written.

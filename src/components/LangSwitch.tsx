@@ -1,24 +1,16 @@
 "use client";
 
 import { setLang, useLang, type Lang } from "@/lib/i18n/lang";
-import ui from "./ui.module.css";
+import { Switch } from "./Switch";
 
-const OPTIONS: { value: Lang; label: string; name: string }[] = [
-  { value: "en", label: "EN", name: "English" },
-  { value: "ru", label: "RU", name: "Русский" },
-  { value: "kk", label: "KZ", name: "Қазақша" },
+const OPTIONS: { value: Lang; label: string; name: string; lang: string }[] = [
+  { value: "en", label: "EN", name: "English", lang: "en" },
+  { value: "ru", label: "RU", name: "Русский", lang: "ru" },
+  { value: "kk", label: "KZ", name: "Қазақша", lang: "kk" },
 ];
 
-/** EN | RU | KZ. Flat on purpose: a setting must not outshine the result. */
+/** EN | RU | KZ. */
 export function LangSwitch() {
   const lang = useLang();
-  return (
-    <div role="group" aria-label={lang === "ru" ? "Язык" : lang === "kk" ? "Тіл" : "Language"} className={ui.seg}>
-      {OPTIONS.map((o) => (
-        <button key={o.value} type="button" aria-pressed={lang === o.value} aria-label={`${o.label}, ${o.name}`} lang={o.value} className={ui.segItem} onClick={() => setLang(o.value)}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <Switch label={lang === "ru" ? "Язык" : lang === "kk" ? "Тіл" : "Language"} options={OPTIONS} value={lang} onChange={setLang} />;
 }

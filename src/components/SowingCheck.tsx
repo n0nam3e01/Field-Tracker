@@ -14,7 +14,7 @@ import styles from "./SowingCheck.module.css";
 import ui from "./ui.module.css";
 
 export { SOW_MAX, SOW_MIN };
-/** Covers every FAO range in the crop table. */
+/** Covers every guide value in the crop table. */
 export const DAYS_MIN = 60;
 export const DAYS_MAX = 220;
 /** The timeline shows 1 Apr – 30 Nov, whole months. */
@@ -48,7 +48,7 @@ const T = copy(
     days: "Days to harvest",
     harvest: (d: string) => `Harvest about ${d}`,
     harvestLate: "Harvest after 31 December",
-    fao: (n: number) => `${n} is the shortest time in the UN (FAO) guide. If your variety differs, choose its days.`,
+    guide: (n: number, a: number, b: number) => `Varieties ripen in ${a}–${b} days, we took the middle: ${n}. If yours differs, choose its days.`,
     reset: "Back to the best date",
     earlier: "One day earlier", later: "One day later", fewer: "One day fewer", more: "One day more",
     risk: "Frost possible", window: "Sowing to harvest",
@@ -83,7 +83,7 @@ const T = copy(
     days: "Дней до уборки",
     harvest: (d: string) => `Уборка примерно ${d}`,
     harvestLate: "Уборка позже 31 декабря",
-    fao: (n: number) => `${n} — самый короткий срок по справочнику ООН (FAO). Если у вашего сорта другой, выберите его.`,
+    guide: (n: number, a: number, b: number) => `Разные сорта созревают за ${a}–${b} дней, мы взяли середину: ${n}. Если у вашего срок другой, выберите его.`,
     reset: "Вернуть лучшую дату",
     earlier: "На день раньше", later: "На день позже", fewer: "На день меньше", more: "На день больше",
     risk: "Возможен заморозок", window: "От посева до уборки",
@@ -118,7 +118,7 @@ const T = copy(
     days: "Жинауға дейінгі күн",
     harvest: (d: string) => `Жинау: шамамен ${d}`,
     harvestLate: "Жинау 31 желтоқсаннан кейін",
-    fao: (n: number) => `${n} — БҰҰ (FAO) анықтамалығындағы ең қысқа мерзім. Сортыңыздікі басқа болса, соны таңдаңыз.`,
+    guide: (n: number, a: number, b: number) => `Әр сорт ${a}–${b} күнде піседі, біз ортасын алдық: ${n}. Сортыңыздікі басқа болса, соны таңдаңыз.`,
     reset: "Ең жақсы күнге қайту",
     earlier: "Бір күн ертерек", later: "Бір күн кешірек", fewer: "Бір күн аз", more: "Бір күн көп",
     risk: "Үсік болуы мүмкін", window: "Егуден жинауға дейін",
@@ -160,7 +160,7 @@ export function resolveSowing(ffy: FrostFreeYear[], input: SowingInput, years: (
   const best = bestSowing(ffy, days)!;
   const sow = input.sow ?? best.sow;
   const rows = sowingCheck(ffy, sow, days);
-  return { dates, crops, crop, fromFao: guide.source === "FAO", days, best, sow, rows, ok: rows.filter((r) => r.frost === null).length };
+  return { dates, crops, crop, fromGuide: guide.source === "guide", days, best, sow, rows, ok: rows.filter((r) => r.frost === null).length };
 }
 
 interface Props {
@@ -189,7 +189,7 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays, onDa
   const drag = useRef<{ mode: "move" | "start" | "end"; x: number; sow: number; days: number; width: number } | null>(null);
 
   if (!res) return <p>{t.noData}</p>;
-  const { dates, crops, crop, days, best, sow, rows, ok, fromFao } = res;
+  const { dates, crops, crop, days, best, sow, rows, ok, fromGuide } = res;
   const d = (doy: number) => formatDoy(doy, lang);
   const short = (doy: number) => {
     const day = new Date(Date.UTC(2001, 0, Math.min(doy, 365)));
@@ -271,7 +271,7 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays, onDa
               <button type="button" className={ui.icon} aria-label={t.more} aria-disabled={days >= DAYS_MAX || undefined} onClick={() => days < DAYS_MAX && setDays(days + 1)}>+</button>
             </span>
           </div>
-          {fromFao && <p className={ui.fine}>{t.fao(days)}</p>}
+          {fromGuide && crop.days && <p className={ui.fine}>{t.guide(days, crop.days.range[0], crop.days.range[1])}</p>}
         </div>
         <div>
           {!picked && !input.crop && <p className={ui.fine}>{t.forExample}</p>}

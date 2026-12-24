@@ -6,54 +6,45 @@ const facts: SummaryFacts = {
   language: "en",
   place: "Near Kostanay",
   weatherPeriod: "1981–2025",
-  farmerPriority: "Improve soil",
+  nextSpring: 2027,
   options: [
-    {
-      title: "Add a legume",
-      cropsByYear: ["Spring wheat", "Field pea", "Fallow"],
-      change: "Year 2: Spring wheat replaced by Field pea",
-      yearsEveryCropFitsBetweenFrosts: "41 of 45 years, limited by Spring wheat",
-      changedCropFit: "Field pea 45 of 45 years, Spring wheat 41 of 45 years",
-      faoWaterNeedVsCurrent: "less",
-      faoWaterNeedRanges: ["Field pea 350-500 mm", "Spring wheat 450-650 mm"],
-      includesNitrogenFixingLegume: true,
-      unknowns: [],
-      plain: { whatChanges: "In year 2, field pea goes in instead of spring wheat.", frost: null, water: null, nitrogen: null },
-    },
+    { crop: "flax", isTheTip: true, history: null, why: "Some grain diseases stay in the straw.", frost: "Flax makes it before frost 9 years out of 10.", water: null, caution: null, chooseIf: "If the field is tired of grain, take flax.", sources: ["NASA POWER", "C6"] },
   ],
+  sow: "Sow flax in spring 2027.",
+  before: "Talk to an agronomist.",
+  firstStep: "Try flax on one field first in 2027.",
   ...buildFixedParts(),
 };
+const good = "Our tip: flax in 2027.\n- flax: 9 years out of 10 [NASA POWER, C6].";
 
 describe("checkSummary", () => {
-  it("passes a summary that only reuses numbers and sources from the facts", () => {
-    expect(checkSummary("- Add a legume: fits in 41 of 45 years [NASA POWER]. Field pea needs 350-500 mm [C1].", facts)).toEqual([]);
+  it("passes a summary that only reuses numbers, crops and sources from the facts", () => {
+    expect(checkSummary(good, facts)).toEqual([]);
+    expect(checkSummary(good.replace(", C6]", "; C6, C3]"), facts)).toEqual([]);
   });
-  it("accepts several known sources in one bracket", () => {
-    expect(checkSummary("Water values [C1, C3; NASA POWER].", facts)).toEqual([]);
+  it("rejects a new number, a new crop, a link and an unknown source", () => {
+    expect(checkSummary(good + " Yield up 15%.", facts)[0]).toMatch(/numbers not in the facts: 15/);
+    expect(checkSummary(good + " Or sow peas.", facts)[0]).toMatch(/crop that is not in the facts: peas/);
+    const p = checkSummary(good + " See [Wikipedia] and https://example.com", facts).join(" ");
+    expect(p).toMatch(/web link/);
+    expect(p).toMatch(/unknown sources: Wikipedia/);
   });
-  it("rejects a new number", () => {
-    expect(checkSummary("- Add a legume: yield up 15%.", facts)[0]).toMatch(/numbers not in the facts: 15/);
-  });
-  it("rejects an unknown source and a link", () => {
-    const p = checkSummary("See [Wikipedia] and https://example.com", facts);
-    expect(p.join(" ")).toMatch(/web link/);
-    expect(p.join(" ")).toMatch(/unknown sources: Wikipedia/);
+  it("rejects wrong odds, odds in words, a turned tip, promises and a lost option line", () => {
+    expect(checkSummary(good.replace("9 years", "8 years"), facts).join()).toMatch(/wrong or no odds for flax/);
+    expect(checkSummary(good.replace("9 years", "6 years"), facts).join()).toMatch(/not in the facts: 6/); // C6 is a tag, not a number
+    expect(checkSummary(good.replace("9 years out of 10", "nine years out of ten"), facts).join()).toMatch(/words instead of digits/);
+    expect(checkSummary(good + " You will earn more.", facts).join()).toMatch(/yield or money/);
+    expect(checkSummary(good.replace("flax in", "canola, not flax, in"), facts).join()).toMatch(/does not name the tip/);
+    expect(checkSummary(good.split("\n")[0]!, facts).join()).toMatch(/leaves out an option/);
   });
   it("rejects an empty answer", () => {
-    expect(checkSummary("  ", facts)).toContain("empty");
+    expect(checkSummary("  ", facts)).toEqual(["is empty"]);
   });
-});
-
-describe("Russian summaries", () => {
   it("joins digit groups written with a space, so 1 000 counts as 1000", () => {
     expect(joinDigitGroups("600-1 000 мм")).toBe("600-1000 мм");
     expect(joinDigitGroups("41 из 45 лет")).toBe("41 из 45 лет");
   });
-  it("accepts a Russian line that reuses the facts' numbers and tags", () => {
-    const ru: SummaryFacts = { ...facts, language: "ru", ...buildFixedParts("ru") };
-    expect(checkSummary("- Добавить бобовую: подходит в 41 из 45 лет [NASA POWER]. Горох: 350-500 мм [C1].", ru)).toEqual([]);
-  });
-  it("keeps the source tags the same in both languages", () => {
+  it("keeps the source tags the same in all languages", () => {
     expect(buildFixedParts("ru").sources).toEqual(buildFixedParts("en").sources);
   });
 });

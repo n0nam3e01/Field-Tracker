@@ -19,9 +19,8 @@ import ui from "@/components/ui.module.css";
 import { CROP_BY_ID } from "@/lib/crops/crops";
 import { frostFreeByYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates as computeFrostDates } from "@/lib/crops/frostDates";
-import { buildOptions } from "@/lib/crops/rotation";
-import { PLAIN } from "@/lib/ai/plain";
-import { pickSuggestion } from "@/lib/ai/summary";
+import { nextSpring, planNext } from "@/lib/crops/rotation";
+import { cropCase } from "@/lib/ai/plain";
 import { cropName, outOf10, placeLabel, plural } from "@/lib/i18n/format";
 import { copy, useLang } from "@/lib/i18n/lang";
 import { monthStrip } from "@/lib/indices/months";
@@ -70,7 +69,7 @@ const T = copy(
     noSeason: (y: number) => `There is no full season for ${y}, so the latest one is shown.`,
     badCrops: "The crops in this link could not be read. Choose yours.",
     skip: "Skip to the village search",
-    shareCrops: (place: string, tip: string) => `${place}. ${tip}`,
+    shareCrops: (place: string, y: number, tip: string, other: string[]) => `${place}: sow ${tip} in spring ${y}${other.length ? `, or ${other.join(" or ")}` : ""}.`,
     shareSowing: (place: string, crop: string, a: string, b: string, x: number) => `${place}: ${crop} is best sown ${a} – ${b}, ${x} years out of 10 without frost.`,
   },
   {
@@ -105,7 +104,7 @@ const T = copy(
     noSeason: (y: number) => `За ${y} год полного сезона нет, показан последний.`,
     badCrops: "Культуры из ссылки не открылись. Выберите свои.",
     skip: "К поиску села",
-    shareCrops: (place: string, tip: string) => `${place}. ${tip}`,
+    shareCrops: (place: string, y: number, tip: string, other: string[]) => `${place}. Весной ${y} года посеять: ${tip}${other.length ? `. Другие варианты: ${other.join(", ")}` : ""}.`,
     shareSowing: (place: string, crop: string, a: string, b: string, x: number) => `${place}: ${crop} — лучше сеять ${a} – ${b}, ${x} ${plural("ru", x, ["год", "года", "лет"])} из 10 без заморозка.`,
   },
   {
@@ -140,7 +139,7 @@ const T = copy(
     noSeason: (y: number) => `${y} жылдың толық маусымы жоқ, соңғысы көрсетілді.`,
     badCrops: "Сілтемедегі дақылдар ашылмады. Өзіңіздікін таңдаңыз.",
     skip: "Ауыл іздеуге өту",
-    shareCrops: (place: string, tip: string) => `${place}. ${tip}`,
+    shareCrops: (place: string, y: number, tip: string, other: string[]) => `${place}. ${y} жылдың көктемінде егу: ${tip}${other.length ? `. Басқа нұсқалар: ${other.join(", ")}` : ""}.`,
     shareSowing: (place: string, crop: string, a: string, b: string, x: number) => `${place}: ${crop} — егуге ең жақсы мерзім ${a} – ${b}, 10 жылдың ${x} жылы үсіксіз.`,
   },
 );
@@ -179,7 +178,7 @@ export default function Page() {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{ key: string; result: Load<PowerSeries> } | null>(null);
   const [tab, setTab] = useState<Tab>("season");
-  const [rotation, setRotation] = useState<RotationInput>({ years: Array<string | null>(ROTATION_YEARS).fill(null), priority: "soil", days: {} });
+  const [rotation, setRotation] = useState<RotationInput>({ years: Array<string | null>(ROTATION_YEARS).fill(null), days: {} });
   const [sowing, setSowing] = useState<SowingInput>({ sow: null, crop: null });
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -209,11 +208,16 @@ export default function Page() {
     setAskedYear(year);
     const rot = (q.get("rotation") ?? "").split(",");
     const ownCrops = rot.length === ROTATION_YEARS && rot.every((id) => Object.hasOwn(CROP_BY_ID, id));
+    // The crops belong to calendar years ("from" is the first one). A link from an older season moves them back and
+    // leaves the newest years open, so last year's wheat never turns into this year's.
+    const from = int("from", 2000, 2100);
+    const late = from === null ? 0 : Math.max(0, nextSpring(new Date().toISOString()) - ROTATION_YEARS - from);
+    const known: (string | null)[] = [...rot.slice(late), ...Array<null>(Math.min(late, ROTATION_YEARS)).fill(null)];
     const asked = q.get("crop");
     const crop = asked && Object.hasOwn(CROP_BY_ID, asked) ? asked : null;
     const days = int("days", DAYS_MIN, DAYS_MAX);
     const daysOf = crop ?? (ownCrops ? rot.find((id) => id !== "fallow") : null) ?? "wheat";
-    setRotation((r) => ({ ...r, ...(ownCrops ? { years: rot } : {}), ...(days ? { days: { ...r.days, [daysOf]: days } } : {}) }));
+    setRotation((r) => ({ ...r, ...(ownCrops ? { years: known } : {}), ...(days ? { days: { ...r.days, [daysOf]: days } } : {}) }));
     setSowing({ sow: int("sow", SOW_MIN, SOW_MAX), crop });
     setBadCrops(q.has("rotation") && !ownCrops);
     const view = q.get("tab");
@@ -333,7 +337,10 @@ export default function Page() {
       if (field.name) q.set("name", field.name);
     } else q.set("place", selected);
     if (seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
-    if (rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
+    if (data && rotation.years.every((y) => y !== null)) {
+      q.set("rotation", rotation.years.join(","));
+      q.set("from", String(nextSpring(data.end) - ROTATION_YEARS));
+    }
     if (sowing.crop) q.set("crop", sowing.crop);
     if (sowing.sow !== null) q.set("sow", String(sowing.sow));
     const daysOf = sowing.crop ?? rotation.years.find((y) => y && y !== "fallow") ?? "wheat";
@@ -341,7 +348,7 @@ export default function Page() {
     if (tab !== "season") q.set("tab", tab);
     // Plain commas keep the link readable (?rotation=wheat,wheat,barley); they are allowed in a query string.
     return q.toString().replace(/%2C/g, ",");
-  }, [selected, example, field, seasonYear, summary?.year, rotation, sowing, tab]);
+  }, [selected, example, field, seasonYear, summary?.year, rotation, sowing, tab, data]);
   // A new place, a new tab or leaving the latest season is a step the Back button undoes; stepping on through the
   // years, a crop or a date only updates the address.
   const stepRef = useRef<string | null>(null);
@@ -513,17 +520,16 @@ export default function Page() {
   // What is sent is what is on screen: the season, the crop tip or the sowing dates.
   const shareText = useMemo(() => {
     if (!summary || !verdict) return "";
-    if (tab === "crops" && ffy.length && rotation.years.every((y) => y !== null)) {
-      const options = buildOptions(rotation.years as string[], "soil", ffy, rotation.days);
-      const i = pickSuggestion(options, "soil");
-      const c = i === null ? null : options[i]!.change;
-      if (c) return t.shareCrops(placeName, PLAIN[lang].howToTry(c.index + 1, c.to.crop, c.from.crop));
+    if (tab === "crops" && data && ffy.length && rotation.years.every((y) => y !== null)) {
+      const plan = planNext(rotation.years as string[], nextSpring(data.end), ffy, rotation.days);
+      const names = plan.options.map((o) => cropCase(lang, o.fit.crop, "nom"));
+      if (names.length) return t.shareCrops(placeName, plan.year, names[0]!, names.slice(1));
     }
     const sow = tab === "sowing" ? resolveSowing(ffy, sowing, rotation.years, rotation.days) : null;
     if (sow) return t.shareSowing(placeName, cropName(lang, sow.crop).toLowerCase(), formatDoy(sow.best.from, lang), formatDoy(sow.best.to, lang), outOf10(sow.best.ok, sow.best.total));
     return t.share(placeName, summary.year, verdict.title);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- verdict and t follow lang and summary
-  }, [tab, summary, rotation, sowing, ffy, lang, placeName]);
+  }, [tab, summary, rotation, sowing, ffy, lang, placeName, data]);
   useEffect(() => {
     document.title = summary && !example ? `${placeName}, ${summary.year} – Field Tracker` : "Field Tracker";
   }, [summary, example, placeName]);

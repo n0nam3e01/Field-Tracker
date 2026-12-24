@@ -3,14 +3,15 @@
 import { useMemo } from "react";
 import type { FrostFreeYear } from "@/lib/crops/frost";
 import { formatDoy } from "@/lib/crops/frostDates";
-import { buildOptions, type RotationOption } from "@/lib/crops/rotation";
-import { CROP_BY_ID, SOURCES } from "@/lib/crops/crops";
+import { nextSpring, planNext } from "@/lib/crops/rotation";
+import { SOURCES } from "@/lib/crops/crops";
+import { cropCase, optionText } from "@/lib/ai/plain";
 import { formatWindow } from "@/lib/indices/format";
 import type { SeasonSummary } from "@/lib/indices/threats";
 import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
 import { copy, useLang } from "@/lib/i18n/lang";
-import { cropName, fullDate, OPTION_DISPLAY_TITLE, placeLabel, yearsRu } from "@/lib/i18n/format";
+import { cropName, fullDate, placeLabel, yearsRu } from "@/lib/i18n/format";
 import { LEVEL_WORD, seasonHeadline, threatCompareText, threatTitle, threatValueText, threatVerdict } from "./ThreatCard";
 import type { RotationInput } from "./RotationSection";
 import { resolveSowing, type SowingInput } from "./SowingCheck";
@@ -26,8 +27,8 @@ interface SourceDates {
   soilDownloaded: string | null;
   soil: boolean;
   live: string | null;
-  fao: string;
-  sask: string;
+  /** Every source the crop advice rests on, with the date it was read. */
+  crops: string[];
 }
 
 const T = copy(
@@ -48,11 +49,10 @@ const T = copy(
     autumn: (med: string, p9: string) => `First autumn frost: usually after ${med}; in 9 of 10 years after ${p9}.`,
     sowResult: (sow: string, days: number, harvest: string, ok: number, total: number, period: string) =>
       `Sow ${sow}, ${days} days to harvest (${harvest}): no frost in ${ok} of ${total} years (${period}).`,
-    rotTitle: "Crop rotations compared",
-    fits: (n: number | null, total: number, atMost: boolean) =>
-      n === null ? "Days between frosts: not known" : `Enough days for every crop: ${atMost ? "up to " : ""}${n} of ${total} years`,
-    water: { less: "Less water than now", "about the same": "Same water as now", more: "More water than now", unknown: "Water need: not known" },
-    n: (yes: boolean): string => (yes ? "Adds nitrogen (legume)" : "No added nitrogen"),
+    rotTitle: (y: number) => `What to sow in spring ${y}`,
+    grew: (list: string) => `Last three years: ${list}.`,
+    noOption: "The crops the tool advises make it before frost here in fewer than 5 years out of 10.",
+    exact: (n: number, total: number, days: number) => `${n} of ${total} years without frost, ${days} days to harvest.`,
     askTitle: "Questions to ask",
     asks: [
       "Is 0 °C the right frost limit for these varieties? Many survive a light frost.",
@@ -70,8 +70,7 @@ const T = copy(
     sourcesTitle: "Sources",
     sources: (s: SourceDates): string[] => [
       `NASA POWER (power.larc.nasa.gov), NASA model estimate for the area around the point (${s.models}): daily minimum temperature and rainfall (T2M_MIN, PRECTOTCORR)${s.soil ? ", root-zone soil moisture (GWETROOT)" : ""}, ${s.start} to ${s.end}. Downloaded ${s.downloaded}${s.soilDownloaded ? ` (soil moisture ${s.soilDownloaded})` : ""}${s.live ? `; the latest days fetched ${s.live}` : ""}.`,
-      `FAO Crop Water Information: crop growing days and water need (guide values), checked ${s.fao}.`,
-      `Government of Saskatchewan: nitrogen legumes and pulses can add to soil, checked ${s.sask}.`,
+      ...s.crops.map((x) => `Crops: ${x}.`),
     ],
     link: "Reopen this view:",
   },
@@ -92,11 +91,10 @@ const T = copy(
     autumn: (med: string, p9: string) => `Первый осенний заморозок: обычно после ${med}; в 9 годах из 10 — после ${p9}.`,
     sowResult: (sow: string, days: number, harvest: string, ok: number, total: number, period: string) =>
       `Посев ${sow}, ${days} дн. до уборки (${harvest}): без заморозков в ${ok} из ${total} ${yearsRu(total)} (${period}).`,
-    rotTitle: "Сравнение севооборотов",
-    fits: (n: number | null, total: number, atMost: boolean) =>
-      n === null ? "Заморозки: неизвестно" : `Без заморозка от посева до уборки: ${atMost ? "не больше чем в " : "в "}${n} из ${total} ${yearsRu(total)}`,
-    water: { less: "Меньше воды, чем сейчас", "about the same": "Воды столько же", more: "Больше воды, чем сейчас", unknown: "Потребность в воде: неизвестно" },
-    n: (yes: boolean) => (yes ? "Даёт азот (бобовая)" : "Азот не даёт"),
+    rotTitle: (y: number) => `Что посеять весной ${y} года`,
+    grew: (list: string) => `Последние три года: ${list}.`,
+    noOption: "Культуры, которые советует приложение, успевают здесь до заморозка меньше чем в 5 годах из 10.",
+    exact: (n: number, total: number, days: number) => `Без заморозка ${n} из ${total} ${yearsRu(total)}, ${days} дн. до уборки.`,
     askTitle: "Что спросить",
     asks: [
       "Верна ли граница заморозка 0 °C для этих сортов? Многие переносят лёгкий заморозок.",
@@ -114,8 +112,7 @@ const T = copy(
     sourcesTitle: "Источники",
     sources: (s: SourceDates) => [
       `NASA POWER (power.larc.nasa.gov), расчёт NASA по модели для округи вокруг точки (${s.models}): минимальная температура и осадки по дням (T2M_MIN, PRECTOTCORR)${s.soil ? ", влажность почвы у корней (GWETROOT)" : ""}, с ${s.start} по ${s.end}. Загружено ${s.downloaded}${s.soilDownloaded ? ` (влажность почвы — ${s.soilDownloaded})` : ""}${s.live ? `; последние дни подгружены ${s.live}` : ""}.`,
-      `FAO Crop Water Information (ФАО ООН): сколько дней растут культуры и сколько воды им нужно (справочно), проверено ${s.fao}.`,
-      `Правительство Саскачевана: сколько азота могут дать бобовые, проверено ${s.sask}.`,
+      ...s.crops.map((x) => `О культурах: ${x}.`),
     ],
     link: "Открыть снова:",
   },
@@ -136,11 +133,10 @@ const T = copy(
     autumn: (med: string, p9: string) => `Күзгі алғашқы үсік: әдетте — ${med}; 10 жылдың 9-ында ең ерте — ${p9}.`,
     sowResult: (sow: string, days: number, harvest: string, ok: number, total: number, period: string) =>
       `Егу: ${sow}, жинауға дейін ${days} күн (${harvest}): ${total} жылдың ${ok} жылында үсік болмады (${period}).`,
-    rotTitle: "Ауыспалы егістерді салыстыру",
-    fits: (n: number | null, total: number, atMost: boolean) =>
-      n === null ? "Үсік: белгісіз" : `Егуден жинауға дейін үсіксіз: ${total} жылдың ${atMost ? "ең көбі " : ""}${n} жылында`,
-    water: { less: "Қазіргіден су азырақ", "about the same": "Су шамамен бірдей", more: "Қазіргіден су көбірек", unknown: "Су қажеттілігі: белгісіз" },
-    n: (yes: boolean) => (yes ? "Азот береді (бұршақ тұқымдас)" : "Азот бермейді"),
+    rotTitle: (y: number) => `${y} жылдың көктемінде не егу керек`,
+    grew: (list: string) => `Соңғы үш жыл: ${list}.`,
+    noOption: "Құрал ұсынатын дақылдар мұнда үсікке дейін 10 жылдың 5 жылынан азында үлгереді.",
+    exact: (n: number, total: number, days: number) => `${total} жылдың ${n} жылында үсіксіз, жинауға дейін ${days} күн.`,
     askTitle: "Не сұрау керек",
     asks: [
       "0 °C үсік шегі бұл сорттар үшін дұрыс па? Көбі әлсіз үсікке шыдайды.",
@@ -158,8 +154,7 @@ const T = copy(
     sourcesTitle: "Дереккөздер",
     sources: (s: SourceDates) => [
       `NASA POWER (power.larc.nasa.gov), нүкте маңындағы аумаққа арналған NASA модельдік есебі (${s.models}): күн сайынғы ең төмен температура мен жауын-шашын (T2M_MIN, PRECTOTCORR)${s.soil ? ", тамыр маңындағы топырақ ылғалы (GWETROOT)" : ""}, кезең: ${s.start} – ${s.end}. Жүктелген күні: ${s.downloaded}${s.soilDownloaded ? ` (топырақ ылғалы — ${s.soilDownloaded})` : ""}${s.live ? `; соңғы күндер қосылған күні: ${s.live}` : ""}.`,
-      `FAO Crop Water Information (БҰҰ ФАО): дақылдардың өсу күндері және су қажеттілігі (анықтамалық), тексерілді ${s.fao}.`,
-      `Саскачеван үкіметі: бұршақ тұқымдастар қанша азот бере алады, тексерілді ${s.sask}.`,
+      ...s.crops.map((x) => `Дақылдар туралы: ${x}.`),
     ],
     link: "Қайта ашу:",
   },
@@ -181,9 +176,9 @@ export function PrintSheet({ series, summary, ffy, sowing, rotation, url }: Prop
   const t = T[lang];
   const sow = useMemo(() => resolveSowing(ffy, sowing, rotation.years, rotation.days), [ffy, sowing, rotation.years, rotation.days]);
   const chosenKey = rotation.years.every((y) => y !== null) ? rotation.years.join(",") : null;
-  const options: RotationOption[] | null = useMemo(
-    () => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), rotation.priority, ffy, rotation.days) : null),
-    [chosenKey, rotation.priority, rotation.days, ffy],
+  const plan = useMemo(
+    () => (chosenKey && ffy.length ? planNext(chosenKey.split(","), nextSpring(series.end), ffy, rotation.days) : null),
+    [chosenKey, rotation.days, ffy, series.end],
   );
   const period = ffy.length ? `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}` : "";
   const cell = cellSizeKm(series.lat);
@@ -200,8 +195,7 @@ export function PrintSheet({ series, summary, ffy, sowing, rotation, url }: Prop
     soilDownloaded:
       series.soil && series.soilSource && series.soilSource.downloaded !== series.source.downloaded ? isoDate(series.soilSource.downloaded) : null,
     live: series.liveUpdate ? isoDate(series.liveUpdate.downloaded) : null,
-    fao: isoDate(SOURCES.C1.read),
-    sask: [...new Set([SOURCES.C3.read, SOURCES.C4.read])].map(isoDate).join(", "),
+    crops: Object.values(SOURCES).map((x) => `${x.title}, ${isoDate(x.read)}`),
   });
 
   return (
@@ -249,21 +243,16 @@ export function PrintSheet({ series, summary, ffy, sowing, rotation, url }: Prop
         </>
       )}
 
-      {options && (
+      {plan && (
         <>
-          <h2>{t.rotTitle}</h2>
+          <h2>{t.rotTitle(plan.year)}</h2>
+          <p>{t.grew(plan.history.map((c, i) => `${plan.year - plan.history.length + i}: ${cropCase(lang, c, "nom")}`).join(", "))} {!plan.options.length && t.noOption}</p>
           <ol>
-            {options.map((o) => {
-              // Same rule as the chips on screen: the crop that fits in the fewest years; "up to" when a crop has no days.
-              const crops = o.evaluation.fits.filter((f) => f.crop.group !== "fallow");
-              const known = crops.filter((f) => f.fitsYears !== null).map((f) => f.fitsYears!);
-              const worst = known.length ? Math.min(...known) : null;
+            {plan.options.map((o) => {
+              const s = optionText(lang, o, plan);
               return (
-                <li key={o.kind}>
-                  <strong>{OPTION_DISPLAY_TITLE[lang][o.kind]}</strong>: {o.cropIds.map((id) => cropName(lang, CROP_BY_ID[id]!)).join(" → ")}
-                  <br />
-                  {t.fits(worst, ffy.length, known.length < crops.length)} · {o.kind === "current" ? "" : `${t.water[o.water]} · `}
-                  {t.n(o.evaluation.legumes.length > 0)}
+                <li key={o.fit.crop.id}>
+                  <strong>{cropName(lang, o.fit.crop)}</strong>: {s.why} {t.exact(o.fit.fitsYears!, o.fit.totalYears, o.fit.days!)} {[s.water, s.caution, s.also].filter(Boolean).join(" ")}
                 </li>
               );
             })}

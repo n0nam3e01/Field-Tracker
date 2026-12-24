@@ -6,7 +6,7 @@ import { monthStrip } from "./months";
 import { median } from "./rank";
 import { bestSowing, frostFreeByYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
-import { evaluate } from "@/lib/crops/rotation";
+import { fitOf } from "@/lib/crops/rotation";
 
 /**
  * Expected values were computed independently in Python, directly from the raw POWER JSON in data/
@@ -43,11 +43,18 @@ describe("latest season on the cached NASA POWER data matches the Python cross-c
  * scripts/check_best_sowing.py (straight from daily T2M_MIN) on 2026-12-24.
  */
 const FROST_FREE = {
-  astana: { median: 140, min: 101, max: 181, wheat: 31, pea: 44, lentil: 7, sunflower: 27, sowWheat: 143 },
-  kokshetau: { median: 140, min: 101, max: 161, wheat: 33, pea: 45, lentil: 4, sunflower: 28, sowWheat: 145 },
-  kostanay: { median: 141, min: 102, max: 189, wheat: 33, pea: 45, lentil: 7, sunflower: 29, sowWheat: 140 },
-  petropavl: { median: 135, min: 103, max: 164, wheat: 33, pea: 45, lentil: 3, sunflower: 26, sowWheat: 145 },
+  astana: { median: 140, min: 101, max: 181, ok120: 31, sowWheat: 143 },
+  kokshetau: { median: 140, min: 101, max: 161, ok120: 33, sowWheat: 145 },
+  kostanay: { median: 141, min: 102, max: 189, ok120: 33, sowWheat: 140 },
+  petropavl: { median: 135, min: 103, max: 164, ok120: 33, sowWheat: 145 },
 } as const;
+/** Years of 45 without frost for the advised crops' middle days: 110, 100, 108, 94, 105, 80. */
+const CROP_YEARS: Record<string, Record<string, number>> = {
+  astana: { wheat: 38, oats: 43, sunflower: 40, pea: 44, lentil: 41, buckwheat: 45 },
+  kokshetau: { wheat: 39, oats: 43, sunflower: 40, pea: 45, lentil: 41, buckwheat: 45 },
+  kostanay: { wheat: 40, oats: 44, sunflower: 41, pea: 45, lentil: 42, buckwheat: 45 },
+  petropavl: { wheat: 39, oats: 43, sunflower: 40, pea: 44, lentil: 40, buckwheat: 45 },
+};
 
 describe("frost-free season and crop fit on cached data match the Python cross-check", () => {
   for (const [id, e] of Object.entries(FROST_FREE)) {
@@ -56,10 +63,10 @@ describe("frost-free season and crop fit on cached data match the Python cross-c
       const ffy = frostFreeByYear(s);
       const lens = ffy.map((y) => y.frostFreeDays);
       expect([lens.length, median(lens), Math.min(...lens), Math.max(...lens)]).toEqual([45, e.median, e.min, e.max]);
-      const fits = evaluate(["wheat", "pea", "lentil", "sunflower"], ffy).fits.map((f) => f.fitsYears);
-      expect(fits).toEqual([e.wheat, e.pea, e.lentil, e.sunflower]);
+      const fits = Object.keys(CROP_YEARS[id]!).map((c) => fitOf(c, ffy).fitsYears);
+      expect(fits).toEqual(Object.values(CROP_YEARS[id]!));
       const best = bestSowing(ffy, 120)!;
-      expect([best.sow, best.ok]).toEqual([e.sowWheat, e.wheat]);
+      expect([best.sow, best.ok]).toEqual([e.sowWheat, e.ok120]);
       expect(best.from <= best.sow && best.sow <= best.to).toBe(true);
     });
   }
