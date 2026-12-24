@@ -56,7 +56,7 @@ describe("seasonIndicesByYear", () => {
     series.prcp[500] = null; // inside the 2021 season: 2021 is skipped
     const r = seasonIndicesByYear(series);
     expect(r.map((x) => x.year)).toEqual([2020]);
-    expect(r[0]).toEqual({ year: 2020, cdd: 183, fd: 183, soil: null });
+    expect(r[0]).toEqual({ year: 2020, rain: 0, hot: 0, cdd: 183, fd: 183, soil: null });
   });
   it("averages root-zone soil wetness over the season when present", () => {
     const days = 366;

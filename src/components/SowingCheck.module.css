@@ -5,30 +5,36 @@
 .risky { color: var(--watch); }
 .safe { color: var(--go-ink); }
 
-/* Timeline 1 Mar – 30 Nov: striped = frost possible, solid = sowing to harvest. */
+/* Timeline 1 Apr – 30 Nov: striped = frost possible, solid = sowing to harvest. */
 .track { position: relative; height: 44px; border-radius: var(--radius-sm); background: var(--track); overflow: hidden; touch-action: pan-y; }
-.risk { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--watch) 0 2px, var(--watch-bg) 2px 9px); opacity: 0.75; }
+.risk { position: absolute; top: 0; bottom: 0; background: var(--stripes-watch); }
 .window {
   position: absolute; top: 7px; bottom: 7px; min-width: 40px;
   border-radius: var(--radius-pill); background: var(--go); color: var(--go-text);
   cursor: grab; touch-action: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 17px;
+  container-type: size;
 }
+.window b { font-size: var(--step--1); white-space: nowrap; pointer-events: none; }
+@container (max-width: 96px) { .window b { display: none; } }
 .window:active { cursor: grabbing; }
 .grip { position: absolute; top: 50%; left: 8px; width: 4px; height: 14px; margin-top: -7px; border-radius: 2px; background: currentColor; opacity: 0.7; }
 .gripEnd { left: auto; right: 8px; }
-.ticks { position: relative; height: 1.5em; margin-top: var(--space-1); font-size: var(--step--1); color: var(--muted); }
-.ticks span { position: absolute; transform: translateX(-50%); }
+/* Whole months between thin lines, so a date reads against its own month. */
+.ticks { display: flex; margin-top: var(--space-1); font-size: var(--step--1); color: var(--muted); }
+.ticks span { flex: none; overflow: hidden; border-left: 1px solid var(--control-border); text-align: center; }
+.ticks span:first-child { border-left: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); color: var(--muted); font-size: var(--step--1); }
 .legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .legend i { width: 20px; height: 12px; border-radius: 3px; }
-.keyRisk { background: repeating-linear-gradient(135deg, var(--watch) 0 2px, var(--watch-bg) 2px 6px); }
+.keyRisk { background: var(--stripes-watch); }
 .keyWindow { background: var(--go); }
 
 .controls { display: grid; gap: var(--space-2); }
-.control { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; }
+.control { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; }
 .control > span:first-child { min-width: 0; }
 .stepper { display: flex; align-items: center; gap: var(--space-1); flex: none; }
-.stepper strong { min-width: 6.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper strong { min-width: 5.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .dates { display: grid; gap: var(--space-2); margin: 0; }
 .dates div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); }
 .dates dt { color: var(--muted); }

@@ -2,7 +2,7 @@
 
 import { Dots } from "./Dots";
 import { Hint } from "./Hint";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { CROP_BY_ID, CROPS, SOURCES, type SourceTag } from "@/lib/crops/crops";
 import type { FrostFreeYear } from "@/lib/crops/frost";
 import { buildOptions, daysFor, WATER_SAME_MM, type CropFit, type FarmerDays, type OptionKind, type Priority, type RotationOption } from "@/lib/crops/rotation";
@@ -30,8 +30,6 @@ export interface RotationInput {
 /** Starting example so the comparison shows at once; labelled "Example" until the farmer changes a crop. */
 export const EXAMPLE_ROTATION = ["wheat", "wheat", "barley"];
 
-const PRIORITY_IDS: Priority[] = ["soil", "water"];
-
 const MIN_DAYS = 30;
 const MAX_DAYS = 365;
 
@@ -41,7 +39,6 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const T = copy(
   {
-    priority: { soil: "Improve soil", water: "Save water" } as Record<Priority, string>,
     title: OPTION_DISPLAY_TITLE.en,
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
     days: "days",
@@ -169,7 +166,6 @@ const T = copy(
     kgNha: "kg N/ha",
   },
   {
-    priority: { soil: "Улучшить почву", water: "Сэкономить воду" } as Record<Priority, string>,
     title: OPTION_DISPLAY_TITLE.ru,
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
     days: "дней",
@@ -297,7 +293,6 @@ const T = copy(
     kgNha: "кг N/га",
   },
   {
-    priority: { soil: "Топырақты жақсарту", water: "Суды үнемдеу" } as Record<Priority, string>,
     title: OPTION_DISPLAY_TITLE.kk,
     source: (tag: string, title: string) => `Дереккөз ${tag}: ${title}`,
     days: "күн",
@@ -442,9 +437,12 @@ const range = (r: readonly [number, number], unit: string) => `${r[0]}–\u2060$
 const B = copy(
   {
     you: "What do you sow, year by year?",
-    example: "This is an example. Put in your own crops.",
-    goal: "What matters more?",
+    example: "An example is filled in. Put in your own crops and the tip will change.",
     advice: "Our tip",
+    exampleAdvice: "Example of a tip",
+    exampleNow: "Example",
+    mine: "These are my crops",
+    gain: (n: number, now: number) => `It gets caught by frost less often: ${n} years out of 10 without frost instead of ${now}.`,
     keep: "Keep your rotation as it is",
     keepWhy: "Our rules found no swap that fits your goal without a loss. Ask an agronomist before changing it.",
     now: "Now",
@@ -467,9 +465,12 @@ const B = copy(
   },
   {
     you: "Что вы сеете по годам?",
-    example: "Это пример. Поставьте свои культуры.",
-    goal: "Что важнее?",
+    example: "Здесь стоит пример. Поставьте свои культуры — совет изменится.",
     advice: "Наш совет",
+    exampleAdvice: "Пример совета",
+    exampleNow: "Пример",
+    mine: "Да, это мои культуры",
+    gain: (n: number, now: number) => `Реже попадает под заморозок: без него ${n} ${plural("ru", n, ["год", "года", "лет"])} из 10 вместо ${now}.`,
     keep: "Оставьте севооборот как есть",
     keepWhy: "По нашим правилам нет замены, которая подходит под вашу цель и ничего не ухудшает. Прежде чем менять, спросите агронома.",
     now: "Сейчас",
@@ -492,9 +493,12 @@ const B = copy(
   },
   {
     you: "Жылдар бойынша не егесіз?",
-    example: "Бұл — мысал. Өз дақылдарыңызды қойыңыз.",
-    goal: "Не маңыздырақ?",
+    example: "Мұнда мысал тұр. Өз дақылдарыңызды қойыңыз, кеңес өзгереді.",
     advice: "Біздің кеңес",
+    exampleAdvice: "Кеңес мысалы",
+    exampleNow: "Мысал",
+    mine: "Иә, бұл менің дақылдарым",
+    gain: (n: number, now: number) => `Үсікке сирек ұшырайды: 10 жылдың ${now} орнына ${n} жылы үсіксіз.`,
     keep: "Ауыспалы егісті сол күйінде қалдырыңыз",
     keepWhy: "Ережелеріміз бойынша мақсатыңызға сай, ештеңені нашарлатпайтын ауыстыру жоқ. Өзгертпес бұрын агрономнан сұраңыз.",
     now: "Қазір",
@@ -577,6 +581,7 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
   const nameOf = (o: RotationOption) => (o.change ? `${cn(o.change.to.crop)} ${b.onYear(o.change.index + 1)}` : b.now);
   // Best frost number of the row gets the strong colour only when it really beats "now".
   const nowFrost = options ? frostOf(options[0]!) : null;
+  const tipFrost = tip ? frostOf(tip) : null;
 
   return (
     <div className={ui.stack}>
@@ -596,14 +601,7 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
             </label>
           ))}
         </div>
-        <div className={styles.goal} role="group" aria-labelledby="goal">
-          <span id="goal">{b.goal}</span>
-          <span className={ui.seg}>
-            {PRIORITY_IDS.map((id) => (
-              <button key={id} type="button" className={ui.segItem} aria-pressed={priority === id} onClick={() => onChange({ ...input, priority: id })}>{t.priority[id]}</button>
-            ))}
-          </span>
-        </div>
+        {input.example && <button type="button" className={ui.quiet} onClick={() => onChange({ ...input, example: false })}>{b.mine}</button>}
       </section>
 
       {series && ffy.length === 0 && <p>{t.noYear}</p>}
@@ -611,26 +609,26 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
       {options && (
         <>
           <section className={ui.card} aria-labelledby="tip" aria-live="polite">
-            <p className={ui.eyebrow}>{b.advice}</p>
+            <p className={ui.eyebrow}>{input.example ? b.exampleAdvice : b.advice}</p>
             <h3 id="tip" className={ui.answer}>{tip ? nameOf(tip) : b.keep}</h3>
             <p className={ui.sub}>
               {tip?.change
                 ? [plain.howToTry(tip.change.index + 1, tip.change.to.crop, tip.change.from.crop),
                    tip.change.to.crop.group === "legume" ? `${plain.nitrogen(tip.change.to.crop)} ${plain.nitrogenMeans}` : null,
-                   plain.water(tip.change.to.crop, tip.change.from.crop, tip.water)].filter(Boolean).join(" ")
+                   plain.water(tip.change.to.crop, tip.change.from.crop, tip.water),
+                   tipFrost && nowFrost && outOf10(tipFrost.n, tipFrost.total) > outOf10(nowFrost.n, nowFrost.total) ? b.gain(outOf10(tipFrost.n, tipFrost.total), outOf10(nowFrost.n, nowFrost.total)) : null].filter(Boolean).join(" ")
                 : b.keepWhy}
             </p>
           </section>
 
           <section aria-labelledby="compare">
             <h3 id="compare" className={styles.q}>{b.compare}</h3>
-            <table className={styles.board}>
-              <colgroup>{options.map((o, i) => <col key={o.kind} data-tip={i === pick || undefined} />)}</colgroup>
+            <table className={styles.board} style={{ "--cols": options.length, "--tip": pick ?? -1 } as CSSProperties}>
               <thead>
                 <tr>
                   {options.map((o) => (
                     <th key={o.kind} scope="col">
-                      {o.change ? cn(o.change.to.crop) : b.now}
+                      {o.change ? cn(o.change.to.crop) : input.example ? b.exampleNow : b.now}
                       <small>{o.change ? b.onYear(o.change.index + 1) : years.map((id, k) => (k ? cn(CROP_BY_ID[id!]!).toLowerCase() : cn(CROP_BY_ID[id!]!))).join(", ")}</small>
                     </th>
                   ))}

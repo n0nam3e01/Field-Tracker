@@ -48,6 +48,7 @@ export function Hint({ term }: { term: Term }) {
 
   useEffect(() => {
     if (!open) return;
+    pop.current?.focus({ preventScroll: true }); // so a screen reader reads the explanation at once
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
       if (btn.current?.contains(t) || pop.current?.contains(t)) return;
@@ -89,7 +90,7 @@ export function Hint({ term }: { term: Term }) {
         type="button"
         className={styles.q}
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
         aria-label={T[lang].what(g.word)}
         onClick={(e) => {
           // Inside a <summary> the click would also open or close the card.
@@ -102,7 +103,7 @@ export function Hint({ term }: { term: Term }) {
       </button>
       {open &&
         createPortal(
-          <span ref={pop} id={id} role="note" lang={lang} className={`${styles.pop} ${place.sheet ? styles.sheet : ""}`} style={style}>
+          <span ref={pop} id={id} role="dialog" aria-label={g.word} tabIndex={-1} lang={lang} className={`${styles.pop} ${place.sheet ? styles.sheet : ""}`} style={style}>
             <strong>{g.word}.</strong> {g.text}
             {place.sheet && (
               <button type="button" className={ui.quiet} onClick={() => { setPlace(null); btn.current?.focus(); }}>{T[lang].close}</button>

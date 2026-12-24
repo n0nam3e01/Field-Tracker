@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { PowerSeries } from "@/lib/power/types";
 import { rankHigherIsWorse } from "./rank";
-import { markerPosition, riskPosition, ZONES, zoneOf } from "./risk";
+import { markerPosition, riskPosition, valueScale, ZONES, zoneOf } from "./risk";
 import { summarizeSeason } from "./threats";
 
 const load = (id: string) => JSON.parse(readFileSync(new URL(`../../../public/data/${id}.json`, import.meta.url), "utf8")) as PowerSeries;
@@ -37,6 +37,12 @@ describe("risk diagram positions", () => {
           expect(m).toBeGreaterThanOrEqual(0);
           expect(m).toBeLessThanOrEqual(1);
           expect(zoneOf(m)).toBe(th.ranking.level);
+          // The drawn scale is in the measure's own units: ordered edges, and the mark in the zone its word names.
+          const v = valueScale(th);
+          expect(v.watchFrom).toBeLessThanOrEqual(v.unusualFrom);
+          expect(v.usual).toBeLessThanOrEqual(v.watchFrom);
+          const zone = v.marker >= v.unusualFrom ? "unusual" : v.marker >= v.watchFrom ? "watch" : "normal";
+          expect(zone).toBe(th.ranking.level);
         }
       }
     });
@@ -44,14 +50,13 @@ describe("risk diagram positions", () => {
 
   it("Kostanay 2026 is normal on all three, 1998 is watch / unusual / unusual", () => {
     const s = load("kostanay");
+    const old = (x: NonNullable<ReturnType<typeof summarizeSeason>>) => x.threats.filter((t) => ["dry", "frost", "soil"].includes(t.id));
     const now = summarizeSeason(s, 2026)!;
-    console.log("kostanay 2026", now.threats.map((t) => [t.id, t.ranking.value, t.ranking.asBadOrWorse, t.ranking.pastCount, t.ranking.level]));
-    expect(now.threats.map((t) => t.ranking.asBadOrWorse)).toEqual([34, 45, 34]);
-    expect(now.threats.map((t) => t.ranking.level)).toEqual(["normal", "normal", "normal"]);
-    expect(riskPosition(now.threats[1]!.ranking)).toBe(0);
+    expect(old(now).map((t) => t.ranking.asBadOrWorse)).toEqual([34, 45, 34]);
+    expect(old(now).map((t) => t.ranking.level)).toEqual(["normal", "normal", "normal"]);
+    expect(riskPosition(old(now)[1]!.ranking)).toBe(0);
     const y98 = summarizeSeason(s, 1998)!;
-    console.log("kostanay 1998", y98.threats.map((t) => [t.id, t.ranking.value, t.ranking.asBadOrWorse, t.ranking.pastCount, t.ranking.level]));
-    expect(y98.threats.map((t) => t.ranking.level)).toEqual(["watch", "unusual", "unusual"]);
-    expect(y98.threats.map((t) => t.ranking.asBadOrWorse)).toEqual([10, 3, 4]);
+    expect(old(y98).map((t) => t.ranking.level)).toEqual(["watch", "unusual", "unusual"]);
+    expect(old(y98).map((t) => t.ranking.asBadOrWorse)).toEqual([10, 3, 4]);
   });
 });

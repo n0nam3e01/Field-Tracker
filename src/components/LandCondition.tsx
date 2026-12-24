@@ -30,8 +30,6 @@ const T = copy(
     farmland: (all: string, water: string, wind: string) =>
       `All eroded farmland: ${all} thousand ha (by water ${water}, by wind ${wind}).`,
     national: (pct: string) => `All of Kazakhstan: ${pct}% of land degraded (2019).`,
-    noRegion:
-      "Land figures exist only for the saved towns' regions (Akmola, Kostanay, North Kazakhstan), not for your own point (drawn, typed or found in search). Pick a saved town.",
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
   },
   {
@@ -49,8 +47,6 @@ const T = copy(
     farmland: (all: string, water: string, wind: string) =>
       `Все с/х угодья с эрозией: ${all} тыс. га (смыв водой ${water}, выдувание ветром ${wind}).`,
     national: (pct: string) => `Весь Казахстан: ${pct}% земель деградировано (2019).`,
-    noRegion:
-      "Данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для своей точки (нарисованной, введённой или найденной в поиске). Выберите сохранённый город.",
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
   },
   {
@@ -68,8 +64,6 @@ const T = copy(
     farmland: (all: string, water: string, wind: string) =>
       `Эрозияға ұшыраған барлық а/ш алқаптары: ${all} мың га (сумен шайылған ${water}, желмен ұшқан ${wind}).`,
     national: (pct: string) => `Бүкіл Қазақстан: жердің ${pct}%-ы тозған (2019).`,
-    noRegion:
-      "Жер туралы деректер тек сақталған қалалардың облыстары үшін бар (Ақмола, Қостанай, Солтүстік Қазақстан), өз нүктеңіз үшін жоқ (сызылған, енгізілген немесе іздеуден табылған). Сақталған қаланы таңдаңыз.",
     source: (tag: string, title: string) => `Дереккөз ${tag}: ${title}`,
   },
 );
@@ -89,13 +83,7 @@ export function LandCondition({ placeId }: { placeId: string }) {
   const lang = useLang();
   const t = T[lang];
   const regionId = PLACE_REGION[placeId];
-  if (!regionId) {
-    return (
-      <section className={styles.actionsNow}>
-        <p className={styles.compare}>{t.noRegion}</p>
-      </section>
-    );
-  }
+  if (!regionId) return null; // regional figures are known only for the saved towns
   const r = REGION_LAND[regionId];
   const share = erodedArableShare(r);
   const n = (v: number) => num(lang, v);

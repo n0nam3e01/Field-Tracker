@@ -55,8 +55,23 @@ export function frostDays(tmin: number[]): number {
   return tmin.reduce((n, v) => (v < 0 ? n + 1 : n), 0);
 }
 
+/** Total precipitation of the season, whole mm. */
+export function totalRain(prcp: number[]): number {
+  return Math.round(prcp.reduce((a, b) => a + b, 0));
+}
+
+/** Days with a maximum above 30 °C. The cut-off is a team choice for "a hot day", not a crop-damage threshold. */
+export const HOT_ABOVE_C = 30;
+export function hotDays(tmax: number[]): number {
+  return tmax.reduce((n, v) => (v > HOT_ABOVE_C ? n + 1 : n), 0);
+}
+
 export interface SeasonIndices {
   year: number;
+  /** Total precipitation, mm. */
+  rain: number;
+  /** Days above HOT_ABOVE_C. */
+  hot: number;
   cdd: number;
   fd: number;
   /** Mean root-zone soil wetness (GWETROOT, 0-1) over the season, 2 decimals. null if there is no soil data. */
@@ -78,9 +93,10 @@ export function seasonIndicesByYear(series: PowerSeries, win: SeasonWindow = DEF
     if (!r) continue;
     const prcp = sliceComplete(series.prcp, r);
     const tmin = sliceComplete(series.tmin, r);
-    if (!prcp || !tmin) continue;
+    const tmax = sliceComplete(series.tmax, r);
+    if (!prcp || !tmin || !tmax) continue;
     const soil = series.soil ? sliceComplete(series.soil, r) : null;
-    out.push({ year: y, cdd: consecutiveDryDays(prcp), fd: frostDays(tmin), soil: soil ? seasonMean(soil) : null });
+    out.push({ year: y, rain: totalRain(prcp), hot: hotDays(tmax), cdd: consecutiveDryDays(prcp), fd: frostDays(tmin), soil: soil ? seasonMean(soil) : null });
   }
   return out;
 }

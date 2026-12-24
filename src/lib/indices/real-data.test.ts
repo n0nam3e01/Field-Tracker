@@ -11,13 +11,14 @@ import { evaluate } from "@/lib/crops/rotation";
 /**
  * Expected values were computed independently in Python, directly from the raw POWER JSON in data/
  * (season 1 Apr–30 Sep, CDD = longest run of PRECTOTCORR < 1 mm, FD = days with T2M_MIN < 0 °C), on 2026-11-14.
+ * rainHeat (season rain in mm, days above 30 °C, each with "as bad or worse") comes from scripts/check_rain_heat.py, 2026-12-24.
  * Requires public/data/ (run `npm run data`).
  */
 const EXPECTED = {
-  astana: { cdd: 19, cddAsBad: 29, fd: 9, fdAsBad: 45 },
-  kokshetau: { cdd: 10, cddAsBad: 44, fd: 10, fdAsBad: 45 },
-  kostanay: { cdd: 16, cddAsBad: 34, fd: 5, fdAsBad: 45 },
-  petropavl: { cdd: 14, cddAsBad: 28, fd: 13, fdAsBad: 45 },
+  astana: { cdd: 19, cddAsBad: 29, fd: 9, fdAsBad: 45, rainHeat: [148, 6, 48, 1] },
+  kokshetau: { cdd: 10, cddAsBad: 44, fd: 10, fdAsBad: 45, rainHeat: [256, 26, 36, 1] },
+  kostanay: { cdd: 16, cddAsBad: 34, fd: 5, fdAsBad: 45, rainHeat: [260, 32, 31, 14] },
+  petropavl: { cdd: 14, cddAsBad: 28, fd: 13, fdAsBad: 45, rainHeat: [309, 37, 21, 11] },
 } as const;
 
 describe("latest season on the cached NASA POWER data matches the Python cross-check", () => {
@@ -27,7 +28,9 @@ describe("latest season on the cached NASA POWER data matches the Python cross-c
       const r = summarizeLatestSeason(s);
       expect(r).not.toBeNull();
       expect([r!.year, r!.firstOtherYear, r!.lastOtherYear]).toEqual([2026, 1981, 2025]);
-      const [dry, frost] = r!.threats;
+      const by = (id: string) => r!.threats.find((th) => th.id === id);
+      const [dry, frost, rain, heat] = [by("dry"), by("frost"), by("rain"), by("heat")];
+      expect([rain!.ranking.value, rain!.ranking.asBadOrWorse, heat!.ranking.value, heat!.ranking.asBadOrWorse]).toEqual(e.rainHeat);
       expect([dry!.ranking.value, dry!.ranking.asBadOrWorse, dry!.ranking.pastCount]).toEqual([e.cdd, e.cddAsBad, 45]);
       expect([frost!.ranking.value, frost!.ranking.asBadOrWorse, frost!.ranking.pastCount]).toEqual([e.fd, e.fdAsBad, 45]);
     });

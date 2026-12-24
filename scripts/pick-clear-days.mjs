@@ -1,6 +1,7 @@
 // Picks, for each year, the least cloudy day between 25 June and 10 August over northern Kazakhstan, for the map
 // picture (display only; the date is shown on the map). Reads small NASA Worldview snapshots of the same layer the
 // map uses. Cloud = bright and nearly grey pixels; missing swaths = black pixels. Needs ffmpeg to decode JPEG.
+// 2026 was then set by eye to 25 July: small clouds over the fields on 7 July are too fine for the previews.
 // Run: node scripts/pick-clear-days.mjs 2000 2026  -> src/lib/map/clearDays.json
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

@@ -46,11 +46,15 @@ describe("advice line facts (team rule, chosen in code)", () => {
           }
         }
   });
-  it("soil advice only points to an option that puts a legume in", () => {
-    for (const cur of ROTATIONS) {
-      const opts = buildOptions(cur, "soil", ffy, {});
+  it("soil advice puts a legume in, or else is plainly better than now", () => {
+    const worst = (o: (typeof opts)[number]) => Math.min(...o.evaluation.fits.map((f) => f.fitsYears ?? Infinity));
+    let opts: ReturnType<typeof buildOptions> = [];
+    for (const cur of [...ROTATIONS, ["pea", "wheat", "rapeseed"], ["wheat", "wheat", "wheat"]]) {
+      opts = buildOptions(cur, "soil", ffy, {});
       const i = pickSuggestion(opts, "soil");
-      if (i !== null) expect(opts[i]!.change?.to.crop.group, cur.join("-")).toBe("legume");
+      const gain = opts.filter((o) => o.kind !== "current" && worst(o) > worst(opts[0]!) && ["less", "about the same"].includes(o.water));
+      if (i === null) expect(gain, cur.join("-")).toEqual([]);
+      else if (opts[i]!.change?.to.crop.group !== "legume") expect(gain, cur.join("-")).toContain(opts[i]);
     }
   });
   it("tells the summary when the current rotation already has a legume", () => {

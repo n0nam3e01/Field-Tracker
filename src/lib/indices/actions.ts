@@ -31,10 +31,15 @@ export interface SourcedLine {
 
 /*
  * dry.doNow[0] and soil.doNow[0] are the same line on purpose (same A1 quote, same text): ActionsNow shows it once
- * when both rows are worse than usual.
+ * when both rows are worse than usual. Little rain and heat dry the soil too, so they share the dry-spell lines.
  */
 
-export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: SourcedLine[] }> = {
+interface Actions {
+  doNow: SourcedLine[];
+  askAgronomist: SourcedLine[];
+}
+
+const BY_CAUSE: Record<"dry" | "soil" | "frost", Actions> = {
   dry: {
     doNow: [
       {
@@ -85,9 +90,9 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   frost: {
     doNow: [
       {
-        text: "Sow after the spring frosts are over. The usual dates for this place are just above.",
-        textRu: "Сейте, когда весенние заморозки уже прошли. Обычные даты для этого места — чуть выше.",
-        textKk: "Көктемгі үсік өткен соң егіңіз. Осы жердің әдеттегі күндері — сәл жоғарыда.",
+        text: "Sow after the spring frosts are over. See “When to sow” for this place.",
+        textRu: "Сейте, когда весенние заморозки уже прошли. Лучшие даты для вашего места — во вкладке «Когда сеять».",
+        textKk: "Көктемгі үсік өткен соң егіңіз. Осы жерге лайықты күндер — «Қашан егу» бөлімінде.",
         source: "A2",
         quote: "planting annual crops after the probability of frost has diminished in the spring",
       },
@@ -118,3 +123,5 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
     ],
   },
 };
+
+export const ACTIONS: Record<ThreatId, Actions> = { ...BY_CAUSE, rain: BY_CAUSE.dry, heat: BY_CAUSE.dry };

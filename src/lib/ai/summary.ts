@@ -114,6 +114,7 @@ const W = {
     rsFit: (n: number, total: number, now: number) => `no frost from sowing to harvest in ${n} of ${total} years (now ${now} of ${total})`,
     ruleSoil: "Priority 'Improve soil': the option that can add nitrogen; if several, the one with the most years without frost.",
     ruleWater: "Priority 'Save water': the option that needs less water than now; if several, the one with the most years without frost.",
+    ruleGain: "No option matches the priority; this one has more years without frost than now and does not need more water.",
     ruleNone: "No option matches the priority, so the advice is to keep the current rotation and check it with an agronomist.",
   },
   ru: {
@@ -129,6 +130,7 @@ const W = {
     rsFit: (n: number, total: number, now: number) => `заморозка от посева до уборки не было в ${n} из ${total} ${yearsRu(total)} (сейчас ${now} из ${total})`,
     ruleSoil: "Приоритет «Улучшить почву»: вариант, который может добавить азот; если таких несколько — тот, где больше лет без заморозка.",
     ruleWater: "Приоритет «Сэкономить воду»: вариант, которому нужно меньше воды, чем сейчас; если таких несколько — тот, где больше лет без заморозка.",
+    ruleGain: "Под приоритет не подходит ни один вариант; у этого больше лет без заморозка, чем сейчас, и воды нужно не больше.",
     ruleNone: "Ни один вариант не подходит под приоритет, поэтому совет — оставить текущий севооборот и обсудить его с агрономом.",
   },
   kk: {
@@ -144,6 +146,7 @@ const W = {
     rsFit: (n: number, total: number, now: number) => `${total} жылдың ${n} жылында егуден жинауға дейін үсік болмады (қазір ${total} жылдың ${now} жылында)`,
     ruleSoil: "«Топырақты жақсарту» басымдығы: топыраққа азот бере алатын нұсқа; бірнешеу болса — үсіксіз жылдары көбірек болғаны.",
     ruleWater: "«Суды үнемдеу» басымдығы: қазіргіден су азырақ керек нұсқа; бірнешеу болса — үсіксіз жылдары көбірек болғаны.",
+    ruleGain: "Басымдыққа сай нұсқа жоқ; бұл нұсқаның үсіксіз жылдары қазіргіден көп және су көбірек керек емес.",
     ruleNone: "Басымдыққа сай нұсқа жоқ, сондықтан кеңес — қазіргі ауыспалы егісті қалдырып, агрономмен талқылау.",
   },
 };
@@ -171,10 +174,24 @@ function fitYears(o: RotationOption): { n: number; total: number } | null {
   return { n: worst.fitsYears!, total: worst.totalYears };
 }
 
+/** Fewest years without frost among the option's crops that have growing days (the number the table shows). */
+function worstFit(o: RotationOption): number | null {
+  const known = o.evaluation.fits.flatMap((f) => (f.fitsYears === null ? [] : [f.fitsYears]));
+  return known.length ? Math.min(...known) : null;
+}
+
+/** Better than now on frost and not thirstier: advised even when it does not match the priority. */
+function isGain(o: RotationOption, now: number | null): boolean {
+  const n = worstFit(o);
+  return o.kind !== "current" && n !== null && now !== null && n > now && (o.water === "less" || o.water === "about the same");
+}
+
 /**
  * Team rule for the summary's advice line (not an agronomic recommendation): among the alternatives, take the ones
  * that match the farmer's priority (soil: can add nitrogen; water: needs less water than now), then the one with the
- * most years without frost. Returns the index into options, or null.
+ * most years without frost. If none matches, an option that is plainly better than now (more years without frost and
+ * not more water) is taken, so the advice never says "keep it" next to a table that shows something better.
+ * Returns the index into options, or null.
  */
 export function pickSuggestion(options: RotationOption[], priority: Priority): number | null {
   // Soil: the change itself must put a legume in. An option that only keeps the farmer's own legume adds nothing for soil.
@@ -184,6 +201,12 @@ export function pickSuggestion(options: RotationOption[], priority: Priority): n
   options.forEach((o, i) => {
     if (!fits(o)) return;
     if (best === null || (fitYears(o)?.n ?? -1) > (fitYears(options[best]!)?.n ?? -1)) best = i;
+  });
+  if (best !== null) return best;
+  const now = worstFit(options[0]!);
+  options.forEach((o, i) => {
+    if (!isGain(o, now)) return;
+    if (best === null || worstFit(o)! > worstFit(options[best]!)!) best = i;
   });
   return best;
 }
@@ -233,7 +256,8 @@ export function buildFacts(
     }),
     suggestion: (() => {
       const i = pickSuggestion(options, priority);
-      const rule = i === null ? w.ruleNone : priority === "soil" ? w.ruleSoil : w.ruleWater;
+      const matches = i !== null && (priority === "soil" ? options[i]!.change?.to.crop.group === "legume" : options[i]!.water === "less");
+      const rule = i === null ? w.ruleNone : !matches ? w.ruleGain : priority === "soil" ? w.ruleSoil : w.ruleWater;
       const p = PLAIN[lang];
       const limits = buildFixedParts(lang).limits;
       const mainLimit = priority === "water" ? limits[1]! : limits[0]!;

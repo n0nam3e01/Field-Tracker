@@ -54,3 +54,8 @@ export const MIN_FIELD_M2 = 100;
 
 /** Map zoom from which field corners can be placed (one tap is then about 100 m or less). Our choice. */
 export const MIN_DRAW_ZOOM = 10;
+
+/** Northern Kazakhstan and its neighbours: the map, the season and the crop rules are made for this area only. */
+export const AREA_LAT: readonly [number, number] = [40, 64];
+export const AREA_LON: readonly [number, number] = [40, 95];
+export const inArea = (lat: number, lon: number) => lat >= AREA_LAT[0] && lat <= AREA_LAT[1] && lon >= AREA_LON[0] && lon <= AREA_LON[1];

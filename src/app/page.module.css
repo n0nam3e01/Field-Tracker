@@ -1,69 +1,91 @@
 /* ---------- Layout ----------
-   Phones and tablets: the map is pinned at the top and the panels scroll up over it with native scrolling.
-   From 1280px: a full-screen map with the place panel on the left and the answer on the right. */
-.app { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
-.map { position: sticky; top: 0; z-index: 0; height: 38svh; min-height: 260px; margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-6)); overflow: hidden; }
-.place, .results { position: relative; z-index: 1; width: 100%; max-width: 680px; margin-inline: auto; }
-/* Always at least a screen tall, so the answer can be brought to the top even while it is still loading. */
-.results { min-height: 100svh; scroll-margin-top: var(--space-2); }
+   Phones and tablets: a short map on top, then one solid sheet with the place search and the answer.
+   From 1024px: a full-screen map with two glass panels over it, the place on the left, the answer on the right. */
+.app { display: flex; flex-direction: column; }
+.map { position: relative; z-index: 0; height: 30svh; min-height: 230px; overflow: hidden; }
+.place, .results { container-type: inline-size; position: relative; z-index: 1; width: 100%; min-width: 0; padding: var(--space-4); background: var(--surface); }
+.place { margin-top: calc(-1 * var(--space-5)); padding-bottom: 0; border-radius: var(--panel-radius) var(--panel-radius) 0 0; }
+/* At least a screen tall, so the answer can come to the top even while it is loading. */
+.results { min-height: 100svh; padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); }
+.place > *, .results > * { max-width: 640px; margin-inline: auto; }
+.map :global(.leaflet-bottom) { bottom: var(--space-5); }
 
-.panel {
-  container-type: inline-size;
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--panel-radius);
-  background: var(--glass-gloss), var(--panel-bg);
-  /* Plain blur only. An SVG displacement filter here cut panel scrolling from about 150 to 42 frames a second. */
-  -webkit-backdrop-filter: var(--panel-filter);
-  backdrop-filter: var(--panel-filter);
-  box-shadow: var(--panel-shadow);
-}
-
-@media (min-width: 1280px) {
-  .app { display: block; height: 100dvh; padding: 0; overflow: hidden; }
+@media (min-width: 1024px) {
+  .app { display: block; height: 100dvh; overflow: hidden; }
   .map {
-    position: fixed; inset: 0; height: auto; min-height: 0; margin: 0;
-    /* Map controls and fitting stay in the strip between the panels (src/lib/map/layout.ts mirrors these). */
-    --map-left-inset: calc(var(--space-4) + 360px + var(--space-4));
-    --map-right-inset: calc(var(--space-4) + 460px + var(--space-4));
+    position: fixed; inset: 0; height: auto; min-height: 0;
+    /* Same numbers in src/lib/map/layout.ts: the map keeps its content in the strip between the panels. */
+    --left: 300px; --right: 420px;
+    --map-left-inset: calc(var(--left) + 2 * var(--space-4));
+    --map-right-inset: calc(var(--right) + 2 * var(--space-4));
   }
-  .panel { position: fixed; top: var(--space-4); margin: 0; max-height: calc(100dvh - 2 * var(--space-4)); overflow-y: auto; overscroll-behavior: contain; }
-  .place { left: var(--space-4); width: 360px; }
-  .results { right: var(--space-4); width: 460px; min-height: 0; }
+  .map :global(.leaflet-bottom) { bottom: 0; }
+  .place, .results {
+    position: fixed; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4));
+    border: 1px solid var(--panel-border); border-radius: var(--panel-radius);
+    background: var(--glass-gloss), var(--panel-bg);
+    /* Plain blur only: an SVG displacement filter here cut panel scrolling from about 150 to 42 frames a second. */
+    -webkit-backdrop-filter: var(--panel-filter);
+    backdrop-filter: var(--panel-filter);
+    box-shadow: var(--panel-shadow);
+  }
+  .place { left: var(--space-4); width: 300px; margin: 0; padding-bottom: var(--space-4); overflow-y: auto; overscroll-behavior: contain; }
+  /* The name and the tabs stay; only the answer under them scrolls. */
+  .results { right: var(--space-4); width: 420px; min-height: 0; padding: var(--space-4) 0 0; display: flex; flex-direction: column; }
+  .results > * { width: 100%; max-width: none; margin-inline: 0; padding-inline: var(--space-4); }
+  .body { flex: 1; min-height: 0; padding-block: var(--space-1) var(--space-4); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--space-4); }
 }
+@media (min-width: 1280px) {
+  .map { --left: 360px; --right: 460px; }
+  .place { width: 360px; }
+  .results { width: 460px; }
+}
+
+.skip { position: fixed; z-index: 2000; top: var(--space-2); left: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--text); color: var(--surface); transform: translateY(-200%); }
+.skip:focus { transform: none; }
 
 /* ---------- On the map ---------- */
 .placeholder { height: 100%; display: grid; place-items: center; color: var(--muted); background: var(--map-water); }
 .overMap { position: absolute; z-index: 700; top: var(--space-3); left: var(--space-3); right: var(--space-3); display: flex; justify-content: center; pointer-events: none; }
 .overMap > * { max-width: 100%; }
-/* The place panel overlaps the bottom edge of the map on phones: lift the map's own controls above it. */
-@media (max-width: 1279.98px) { .map :global(.leaflet-bottom) { bottom: var(--space-6); } }
 .drawBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); pointer-events: auto; }
 .drawBar p { flex: 1 1 100%; margin: 0; text-align: center; font-weight: 600; }
 .drawBar button:disabled { opacity: 0.45; cursor: default; }
-@media (min-width: 1280px) {
-  .overMap { top: var(--space-4); left: var(--map-left-inset); right: var(--map-right-inset); }
+/* Drawing needs room: the map takes most of a phone screen while it lasts. */
+@media (max-width: 1023.98px) { .map:has(.drawBar) { height: 72svh; } }
+@media (min-width: 1024px) { .overMap { top: var(--space-4); left: var(--map-left-inset); right: var(--map-right-inset); } }
+
+/* ---------- Place ---------- */
+.header { display: flex; align-items: center; gap: var(--space-2); }
+.header h1 { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; margin: 0; font-size: 1rem; letter-spacing: -0.015em; white-space: nowrap; }
+.header h1 svg { flex: none; }
+.header + * { margin-top: var(--space-4); }
+/* Too narrow for the name: the mark stays, the name is still read out. */
+@container (max-width: 312px) { .header h1 { font-size: 0; } }
+
+/* ---------- Answer ---------- */
+.resultsHead { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.resultsHead > :first-child { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.placeName { font-size: 1.4rem; line-height: 1.15; letter-spacing: -0.015em; }
+.placeName:focus { outline: none; }
+.placeName small { color: var(--muted); font-size: var(--step-0); font-weight: 400; }
+.tabsBar { padding-block: var(--space-3); }
+@media (max-width: 1023.98px) {
+  /* Solid, edge to edge, with a short fade below: text never shows through or above the tabs. */
+  .tabsBar { position: sticky; top: 0; z-index: 3; max-width: none; margin-inline: calc(-1 * var(--space-4)); padding: var(--space-2) var(--space-4); background: var(--surface); }
+  .tabsBar > * { max-width: 640px; margin-inline: auto; }
+  .tabsBar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--surface), transparent); pointer-events: none; }
+  .body { padding-top: var(--space-2); }
 }
-
-/* ---------- Place panel ---------- */
-.header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
-.header h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.2rem; letter-spacing: -0.01em; }
-.placeRow { display: flex; align-items: center; gap: var(--space-2); }
-.placeRow > span { flex: 1; min-width: 0; font-size: var(--step-1); line-height: 1.25; overflow-wrap: anywhere; }
-
-/* ---------- Results panel ---------- */
-.resultsHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 44px; margin-bottom: var(--space-3); }
-.resultsHead p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.resultsHead button { flex: none; }
-.placeName { font-size: var(--step-1); font-weight: 700; line-height: 1.2; }
-.panelBody:focus-visible { outline-offset: 6px; border-radius: var(--radius); }
+.note { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--watch-bg); }
 .sources { margin-top: var(--space-6); }
 
 .error { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--unusual); border-radius: var(--radius); background: var(--unusual-bg); }
 .error p { margin: 0; }
-.loading { display: flex; align-items: center; gap: var(--space-3); min-height: 320px; }
+.loading { display: grid; justify-items: start; gap: var(--space-3); }
 .loading p { margin: 0; }
-.spinner { flex: none; width: 24px; height: 24px; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 800ms linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-right-color: currentColor; opacity: 0.6; } }
+.skeleton { width: 100%; padding: var(--space-4); border: 1px solid var(--ctl-border); border-radius: var(--radius); background: var(--ctl-fill); display: grid; gap: var(--space-4); animation: breathe 1.4s ease-in-out infinite alternate; }
+.skeleton i { height: 68px; border-radius: var(--radius-sm); background: var(--track); opacity: 0.35; }
+.skeleton i:first-child { width: 70%; height: 40px; }
+@keyframes breathe { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

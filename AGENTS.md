@@ -2,8 +2,9 @@
 
 ## What this is
 A standalone web app (it started at NASA Space Apps 2026; the hackathon is over and its rules no longer apply). A farmer in northern Kazakhstan, with no technical or GIS background and often on a phone, picks a place and sees:
-1. How the latest season went at that place compared with every season since 1981 (dry spells, frost, soil wetness), in plain words, with what can be done.
-2. Which crop rotations have time to grow between frosts: the current rotation plus up to 2 alternatives, with reasons, evidence and gaps.
+1. How the latest season went at that place compared with every season since 1981 (rain, dry spells, heat, frost, soil moisture), in plain words, with what can be done.
+2. What to sow: the current rotation next to up to 2 alternatives, with one tip.
+3. When to sow: the date with the fewest frosts for each crop.
 
 Languages: EN, RU, KK. Data: NASA POWER daily weather (cached in `data/` and `public/data/`), NASA GIBS imagery for the map (display only), FAO and Saskatchewan crop values, official Kazakhstan land figures. `.hackathon/` is an archive from the hackathon: `brief.md`, `demo.md`, pitch and video files are history, not rules. Plans still go in `.hackathon/plan.md`.
 
@@ -11,6 +12,8 @@ Languages: EN, RU, KK. Data: NASA POWER daily weather (cached in `data/` and `pu
 - Real data only for anything shown as fact. Anything mocked is labelled "Sample data" in the UI and in code.
 - Never invent numbers, units, dates, coordinates, citations or quotes.
 - Every number on screen has a unit, a source and a date, on screen or one tap away.
+- One method per number: years without frost always mean one fixed sowing date per crop (`bestSowing`), on every tab, in print and in the AI facts.
+- The season headline (`seasonVerdict`) names the weather, never the harvest; one good measure never outweighs a bad one.
 - State limits plainly: the weather is for a ~55 km area, not one field; nothing here predicts yield, damage or prices.
 - The app works offline from cached data; a live API call is never required for the main flow.
 - Sanity-check every data transform against the source (ranges, units, missing-value flags, time zone). Print a few raw rows next to the output.
@@ -60,14 +63,15 @@ Glass means clear, refracting glass like Apple's Liquid Glass, not a dark blurre
 
 ### Scroll (Apple-style, native only)
 Scrolling stays native: no scroll-jacking, no smooth-scroll libraries (Lenis, Locomotive, GSAP ScrollSmoother), no animation library added for page effects. Programmatic scrolling only after a user action (for example jump to the result), instant under reduced motion. Phones scroll the page (`scroll(root)`); the desktop side panel scrolls itself (`scroll(nearest)`): name the scroller in each effect. Effects use CSS `animation-timeline: scroll()` / `view()` with `animation-range` inside `@supports (animation-timeline: view())` (Chromium and Safari 26+, not Firefox by default), are scrubbed (they reverse on the way up), and degrade to the resting state at the top of the page. Effects to build:
-1. **Map with a sheet over it (Apple Maps).** On phones the map becomes sticky at the top (`45svh`; today it is `45vh` and not sticky) and the results panel slides up over it with native scroll; optionally the map scales 1→0.97 and dims to 0.25 as the sheet covers it.
+0. **Current layout.** Below 1024 px: a short map, then one solid sheet (search, place, sticky tabs, answer). From 1024 px: a full-screen map with two glass panels; only the answer under the tabs scrolls.
+1. **Map with a sheet over it (Apple Maps), not built.** On phones the map becomes sticky at the top (`45svh`; today it is `45vh` and not sticky) and the results panel slides up over it with native scroll; optionally the map scales 1→0.97 and dims to 0.25 as the sheet covers it.
 2. **Compact sticky header (large-title collapse).** The panel title scales 1→0.85 (origin left) and a hairline fades in over the first 64 px of scroll. Reserve the header's height so nothing shifts.
 3. **Scroll-edge fade** under floating chrome and on horizontal scrollers (month table): a short mask that appears only when content is scrolled under it (animate an `@property`-registered length, or crossfade a pseudo-element's opacity).
 4. **Sticky section titles** in long panels (iOS grouped lists), solid background behind them.
 Not allowed: parallax on text or over the map, pinned scrollytelling, scroll-scrubbed video, horizontal scroll-jacked galleries, reveal-on-scroll for every block.
 
 ### Touch and mobile
-- Mobile-first, one column on phones; breakpoints 440 / 768 / 1024 / 1280 only. No horizontal scroll at 320 px.
+- Mobile-first, one column on phones; breakpoints 360 / 1024 / 1280 only (container queries inside panels). No horizontal scroll at 320 px.
 - Tap targets at least 44×44 px (48 for primary actions and disclosure rows), 8 px apart. `touch-action: manipulation` on controls; no `user-select: none` on data.
 - The map must not trap page scroll: wheel zoom off when the map sits in the page flow; +/− buttons stay.
 - After a place is picked on a phone, bring the result into view.

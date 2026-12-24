@@ -198,10 +198,10 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
   );
 }
 
-/** The same panel in Russian. Numbers, dates and claims are the same as in the English panel. */
+/** The same panel in Russian (also shown to Kazakh readers for now, hence the lang mark). Numbers, dates and claims are the same as in the English panel. */
 function DataMethodRu({ series }: { series: PowerSeries | null }) {
   return (
-    <section aria-labelledby="data-method" className={styles.section}>
+    <section lang="ru" aria-labelledby="data-method" className={styles.section}>
       <h3 id="data-method" className={styles.heading}>Данные и метод</h3>
       <p className={styles.subtitle}>Для агронома и для проверки цифр.</p>
       <details className={styles.panel}>

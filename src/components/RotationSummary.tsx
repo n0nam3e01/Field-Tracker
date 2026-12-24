@@ -10,31 +10,31 @@ const T = copy(
     httpError: (status: number) => `The summary could not be made (HTTP ${status}).`,
     noService: "Could not reach the summary service. Check your internet connection.",
     title: "Summary",
-    writing: "Writing a short summary of the options below…",
-    factsBelow: "The table and cards below have all the facts.",
+    writing: "Writing a short summary. It usually takes a few seconds.",
+    factsBelow: "The table above has all the facts.",
     tryAgain: "Try again",
     label: (model: string, created: string) =>
-      `Written by AI (Google ${model})${created ? `, ${created}` : ""} from the cards below. Every number is checked against the cards. The cards are the reference.`,
+      `Written by AI (Google ${model})${created ? `, ${created}` : ""} from the table above. Every number is checked against our facts. The table is the reference.`,
   },
   {
     httpError: (status: number) => `Сводку не удалось составить (HTTP ${status}).`,
     noService: "Не удалось связаться со службой сводки. Проверьте подключение к интернету.",
     title: "Кратко",
-    writing: "Пишем короткую сводку по вариантам ниже…",
-    factsBelow: "Все факты есть в карточках ниже.",
+    writing: "Пишем короткую сводку. Обычно это несколько секунд.",
+    factsBelow: "Все факты есть в таблице выше.",
     tryAgain: "Попробовать снова",
     label: (model: string, created: string) =>
-      `Написано ИИ (Google ${model})${created ? `, ${created}` : ""} по карточкам ниже. Каждое число сверено с карточками. Карточки — главный источник.`,
+      `Написано ИИ (Google ${model})${created ? `, ${created}` : ""} по таблице выше. Каждое число сверено с нашими данными. Главное — таблица.`,
   },
   {
     httpError: (status: number) => `Қорытынды жасалмады (HTTP ${status}).`,
     noService: "Қорытынды қызметіне қосылу мүмкін болмады. Интернетті тексеріңіз.",
     title: "Қысқаша",
-    writing: "Төмендегі нұсқалар бойынша қысқа қорытынды жазылып жатыр…",
-    factsBelow: "Барлық деректер төмендегі карточкаларда бар.",
+    writing: "Қысқа қорытынды жазылып жатыр. Әдетте бірнеше секунд алады.",
+    factsBelow: "Барлық деректер жоғарыдағы кестеде бар.",
     tryAgain: "Қайталау",
     label: (model: string, created: string) =>
-      `ЖИ жазған (Google ${model})${created ? `, ${created}` : ""}, төмендегі карточкалар бойынша. Әр сан карточкалармен тексерілді. Негізгі дереккөз — карточкалар.`,
+      `ЖИ жазған (Google ${model})${created ? `, ${created}` : ""}, жоғарыдағы кесте бойынша. Әр сан деректерімізбен тексерілді. Негізгісі — кесте.`,
   },
 );
 
@@ -54,7 +54,7 @@ async function requestSummary(key: string, lang: Lang, set: (st: State) => void)
   const t = T[lang];
   set({ s: "loading" });
   try {
-    const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: key });
+    const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: key, signal: AbortSignal.timeout(25_000) });
     const data = (await res.json().catch(() => ({}))) as { text?: string; model?: string; created?: string; error?: string };
     if (!res.ok || !data.text) {
       // The server writes its errors in English; Russian shows its own plain message.

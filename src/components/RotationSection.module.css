@@ -1,20 +1,23 @@
 .q { margin: 0; font-size: var(--step-1); }
 .selects { display: grid; gap: var(--space-2); }
 .year { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; gap: var(--space-2); }
-.goal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 
 /* Options side by side: one column per option, a full-width caption over each row of values. */
 .board { width: 100%; margin: var(--space-3) 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .board th, .board td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-.board thead th { padding-top: var(--space-3); line-height: 1.25; }
+.board thead th { hyphens: auto; padding-top: var(--space-3); line-height: 1.25; }
 .board thead small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--step--1); font-weight: 400; }
 .board tbody th { padding: var(--space-3) var(--space-3) 0; border-top: 1px solid var(--ctl-border); color: var(--muted); font-size: var(--step--1); font-weight: 400; }
 .board td b { display: block; font-variant-numeric: tabular-nums; }
 .board td > span + b { margin-top: var(--space-2); }
 .board [data-good] b { color: var(--go-ink); }
 .board [data-bad] b { color: var(--watch); }
-.board col[data-tip] { background: var(--tip-fill); }
-.board { border: 1px solid var(--ctl-border); border-radius: var(--radius); background: var(--ctl-fill); overflow: hidden; }
+/* One unbroken tinted column behind the advised option: painted by the table, so the captions do not cut it. */
+.board {
+  --w: calc(100% / var(--cols));
+  background: linear-gradient(var(--tip-fill), var(--tip-fill)) no-repeat calc(100% * var(--tip) / (var(--cols) - 1)) 0 / var(--w) 100%, var(--ctl-fill);
+}
+.board { border: 1px solid var(--ctl-border); border-radius: var(--radius); overflow: hidden; }
 
 .rows { display: grid; gap: var(--space-2); }
 

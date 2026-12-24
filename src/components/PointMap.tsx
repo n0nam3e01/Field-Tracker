@@ -8,7 +8,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { memo, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Pane, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents, ZoomControl } from "react-leaflet";
 import { MIN_DRAW_ZOOM, type LatLon } from "@/lib/map/geo";
-import { mapInsets } from "@/lib/map/layout";
+import { mapInsets, WIDE } from "@/lib/map/layout";
 import { HLS_MIN_ZOOM, type ViewMode } from "@/lib/map/gibs";
 import type { DemoPoint } from "@/lib/power/types";
 import basemap from "@/data/basemap.json";
@@ -74,7 +74,7 @@ function DrawClicks({
 }
 
 /**
- * Wheel zoom only when the map fills the screen behind floating panels (from 1280px). Below that the map sits in
+ * Wheel zoom only when the map fills the screen behind floating panels (from 1024px). Below that the map sits in
  * the page, and a wheel over it must scroll the page, not zoom the map; the +/- buttons and pinch still zoom.
  */
 function WheelZoomWhenFullScreen() {
@@ -159,7 +159,7 @@ function useLabelSides(points: DemoPoint[]): Record<string, Side> {
     Object.fromEntries(
       pts.map((p) => {
         if (!LABEL_LEFT.has(p.id)) return [p.id, "right" as Side];
-        // Measured from the left edge of the visible map (the left panel covers the map from 1280px).
+        // Measured from the left edge of the visible map (the left panel covers the map from 1024px).
         const x = map.latLngToContainerPoint([p.lat, p.lon]).x - mapInsets(window.innerWidth).left;
         return [p.id, (x >= LEFT_LABEL_ROOM ? "left" : "below") as Side];
       }),
@@ -238,7 +238,7 @@ function LockMinZoomToFit() {
 }
 
 /**
- * The fit and the minimum zoom depend on the layout (floating panels from 1280px, full-width map below) and on
+ * The fit and the minimum zoom depend on the layout (floating panels from 1024px, full-width map below) and on
  * the width of the strip between the panels. After a window resize or tablet rotation, re-fit and re-lock.
  */
 function RefitOnResize({ field }: { field: LatLon[] | null }) {
@@ -256,14 +256,13 @@ function RefitOnResize({ field }: { field: LatLon[] | null }) {
       map.invalidateSize();
       map.setMinZoom(4);
       const inset = mapInsets(window.innerWidth);
-      const wide = inset.left > 0;
       const ring = fieldRef.current;
       if (ring && ring.length >= 3) {
         map.fitBounds(ring, { paddingTopLeft: [inset.left + 24, 24], paddingBottomRight: [inset.right + 24, 24], maxZoom: 12, animate: false });
         map.setMinZoom(4);
         return;
       }
-      map.fitBounds(wide ? POINTS_BOUNDS : INITIAL_BOUNDS, wide ? { ...fitPadding(), animate: false } : { animate: false });
+      map.fitBounds(POINTS_BOUNDS, { ...fitPadding(), animate: false });
       map.setMinZoom(map.getZoom());
     };
     const onResize = () => {
@@ -279,11 +278,11 @@ function RefitOnResize({ field }: { field: LatLon[] | null }) {
   return null;
 }
 
-/** Leaflet's default attribution prefix includes a flag icon; keep a plain text link in the page's style. */
+/** Only the data credits: a short line that fits a phone. */
 function PlainAttributionPrefix() {
   const map = useMap();
   useEffect(() => {
-    map.attributionControl?.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>');
+    map.attributionControl?.setPrefix(false);
   }, [map]);
   return null;
 }
@@ -304,8 +303,8 @@ interface MapProps extends Props {
   detailUrls?: string[];
   /** Word before the NASA GIBS link. */
   attribution: string;
-  /** Each main-layer tile that loaded or failed, with the layer URL it belongs to. */
-  onTile: (url: string, ok: boolean) => void;
+  /** The picture has settled: true when most of its tiles came, false when most failed. */
+  onPicture: (ok: boolean) => void;
   drawing: boolean;
   draft: LatLon[];
   field: LatLon[] | null;
@@ -323,8 +322,9 @@ function fitPadding() {
   const inset = mapInsets(window.innerWidth);
   // Extra room for the place labels (they sit right of their markers) only next to the right panel; on narrow
   // screens the map is full width and the labels fit at a closer zoom.
-  const LABEL_ROOM = inset.right > 0 ? 120 : 16;
-  return { paddingTopLeft: [inset.left + 16, 16] as [number, number], paddingBottomRight: [inset.right + LABEL_ROOM, 16] as [number, number] };
+  // The map view switch and the picture's date lie across the top of the map.
+  const LABEL_ROOM = 120;
+  return { paddingTopLeft: [inset.left + 24, 96] as [number, number], paddingBottomRight: [inset.right + LABEL_ROOM, 16] as [number, number] };
 }
 
 function cssVar(name: string, fallback: string): string {
@@ -341,7 +341,7 @@ export default memo(function PointMap({
   tileUrl,
   detailUrls = NO_URLS,
   attribution,
-  onTile,
+  onPicture,
   drawing,
   draft,
   field,
@@ -366,7 +366,28 @@ export default memo(function PointMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scheme],
   );
-  const tileHandlers = useMemo(() => (tileUrl ? { tileerror: () => onTile(tileUrl, false), tileload: () => onTile(tileUrl, true) } : undefined), [tileUrl, onTile]);
+  // The previous picture stays under the new one until that has loaded, so changing the season never blanks the map.
+  const [oldUrl, setOldUrl] = useState<string | null>(null);
+  const [shownUrl, setShownUrl] = useState(tileUrl);
+  if (shownUrl !== tileUrl) {
+    setOldUrl(shownUrl);
+    setShownUrl(tileUrl);
+  }
+  const tileHandlers = useMemo(() => {
+    const n = { ok: 0, bad: 0 };
+    return {
+      tileload: () => { n.ok++; },
+      tileerror: () => { n.bad++; },
+      load: () => {
+        if (n.ok + n.bad > 0) onPicture(n.ok >= n.bad);
+        n.ok = 0;
+        n.bad = 0;
+        setOldUrl(null);
+      },
+    };
+    // A new picture starts its own count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tileUrl, onPicture]);
   return (
     <div
       className={`${styles.wrap} ${fill ? styles.fill : ""}`}
@@ -380,10 +401,10 @@ export default memo(function PointMap({
       }
     >
       <MapContainer
-        // Beside the floating panels (from 1280px) fit the points themselves; on narrow screens keep the wider area.
-        bounds={fill && mapInsets(window.innerWidth).left > 0 ? POINTS_BOUNDS : INITIAL_BOUNDS}
+        // Beside the floating panels (from 1024px) fit the points themselves; on narrow screens keep the wider area.
+        bounds={fill ? POINTS_BOUNDS : INITIAL_BOUNDS}
         // Full-screen layout: fit the demo area into the strip between the floating panels from the first frame.
-        boundsOptions={fill && mapInsets(window.innerWidth).left > 0 ? fitPadding() : undefined}
+        boundsOptions={fill ? fitPadding() : undefined}
         zoomControl={false}
         // Full screen: the viewport is wider than the basemap, so a tight maxBounds would re-centre the view and
         // undo the offset that keeps the places clear of the panels.
@@ -402,6 +423,7 @@ export default memo(function PointMap({
         attributionControl
         className={styles.map}
       >
+        {oldUrl && tileUrl && <TileLayer key={oldUrl} url={oldUrl} maxNativeZoom={9} maxZoom={14} />}
         {tileUrl && (
           <TileLayer
             key={tileUrl}
@@ -414,7 +436,8 @@ export default memo(function PointMap({
           />
         )}
         {tileUrl &&
-          detailUrls.map((url, i) => (
+          // Phones get the two nearest sharp days: every layer costs mobile data at each zoom step.
+          (window.innerWidth < WIDE ? detailUrls.slice(-2) : detailUrls).map((url, i) => (
             // Empty or cloudy days are transparent or white; days nearer the imagery date sit on top.
             <TileLayer key={url} url={url} minZoom={HLS_MIN_ZOOM} maxNativeZoom={12} maxZoom={14} zIndex={2 + i} updateWhenZooming={false} updateWhenIdle keepBuffer={1} />
           ))}
@@ -422,7 +445,7 @@ export default memo(function PointMap({
         {/* Borders in their own pane (z 350): above imagery (tiles, z 200), always below markers and the field
             (overlay pane, z 400), even when the layer is re-created. Keyed by mode: the style is set at creation. */}
         <Pane name="borders" style={{ zIndex: 350 }}>
-          <GeoJSON key={mode} pane="borders" data={BASEMAP} style={featureStyle(mode !== "map")} interactive={false} attribution={lang === "ru" ? "Границы: Natural Earth" : lang === "kk" ? "Шекаралар: Natural Earth" : "Borders: Natural Earth"} />
+          <GeoJSON key={mode} pane="borders" data={BASEMAP} style={featureStyle(mode !== "map")} interactive={false} attribution="Natural Earth" />
         </Pane>
         <Markers
           points={points}

@@ -27,7 +27,7 @@ function localDate(): string {
 }
 
 /** Usually about 2 s; after this the farmer gets an error with a retry instead of an endless wait. */
-const TIMEOUT_MS = 40_000;
+const TIMEOUT_MS = 25_000;
 
 function fetchOnce(url: string, label: string): Promise<PowerSeries> {
   const cached = memo.get(url);

@@ -17,22 +17,26 @@ export { SOW_MAX, SOW_MIN };
 /** Covers every FAO range in the crop table. */
 export const DAYS_MIN = 60;
 export const DAYS_MAX = 220;
-/** The timeline shows 1 Mar – 30 Nov. */
-const AXIS_FROM = 60;
+/** The timeline shows 1 Apr – 30 Nov, whole months. */
+const AXIS_FROM = 91;
 const AXIS_TO = 334;
+/** First day of April … November. */
+const MONTHS = [91, 121, 152, 182, 213, 244, 274, 305];
 /** "Usually frost-free" when at least 9 years out of 10 had no frost: the same cut-off as the frost dates. */
 const SAFE_OF_10 = 9;
 
 const T = copy(
   {
     title: "When to sow",
-    best: "Fewest frosts if you sow",
+    best: "Best sown",
     from: (a: string, b: string) => (a === b ? `around ${a}` : `${a} – ${b}`),
     mine: (d: string) => `If you sow on ${d}`,
-    odds: (x: number) => `${x} year${x === 1 ? "" : "s"} out of 10 had no frost from sowing to harvest`,
+    odds: (x: number) => `Then ${x} year${x === 1 ? "" : "s"} out of 10 pass without frost right up to harvest.`,
     safe: "Usually without frost.",
     risky: "Frost risk stays: consider a faster variety or crop.",
     riskyDate: "Frost risk is higher on this date.",
+    never: "This does not work: every past year had a frost before harvest.",
+    days120: (n: number) => `Counted for ${n} ${daysWord("en", n)} to harvest.`,
     only: "This looks only at frost in past years. Soil moisture, heat and your variety matter too: ask an agronomist.",
     sow: "Sowing",
     days: "Days to harvest",
@@ -53,13 +57,15 @@ const T = copy(
   },
   {
     title: "Когда сеять",
-    best: "Меньше всего заморозков, если сеять",
+    best: "Лучше сеять",
     from: (a: string, b: string) => (a === b ? `около ${a}` : `${a} – ${b}`),
     mine: (d: string) => `Если сеять ${d}`,
-    odds: (x: number) => `${x} ${plural("ru", x, ["год", "года", "лет"])} из 10 от посева до уборки не было заморозка`,
+    odds: (x: number) => `Тогда ${x} ${plural("ru", x, ["год", "года", "лет"])} из 10 ${x === 1 ? "проходит" : "проходят"} без заморозка до самой уборки.`,
     safe: "Обычно без заморозка.",
     risky: "Риск заморозка остаётся: подумайте о сорте или культуре, которые созревают быстрее.",
     riskyDate: "С этой датой риск заморозка выше.",
+    never: "Так не успеть: каждый прошлый год заморозок приходил до уборки.",
+    days120: (n: number) => `Считаем ${n} ${daysWord("ru", n)} до уборки.`,
     only: "Здесь учтены только заморозки прошлых лет. Важны ещё влага в почве, жара и ваш сорт: спросите агронома.",
     sow: "Посев",
     days: "Дней до уборки",
@@ -80,13 +86,15 @@ const T = copy(
   },
   {
     title: "Қашан егу керек",
-    best: "Үсік ең аз болатын егу мерзімі",
+    best: "Егуге ең жақсы мерзім",
     from: (a: string, b: string) => (a === b ? `шамамен ${a}` : `${a} – ${b}`),
     mine: (d: string) => `Егу күні: ${d}`,
-    odds: (x: number) => `10 жылдың ${kkOrdLoc(x)} егуден жинауға дейін үсік болмады`,
+    odds: (x: number) => `Сонда 10 жылдың ${kkOrdLoc(x)} жинауға дейін үсік болмайды.`,
     safe: "Әдетте үсіксіз.",
     risky: "Үсік қаупі қалады: тезірек пісетін сортты немесе дақылды ойластырыңыз.",
     riskyDate: "Бұл күні үсік қаупі жоғарырақ.",
+    never: "Бұлай үлгеру мүмкін емес: өткен әр жылы жинауға дейін үсік болған.",
+    days120: (n: number) => `Жинауға дейін ${n} күн деп есептелді.`,
     only: "Мұнда тек өткен жылдардағы үсік ескерілген. Топырақ ылғалы, ыстық және сортыңыз да маңызды: агрономнан сұраңыз.",
     sow: "Егу",
     days: "Жинауға дейінгі күн",
@@ -162,6 +170,11 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays }: Pr
   if (!res) return <p>{t.noData}</p>;
   const { dates, crops, crop, days, best, sow, rows, ok, fromFao } = res;
   const d = (doy: number) => formatDoy(doy, lang);
+  const short = (doy: number) => {
+    const day = new Date(Date.UTC(2001, 0, Math.min(doy, 365)));
+    const m = months[day.getUTCMonth()]!;
+    return `${day.getUTCDate()} ${m === "май" ? "мая" : m}`; // the only short Russian name that changes after a number
+  };
   const set = (next: Partial<SowingInput>) => onChange({ ...input, ...next });
   const setSow = (v: number) => set({ sow: clamp(v, SOW_MIN, SOW_MAX) });
   const setDays = (v: number) => set({ days: clamp(v, DAYS_MIN, DAYS_MAX) });
@@ -205,9 +218,9 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays }: Pr
     <div className={styles.control}>
       <span>{label}</span>
       <span className={styles.stepper}>
-        <button type="button" className={ui.icon} aria-label={less[0]} onClick={less[1]} disabled={less[2]}>−</button>
+        <button type="button" className={ui.icon} aria-label={less[0]} aria-disabled={less[2] || undefined} onClick={() => !less[2] && less[1]()}>−</button>
         <strong>{value}</strong>
-        <button type="button" className={ui.icon} aria-label={more[0]} onClick={more[1]} disabled={more[2]}>+</button>
+        <button type="button" className={ui.icon} aria-label={more[0]} aria-disabled={more[2] || undefined} onClick={() => !more[2] && more[1]()}>+</button>
       </span>
     </div>
   );
@@ -228,16 +241,17 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays }: Pr
           </div>
         )}
         <div>
-          <p className={ui.eyebrow}>{cropName(lang, crop)}{own ? "" : ` · ${t.best}`}</p>
+          <p className={ui.eyebrow}>{crops.length > 1 ? "" : `${cropName(lang, crop)}. `}{own ? "" : t.best}</p>
           <h3 id={`${id}-h`} className={ui.answer}>{own ? t.mine(d(sow)) : t.from(d(best.from), d(best.to))}</h3>
         </div>
         <div className={styles.result} role="status">
           <Dots n={x10} />
           <p className={styles.odds}>{t.odds(x10)}</p>
-          <p className={safe ? styles.safe : styles.risky}>{safe ? t.safe : own && ok < best.ok - 2 ? t.riskyDate : t.risky}</p>
+          <p className={safe ? styles.safe : styles.risky}>{safe ? t.safe : ok === 0 ? t.never : own && ok < best.ok - 2 ? t.riskyDate : t.risky}</p>
+          <p className={ui.fine}>{t.days120(days)} {fromFao && t.fao(days)}</p>
         </div>
         <div aria-hidden="true">
-          <div ref={trackRef} className={styles.track}>
+          <div ref={trackRef} className={styles.track} data-marks>
             <span className={styles.risk} style={{ left: 0, width: `${pos(dates.spring9of10)}%` }} />
             <span className={styles.risk} style={{ left: `${pos(dates.autumn9of10)}%`, right: 0 }} />
             <span
@@ -249,11 +263,13 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays }: Pr
               onPointerCancel={onBarUp}
             >
               <i className={styles.grip} />
+              <b>{short(sow)}</b>
+              <b>{short(harvest)}</b>
               <i className={`${styles.grip} ${styles.gripEnd}`} />
             </span>
           </div>
           <div className={styles.ticks}>
-            {[91, 121, 152, 182, 213, 244, 274, 305].map((doy, i) => <span key={doy} style={{ left: `${pos(doy)}%` }}>{months[i + 3]}</span>)}
+            {MONTHS.map((doy, i) => <span key={doy} style={{ width: `${pos((MONTHS[i + 1] ?? AXIS_TO + 1)) - pos(doy)}%` }}>{months[i + 3]}</span>)}
           </div>
           <div className={styles.legend}>
             <span><i className={styles.keyRisk} />{t.risk}</span>
@@ -264,7 +280,7 @@ export function SowingCheck({ ffy, lat, input, onChange, years, farmerDays }: Pr
           <strong>{t.tryDate}</strong>
           {step(t.sow, d(sow), [t.earlier, () => setSow(sow - 1), sow <= SOW_MIN], [t.later, () => setSow(sow + 1), sow >= SOW_MAX])}
           {step(t.days, String(days), [t.fewer, () => setDays(days - 1), days <= DAYS_MIN], [t.more, () => setDays(days + 1), days >= DAYS_MAX])}
-          <p className={ui.fine}>{harvest > 365 ? t.harvestLate : t.harvest(d(harvest))}. {fromFao && t.fao(days)}</p>
+          <p className={ui.fine}>{harvest > 365 ? t.harvestLate : t.harvest(d(harvest))}. {t.odds(x10)}</p>
           {(own || input.days !== null) && (
             <button type="button" className={ui.quiet} onClick={() => set({ sow: null, days: null })}>{t.reset}</button>
           )}

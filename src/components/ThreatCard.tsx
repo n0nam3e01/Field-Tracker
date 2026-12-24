@@ -1,7 +1,6 @@
 import type { Level } from "@/lib/indices/rank";
 import { Hint } from "./Hint";
-import type { Term } from "@/lib/i18n/glossary";
-import type { SeasonSummary, ThreatResult } from "@/lib/indices/threats";
+import { LOWER_IS_WORSE, type SeasonSummary, type ThreatResult } from "@/lib/indices/threats";
 import { formatDoy, type FrostDates } from "@/lib/crops/frostDates";
 import { ACTION_SOURCES, ACTIONS, type ActionSourceTag, type SourcedLine } from "@/lib/indices/actions";
 import { formatWindow } from "@/lib/indices/format";
@@ -36,8 +35,6 @@ interface Copy {
   /** Definition shown below the measured value. */
   description: string;
   compare: string;
-  /** Start of "as bad or worse in N years out of 10" ("As long or longer without rain in"). */
-  sameOrWorse: string;
   /** This season was the mildest since the first year ("Never shorter"). */
   best: string;
   /** This season was the harshest since the first year. */
@@ -70,11 +67,20 @@ const soilPercent = (v: number) => String(Math.round(v * 100));
 
 const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
   en: {
+    rain: {
+      title: "Rain in the season",
+      description: "All rain and snow from the start to the end of the season. We count only little rain as worse; too much can hurt too.",
+      compare: "it rained this little or less",
+      best: "Never more", worst: "Never this little",
+      howWeKnow: (w) => `Sum of daily precipitation (rain and melted snow) over ${w}, in mm. One mm is one litre per square metre.`,
+      parameter: "PRECTOTCORR (corrected precipitation)",
+      unit: () => "mm", unitUpto: () => "mm", unitLabel: "mm", rankOne: "driest season", metricUnit: () => "mm",
+      format: formatNum, provenance: "NASA POWER",
+    },
     dry: {
       title: "Longest dry spell",
       description: "Most days in a row with almost no rain or snow.",
       compare: "the dry spell was this long or longer",
-      sameOrWorse: "A dry spell this long or longer came",
       best: "Never shorter",
       worst: "Never this long",
       howWeKnow: (w) =>
@@ -88,11 +94,20 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       format: formatNum,
       provenance: "NASA POWER",
     },
+    heat: {
+      title: "Hot days",
+      description: "Days when the air rose above 30 °C.",
+      compare: "there were this many hot days or more",
+      best: "Never fewer", worst: "Never this many",
+      howWeKnow: (w) => `Days with a maximum above 30 °C, inside the season (${w}). We chose 30 °C; it is not a crop-damage threshold.`,
+      parameter: "T2M_MAX (daily maximum air temperature at 2 m)",
+      unit: (v) => daysWord("en", v), unitUpto: (v) => daysWord("en", v), unitLabel: "days", rankOne: "most hot days", metricUnit: (v) => daysWord("en", v),
+      format: formatNum, provenance: "NASA POWER",
+    },
     frost: {
       title: "Frost days",
       description: "Days when the air fell below 0 °C.",
       compare: "there were this many frost days or more",
-      sameOrWorse: "This many frost days or more came",
       best: "Never fewer",
       worst: "Never this many",
       howWeKnow: (w) =>
@@ -110,7 +125,6 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       title: "Soil moisture",
       description: "How wet the soil was at root depth: 0% is dry, 100% is full of water.",
       compare: "the soil was this dry or drier",
-      sameOrWorse: "Soil this dry or drier came",
       best: "Never wetter",
       worst: "Never this dry",
       howWeKnow: (w) =>
@@ -128,11 +142,20 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
     },
   },
   ru: {
+    rain: {
+      title: "Дождь за сезон",
+      description: "Весь дождь и снег с начала до конца сезона. Хуже мы считаем только нехватку дождя; слишком много воды тоже вредит.",
+      compare: "дождя было столько же или меньше",
+      best: "Больше не было ни разу", worst: "Так мало не было ни разу",
+      howWeKnow: (w) => `Сумма осадков по дням (дождь и растаявший снег) за ${w}, в мм. Один мм — это литр воды на квадратный метр.`,
+      parameter: "PRECTOTCORR (осадки с поправкой)",
+      unit: () => "мм", unitUpto: () => "мм", unitLabel: "мм", rankOne: "самый сухой сезон", metricUnit: () => "мм",
+      format: formatNumRu, provenance: "NASA POWER",
+    },
     dry: {
       title: "Дольше всего без дождя",
       description: "Самый долгий период почти без дождя и снега.",
       compare: "период без дождя был таким же или длиннее",
-      sameOrWorse: "Так же долго или дольше без дождя было",
       best: "Короче не было ни разу",
       worst: "Так долго без дождя не было ни разу",
       howWeKnow: (w) =>
@@ -147,11 +170,20 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       format: formatNumRu,
       provenance: "NASA POWER",
     },
+    heat: {
+      title: "Жаркие дни",
+      description: "Дни, когда воздух нагревался выше 30 °C.",
+      compare: "жарких дней было столько же или больше",
+      best: "Меньше не было ни разу", worst: "Столько не было ни разу",
+      howWeKnow: (w) => `Дни с максимумом выше 30 °C внутри сезона (${w}). Порог 30 °C выбрали мы; это не порог вреда посевам.`,
+      parameter: "T2M_MAX (самая высокая за сутки температура воздуха на высоте 2 м)",
+      unit: (v) => daysWord("ru", v), unitAbout: daysUptoRu, unitUpto: daysUptoRu, unitLabel: "дней", rankOne: "больше всего жарких дней", metricUnit: (v) => daysWord("ru", v),
+      format: formatNumRu, provenance: "NASA POWER",
+    },
     frost: {
       title: "Дни с заморозком",
       description: "Дни, когда воздух опускался ниже 0 °C.",
       compare: "дней с заморозком было столько же или больше",
-      sameOrWorse: "Столько же дней с заморозком или больше было",
       best: "Меньше не было ни разу",
       worst: "Столько дней с заморозком не было ни разу",
       howWeKnow: (w) =>
@@ -170,7 +202,6 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       title: "Влажность почвы",
       description: "Насколько влажной была почва у корней: 0 % — сухая, 100 % — полна воды.",
       compare: "почва была такой же сухой или суше",
-      sameOrWorse: "Так же сухо или суше было",
       best: "Влажнее не было ни разу",
       worst: "Так сухо не было ни разу",
       howWeKnow: (w) =>
@@ -188,11 +219,20 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
     },
   },
   kk: {
+    rain: {
+      title: "Маусымдағы жаңбыр",
+      description: "Маусым басынан аяғына дейінгі бүкіл жаңбыр мен қар. Тек жаңбырдың аздығын нашар деп санаймыз; судың тым көп болуы да зиян.",
+      compare: "жаңбыр осынша немесе одан аз болды",
+      best: "Бұдан көп болған емес", worst: "Мұндай аз болған емес",
+      howWeKnow: (w) => `${w} аралығындағы күнделікті жауын-шашын (жаңбыр мен еріген қар) қосындысы, мм. Бір мм — бір шаршы метрге бір литр су.`,
+      parameter: "PRECTOTCORR (түзетілген жауын-шашын)",
+      unit: () => "мм", unitUpto: () => "мм", unitLabel: "мм", rankOne: "ең құрғақ маусым", metricUnit: () => "мм",
+      format: formatNumRu, provenance: "NASA POWER",
+    },
     dry: {
       title: "Ең ұзақ жаңбырсыз кезең",
       description: "Жаңбыр мен қар дерлік болмаған ең ұзақ кезең.",
       compare: "жаңбырсыз кезең дәл осындай немесе ұзағырақ болды",
-      sameOrWorse: "Осындай немесе ұзағырақ жаңбырсыз кезең болған жылдар",
       best: "Бұдан қысқа болған емес",
       worst: "Мұндай ұзақ жаңбырсыз кезең болған емес",
       howWeKnow: (w) =>
@@ -206,11 +246,20 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       format: formatNumRu,
       provenance: "NASA POWER",
     },
+    heat: {
+      title: "Ыстық күндер",
+      description: "Ауа 30 °C-тан жоғары қызған күндер.",
+      compare: "ыстық күндер осынша немесе одан көп болды",
+      best: "Бұдан аз болған емес", worst: "Мұндай көп болған емес",
+      howWeKnow: (w) => `Маусым ішінде (${w}) ең жоғары температурасы 30 °C-тан асқан күндер. 30 °C шегін біз таңдадық; бұл егінге зиян шегі емес.`,
+      parameter: "T2M_MAX (2 м биіктіктегі тәуліктік ең жоғары ауа температурасы)",
+      unit: (v) => daysWord("kk", v), unitUpto: (v) => daysWord("kk", v), unitLabel: "күн", rankOne: "ыстық күн ең көп", metricUnit: (v) => daysWord("kk", v),
+      format: formatNumRu, provenance: "NASA POWER",
+    },
     frost: {
       title: "Үсікті күндер",
       description: "Ауа 0 °C-тан төмен түскен күндер.",
       compare: "үсікті күндер дәл сонша немесе көп болды",
-      sameOrWorse: "Үсікті күндер осынша немесе көп болған жылдар",
       best: "Бұдан аз болған емес",
       worst: "Мұнша үсікті күн болған емес",
       howWeKnow: (w) =>
@@ -228,7 +277,6 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       title: "Топырақ ылғалдылығы",
       description: "Тамыр маңындағы топырақ қаншалықты ылғалды болды: 0 % — құрғақ, 100 % — суға толы.",
       compare: "топырақ дәл осындай құрғақ немесе құрғағырақ болды",
-      sameOrWorse: "Осындай немесе құрғағырақ болған жылдар",
       best: "Бұдан ылғалды болған емес",
       worst: "Мұндай құрғақ болған емес",
       howWeKnow: (w) =>
@@ -274,14 +322,13 @@ const UI = copy(
     askAgronomist: "Ask your agronomist",
     howWeKnow: "How we know",
     moreAbout: "Details",
-    actionsTitle: (latest: boolean, year: number) => (latest ? "Tips for this year" : `Tips after a season like ${year}`),
-    actionsNone: (latest: boolean, year: number) =>
-      `No extra tips: in ${latest ? "this season" : year} everything was as usual or better. General tips are in the rows above.`,
+    tips: "What to do before spring",
+    calm: (latest: boolean): string => (latest ? "Nothing urgent. To keep water in the soil:" : "Nothing was urgent. To keep water in the soil:"),
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Data: NASA POWER Daily API, ${param}, point ${lat}° N ${lon}° E, ${start} to ${end}, downloaded ${dl}. Grid cell ${glat}° × ${glon}°: the area around, not your field.`,
     colour:
       "Colour: compared with this place's seasons since 1981. Worst 10% is \u201cMuch worse than usual\u201d, worst 25% is \u201cWorse than usual\u201d. \u201cBetter than usual\u201d: at least 75% of the other seasons were worse. We chose these cut-offs; they are not a crop-damage threshold.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. One bar is one season; ${year} is highlighted. Tap a bar to open it.`,
+    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. One bar is one season; ${year} is highlighted. The line is a usual year. Tap a bar to open it.`,
   },
   {
     forThisPlace: (w: string) => `${w} для этого места`,
@@ -309,14 +356,13 @@ const UI = copy(
     askAgronomist: "Спросите агронома",
     howWeKnow: "Откуда мы это знаем",
     moreAbout: "Подробнее",
-    actionsTitle: (latest: boolean, year: number) => (latest ? "Советы на этот год" : `Советы после такого сезона, как ${year}`),
-    actionsNone: (latest: boolean, year: number) =>
-      `Особых советов нет: ${latest ? "в этом сезоне" : `в ${year} году`} всё было как обычно или лучше. Общие советы — в строках выше.`,
+    tips: "Что сделать к весне",
+    calm: (latest: boolean): string => (latest ? "Срочного ничего нет. Чтобы сберечь влагу:" : "Срочного ничего не было. Чтобы сберечь влагу:"),
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Данные: NASA POWER Daily API, ${param}, точка ${lat}° с. ш. ${lon}° в. д., с ${start} по ${end}, загружено ${dl}. Ячейка сетки ${glat}° × ${glon}°: это местность вокруг, а не ваше поле.`,
     colour:
       "Цвет: сравнение с сезонами этого места с 1981 года. Худшие 10% — «Намного хуже обычного», худшие 25% — «Хуже обычного». «Лучше обычного» — хуже было не меньше чем в 75% других сезонов. Эти пороги выбрали мы; это не порог вреда посевам.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Один столбик — один сезон; ${year} выделен. Нажмите на столбик, чтобы открыть его.`,
+    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Один столбик — один сезон; ${year} выделен. Черта — обычный год. Нажмите на столбик, чтобы открыть его.`,
   },
   {
     forThisPlace: (w: string) => `${w}, осы орын үшін`,
@@ -344,14 +390,13 @@ const UI = copy(
     askAgronomist: "Агрономнан сұраңыз",
     howWeKnow: "Мұны қайдан білеміз",
     moreAbout: "Толығырақ",
-    actionsTitle: (latest: boolean, year: number) => (latest ? "Осы жылға кеңестер" : `${year} сияқты маусымнан кейінгі кеңестер`),
-    actionsNone: (latest: boolean, year: number) =>
-      `Ерекше кеңес жоқ: ${latest ? "осы маусымда" : `${year} жылы`} бәрі әдеттегідей не жақсырақ болды. Жалпы кеңестер — жоғарыдағы жолдарда.`,
+    tips: "Көктемге дейін не істеу керек",
+    calm: (latest: boolean): string => (latest ? "Шұғыл ештеңе жоқ. Ылғалды сақтау үшін:" : "Шұғыл ештеңе болмады. Ылғалды сақтау үшін:"),
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Деректер: NASA POWER Daily API, ${param}, нүкте ${lat}° с. е. ${lon}° ш. б., кезең: ${start} – ${end}, жүктелген күні: ${dl}. Тор ұяшығы ${glat}° × ${glon}°: бұл айналадағы жер, сіздің алқабыңыз емес.`,
     colour:
       "Түс: осы орынның 1981 жылдан бергі маусымдарымен салыстыру. Ең нашар 10% — «Әдеттегіден әлдеқайда нашар», ең нашар 25% — «Әдеттегіден нашар». «Әдеттегіден жақсы» — басқа маусымдардың кемінде 75%-ы нашар болған. Бұл шектерді біз таңдадық; бұл егінге зиян шегі емес.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Бір баған — бір маусым; ${year} бөлектелген. Оны ашу үшін бағанды басыңыз.`,
+    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Бір баған — бір маусым; ${year} бөлектелген. Сызық — әдеттегі жыл. Ашу үшін бағанды басыңыз.`,
   },
 );
 
@@ -405,7 +450,7 @@ export function threatCompareText(lang: Lang, threat: ThreatResult, summary: Sea
 /** The other seasons (the ones the ranking uses) that were strictly worse and strictly better than this one. */
 function countOthers(threat: ThreatResult, summary: SeasonSummary): { strictlyWorse: number; strictlyBetter: number; tied: number } {
   const v = threat.ranking.value;
-  const lowerIsWorse = threat.id === "soil";
+  const lowerIsWorse = LOWER_IS_WORSE[threat.id];
   const others = threat.history.filter((h) => h.year !== summary.year && h.year >= summary.firstOtherYear && h.year <= summary.lastOtherYear);
   const worse = others.filter((h) => (lowerIsWorse ? h.value < v : h.value > v)).length;
   const better = others.filter((h) => (lowerIsWorse ? h.value > v : h.value < v)).length;
@@ -420,14 +465,19 @@ export function threatVerdict(threat: ThreatResult, summary: SeasonSummary): Ver
   return threat.ranking.pastCount > 0 && strictlyWorse / threat.ranking.pastCount >= 0.75 ? "better" : "normal";
 }
 
+/** "usually 19 days", next to the value. */
+export function usualText(lang: Lang, threat: ThreatResult): string {
+  const c = COPY[lang][threat.id];
+  const m = threat.ranking.pastMedian;
+  const n = `${c.format(m)}\u00a0${c.unit(m)}`;
+  return lang === "ru" ? `обычно ${n}` : lang === "kk" ? `әдетте ${n}` : `usually ${n}`;
+}
+
 /** The value and its unit apart, so the screen can set the number large. */
 export function threatValueParts(lang: Lang, threat: ThreatResult): { value: string; unit: string } {
   const c = COPY[lang][threat.id];
   return { value: c.format(threat.ranking.value), unit: c.metricUnit(threat.ranking.value) };
 }
-
-/** Term behind the "?" next to each measure's name. */
-const THREAT_TERM: Partial<Record<ThreatResult["id"], Term>> = { dry: "dry", soil: "soil" };
 
 /**
  * What opens under a measure's row: the plain meaning, the comparison with other seasons, what to do,
@@ -443,40 +493,18 @@ export function ThreatBody({ threat, summary, series, onPickYear, frostDates, fr
   return (
         <div className={styles.itemBody}>
           <p className={styles.bodyLead}>
-            {c.description}{THREAT_TERM[threat.id] && <> <Hint term={THREAT_TERM[threat.id]!} /></>}
-          </p>
-          <p className={styles.provenance}>
-            {c.provenance} · {formatWindow(summary.window, lang)} {summary.year} · {t.areaAverage}
+            {c.description}
           </p>
           <h4 className={styles.bodyTitle}>{t.compareSeasons}</h4>
-          <SeasonHistory history={threat.history} year={summary.year} copy={c} onPickYear={onPickYear} />
+          <SeasonHistory threat={threat} year={summary.year} copy={c} onPickYear={onPickYear} />
+          <p className={styles.compare}>{threatCompareText(lang, threat, summary)}</p>
           <p className={styles.compare}>
-            {t.spread(c.format(r.pastMedian), c.unit(r.pastMedian), c.format(r.pastMin), c.format(r.pastMax), c.unitUpto(r.pastMax))} <Hint term="middle" />
+            {t.spread(c.format(r.pastMedian), c.unit(r.pastMedian), c.format(r.pastMin), c.format(r.pastMax), c.unitUpto(r.pastMax))}
           </p>
-          {/* Frost dates sit before the tips, so the frost tip's "row above" pointer is true here and in ActionsNow. */}
-          {threat.id === "frost" && frostDates && (
-            <p className={styles.compare}>
-              {t.frostDates(
-                frostPeriod,
-                formatDoy(frostDates.springMedian, lang),
-                formatDoy(frostDates.spring9of10, lang),
-                formatDoy(frostDates.autumnMedian, lang),
-                formatDoy(frostDates.autumn9of10, lang),
-              )}
-            </p>
-          )}
           <h4 className={styles.bodyTitle}>{t.whatYouCanDo}</h4>
           {r.level === "normal" && <p className={styles.compare}>{t.calmYear(summary.year === summary.years[summary.years.length - 1])}</p>}
           <ul className={styles.bodyList}>
             {actions.doNow.map((a) => (
-              <li key={a.text}>
-                {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
-              </li>
-            ))}
-          </ul>
-          <h4 className={styles.bodyTitle}>{t.askAgronomist}</h4>
-          <ul className={styles.bodyList}>
-            {actions.askAgronomist.map((a) => (
               <li key={a.text}>
                 {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
               </li>
@@ -503,34 +531,37 @@ export function ThreatBody({ threat, summary, series, onPickYear, frostDates, fr
               )}
             </p>
             <p>{t.colour}</p>
+          <h4 className={styles.bodyTitle}>{t.askAgronomist}</h4>
+          <ul className={styles.bodyList}>
+            {actions.askAgronomist.map((a) => (
+              <li key={a.text}>
+                {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
+              </li>
+            ))}
+          </ul>
           </details>
         </div>
   );
 }
 
 /**
- * The first things to do, shown openly under the rows, only for threats that were worse than usual this season.
- * Same sourced lines as inside each row; nothing new is claimed here.
+ * What to do, always in place: up to three sourced tips for what was worse than usual; in a calm season the two that
+ * help any year keep its water. Same lines as inside the rows, nothing new is claimed.
  */
-export function ActionsNow({ threats, year, latest }: { threats: ThreatResult[]; year: number; latest: boolean }) {
+export function Tips({ threats, latest }: { threats: ThreatResult[]; latest: boolean }) {
   const lang = useLang();
   const t = UI[lang];
   const worse = threats.filter((th) => th.ranking.level !== "normal");
+  const tips = worse.length ? tipsOnce(worse).slice(0, 3) : tipsOnce(threats.filter((th) => th.id === "dry"));
   return (
-    <section className={styles.actionsNow} aria-labelledby="actions-now">
-      <h3 id="actions-now" className={styles.actionsTitle}>{t.actionsTitle(latest, year)}</h3>
-      {worse.length === 0 ? (
-        <p className={styles.compare}>{t.actionsNone(latest, year)}</p>
-      ) : (
-        <ul className={styles.bodyList}>
-          {tipsOnce(worse).map(({ line: a, ids }) => (
-            <li key={`${a.source}-${a.quote}`}>
-              <strong>{capFirst(ids.map((id) => SHORT[lang][id]).join(", "))}:</strong>{" "}
-              {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
-            </li>
-          ))}
-        </ul>
-      )}
+    <section aria-labelledby="tips">
+      <h3 id="tips" className={styles.actionsTitle}>{t.tips}</h3>
+      {!worse.length && <p className={styles.calm}>{t.calm(latest)}</p>}
+      <ul className={styles.bodyList}>
+        {tips.map(({ line: a }) => (
+          <li key={a.quote}>{lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} /></li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -562,52 +593,54 @@ export function seasonHeadline(lang: Lang, threats: ThreatResult[], summary?: Se
   return threats.map((th, i) => `${lowerAfterFirst(COPY[lang][th.id].title, i)}: ${word(th)}`).join("; ") + ".";
 }
 
-/** Short names for lists inside a sentence ("Worse than usual: days without rain, soil moisture"). */
-const SHORT: Record<Lang, Record<ThreatResult["id"], string>> = {
-  en: { dry: "days without rain", frost: "frost", soil: "soil moisture" },
-  ru: { dry: "дни без дождя", frost: "заморозки", soil: "влага в почве" },
-  kk: { dry: "жаңбырсыз күндер", frost: "үсік", soil: "топырақ ылғалы" },
+/** What was bad or good, in two or three words, for the headline and lists. */
+const BAD: Record<Lang, Record<ThreatResult["id"], string>> = {
+  en: { rain: "little rain", dry: "a long dry spell", heat: "a lot of heat", frost: "many frosts", soil: "dry soil" },
+  ru: { rain: "мало дождя", dry: "долго без дождя", heat: "много жары", frost: "много заморозков", soil: "сухая почва" },
+  kk: { rain: "жаңбыр аз", dry: "ұзақ жаңбырсыз", heat: "ыстық көп", frost: "үсік көп", soil: "топырақ құрғақ" },
+};
+const GOOD: Record<Lang, Record<ThreatResult["id"], string>> = {
+  en: { rain: "plenty of rain", dry: "no long dry spell", heat: "little heat", frost: "few frosts", soil: "moist soil" },
+  ru: { rain: "много дождя", dry: "дождь шёл без долгих перерывов", heat: "мало жары", frost: "мало заморозков", soil: "влажная почва" },
+  kk: { rain: "жаңбыр көп", dry: "жаңбыр ұзақ үзілмеген", heat: "ыстық аз", frost: "үсік аз", soil: "топырақ ылғалды" },
 };
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const VERDICT = copy(
   {
-    title: { unusual: "Much harder weather than usual", watch: "Harder weather than usual", normal: "Usual weather for this area", better: "Milder weather than usual" } as Record<Verdict, string>,
-    worse: (list: string) => `Worse than usual: ${list}.`,
-    better: (list: string) => `Better than usual: ${list}.`,
-    all: "Rain, frost and soil moisture were as in most years here.",
-    rest: "The rest was as usual.",
+    severe: "A hard season for weather", hard: "Harder weather than usual", but: (x: string) => `Usual weather, but ${x}`, mild: "Milder weather than usual", usual: "Usual weather for this area",
+    bad: (x: string) => `${capFirst(x)}.`, good: (x: string) => `On the good side: ${x}.`, all: "Rain, heat, frost and soil moisture were as in most years here.", rest: "The rest was as usual.",
   },
   {
-    title: { unusual: "Погода намного тяжелее обычной", watch: "Погода тяжелее обычной", normal: "Обычная погода для этих мест", better: "Погода мягче обычной" } as Record<Verdict, string>,
-    worse: (list: string) => `Хуже обычного: ${list}.`,
-    better: (list: string) => `Лучше обычного: ${list}.`,
-    all: "Дождь, заморозки и влага в почве — как в большинстве лет здесь.",
-    rest: "Остальное — как обычно.",
+    severe: "Тяжёлый сезон по погоде", hard: "Погода тяжелее обычной", but: (x: string) => `Обычная погода, но ${x}`, mild: "Погода мягче обычной", usual: "Обычная погода для этих мест",
+    bad: (x: string) => `${capFirst(x)}.`, good: (x: string) => `Из хорошего: ${x}.`, all: "Дождь, жара, заморозки и влага в почве — как в большинстве лет здесь.", rest: "Остальное — как обычно.",
   },
   {
-    title: { unusual: "Ауа райы әдеттегіден әлдеқайда ауыр", watch: "Ауа райы әдеттегіден ауыр", normal: "Бұл жерге тән ауа райы", better: "Ауа райы әдеттегіден жұмсақ" } as Record<Verdict, string>,
-    worse: (list: string) => `Әдеттегіден нашар: ${list}.`,
-    better: (list: string) => `Әдеттегіден жақсы: ${list}.`,
-    all: "Жаңбыр, үсік және топырақ ылғалы — мұндағы көп жылдардағыдай.",
-    rest: "Қалғаны әдеттегідей.",
+    severe: "Ауа райы бойынша ауыр маусым", hard: "Ауа райы әдеттегіден ауыр", but: (x: string) => `Ауа райы әдеттегідей, бірақ ${x}`, mild: "Ауа райы әдеттегіден жұмсақ", usual: "Бұл жерге тән ауа райы",
+    bad: (x: string) => `${capFirst(x)}.`, good: (x: string) => `Жақсы жағы: ${x}.`, all: "Жаңбыр, ыстық, үсік және топырақ ылғалы — мұндағы көп жылдардағыдай.", rest: "Қалғаны әдеттегідей.",
   },
 );
 
 /**
- * The season in one line and what stands behind it. It names the weather, never the season or the harvest: only
- * dry spells, frost days and soil moisture are judged. The worst measure decides; "milder" needs none worse.
+ * The season in one line and what stands behind it (team rule, computed here, never by the AI). It names the weather,
+ * never the harvest. Two or more bad measures make it "harder" ("hard season" if one of them is among the worst 10%);
+ * a single bad one is named in the title; "milder" needs two good measures and no bad one, so one good number can
+ * never hide a drought.
  */
 export function seasonVerdict(lang: Lang, threats: ThreatResult[], summary: SeasonSummary): { verdict: Verdict; title: string; text: string } {
   const v = VERDICT[lang];
-  const of = threats.map((th) => ({ th, verdict: threatVerdict(th, summary) }));
-  const verdict = (["unusual", "watch", "better", "normal"] as const).find((l) => of.some((x) => x.verdict === l)) ?? "normal";
-  const names = (keep: (x: Verdict) => boolean) =>
-    of.filter((x) => keep(x.verdict)).map((x) => SHORT[lang][x.th.id]).join(", ");
-  const worse = names((x) => x === "unusual" || x === "watch");
-  const better = names((x) => x === "better");
-  const parts = [worse && v.worse(worse), better && v.better(better), (worse || better) && of.some((x) => x.verdict === "normal") && v.rest];
-  return { verdict, title: v.title[verdict], text: parts.filter(Boolean).join(" ") || v.all };
+  const of = threats.map((th) => ({ id: th.id, verdict: threatVerdict(th, summary) }));
+  const bad = of.filter((x) => x.verdict === "unusual" || x.verdict === "watch");
+  const good = of.filter((x) => x.verdict === "better");
+  const badText = bad.map((x) => BAD[lang][x.id]).join(", ");
+  const goodText = good.map((x) => GOOD[lang][x.id]).join(", ");
+  const extreme = bad.some((x) => x.verdict === "unusual");
+  const rest = of.length > bad.length + good.length ? v.rest : "";
+  const join = (...p: string[]) => p.filter(Boolean).join(" ");
+  if (bad.length >= 2) return { verdict: extreme ? "unusual" : "watch", title: extreme ? v.severe : v.hard, text: join(v.bad(badText), goodText && v.good(goodText)) };
+  if (bad.length === 1) return { verdict: "watch", title: v.but(badText), text: join(goodText && v.good(goodText), rest) };
+  if (good.length >= 2) return { verdict: "better", title: v.mild, text: join(v.bad(goodText), rest) };
+  return { verdict: "normal", title: v.usual, text: goodText ? join(v.good(goodText), rest) : v.all };
 }
 
 /**
@@ -615,18 +648,24 @@ export function seasonVerdict(lang: Lang, threats: ThreatResult[], summary: Seas
  * the same choice is in the season list above the cards, and the numbers are in the text.
  */
 function SeasonHistory({
-  history,
+  threat,
   year,
   copy: c,
   onPickYear,
 }: {
-  history: { year: number; value: number }[];
+  threat: ThreatResult;
   year: number;
   copy: Copy;
   onPickYear: (y: number) => void;
 }) {
   const lang = useLang();
+  const { history, ranking } = threat;
   const max = Math.max(1, ...history.map((h) => h.value));
+  // Counts start at zero. Soil moisture never comes near zero, so its bars start just below the driest year; the
+  // lowest and highest values are written under the chart.
+  const min = Math.min(...history.map((h) => h.value));
+  const base = threat.id === "soil" ? min - (max - min) * 0.25 : 0;
+  const height = (v: number) => ((v - base) / (max - base)) * 38;
   const w = 100 / history.length;
   const first = history[0]?.year;
   const last = history[history.length - 1]?.year;
@@ -634,7 +673,7 @@ function SeasonHistory({
     <figure className={styles.history}>
       <svg viewBox="0 0 100 40" preserveAspectRatio="none" className={styles.historySvg} aria-hidden="true">
         {history.map((h, i) => {
-          const hgt = (h.value / max) * 38;
+          const hgt = height(h.value);
           const active = h.year === year;
           return (
             <g key={h.year} className={styles.barHit} onClick={() => onPickYear(h.year)}>
@@ -650,6 +689,7 @@ function SeasonHistory({
             </g>
           );
         })}
+        <line x1={0} x2={100} y1={40 - height(ranking.pastMedian)} y2={40 - height(ranking.pastMedian)} className={styles.usualLine} vectorEffect="non-scaling-stroke" />
       </svg>
       <figcaption className={styles.historyCaption}>
         <span>{first}</span>

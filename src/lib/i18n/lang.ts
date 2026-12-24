@@ -14,7 +14,7 @@ export const LANG_EVENT = "ft-langchange";
 
 
 export function currentLang(): Lang {
-  if (typeof document === "undefined") return "en";
+  if (typeof document === "undefined") return "ru";
   const l = document.documentElement.lang;
   return l === "ru" || l === "kk" ? l : "en";
 }
@@ -34,9 +34,9 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(LANG_EVENT, onChange);
 }
 
-/** The current language; "en" on the server and during hydration, the saved choice right after. */
+/** The current language; Russian on the server and during hydration (see boot.ts), the saved choice right after. */
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, currentLang, () => "en" as Lang);
+  return useSyncExternalStore(subscribe, currentLang, () => "ru" as Lang);
 }
 
 /** Copy for every language; the Russian and Kazakh objects must have exactly the English shape. */

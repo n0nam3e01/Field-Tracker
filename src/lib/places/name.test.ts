@@ -17,6 +17,10 @@ describe("findSettlements", () => {
   it("finds a village listed only in Latin letters", () => {
     expect(findSettlements(places, "Акмурза")).toEqual({ places: [places[1]], exact: true });
   });
+  it("ignores the word for village", () => {
+    expect(findSettlements(places, "село Фёдоровка").places).toEqual([places[0]]);
+    expect(findSettlements(places, "с. Костанай").places).toEqual([places[2]]);
+  });
   it("offers near misses as not exact", () => {
     expect(findSettlements(places, "Федаровка")).toEqual({ places: [places[0]], exact: false });
     expect(findSettlements(places, "Ыыыыыы")).toEqual({ places: [], exact: true });

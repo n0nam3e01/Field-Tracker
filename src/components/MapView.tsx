@@ -12,7 +12,7 @@ const T = copy(
     modes: { map: "Map", satellite: "Satellite", ndvi: "Greenness" } as Record<ViewMode, string>,
     image: (d: string) => `NASA image, ${d}`,
     other: (y: number, d: string) => `No images for ${y}: this is ${d}`,
-    failed: "The images did not load. The map works without them.",
+    failed: "The picture did not load.", retry: "Try again",
     low: "bare or dry", high: "dense green",
   },
   {
@@ -20,7 +20,7 @@ const T = copy(
     modes: { map: "Карта", satellite: "Спутник", ndvi: "Зелень" } as Record<ViewMode, string>,
     image: (d: string) => `Снимок NASA, ${d}`,
     other: (y: number, d: string) => `За ${y} год снимков нет, это ${d}`,
-    failed: "Снимки не загрузились. Карта работает и без них.",
+    failed: "Снимок не загрузился.", retry: "Повторить",
     low: "голая земля", high: "густая зелень",
   },
   {
@@ -28,7 +28,7 @@ const T = copy(
     modes: { map: "Карта", satellite: "Спутник", ndvi: "Жасылдық" } as Record<ViewMode, string>,
     image: (d: string) => `NASA суреті, ${d}`,
     other: (y: number, d: string) => `${y} жылғы сурет жоқ, бұл — ${d}`,
-    failed: "Суреттер жүктелмеді. Карта оларсыз да жұмыс істейді.",
+    failed: "Сурет жүктелмеді.", retry: "Қайталау",
     low: "жалаңаш жер", high: "қалың жасыл",
   },
 );
@@ -36,7 +36,7 @@ const T = copy(
 const MODES: ViewMode[] = ["map", "satellite", "ndvi"];
 
 /** Map / satellite / greenness, on the map itself, with the date of the picture and the greenness scale. */
-export function MapView({ mode, onChange, date, fellBack, year, failed }: {
+export function MapView({ mode, onChange, date, fellBack, year, failed, onRetry }: {
   mode: ViewMode;
   onChange: (m: ViewMode) => void;
   /** Date of the picture (YYYY-MM-DD); null on the plain map. */
@@ -45,6 +45,7 @@ export function MapView({ mode, onChange, date, fellBack, year, failed }: {
   fellBack: boolean;
   year: number;
   failed: boolean;
+  onRetry: () => void;
 }) {
   const lang = useLang();
   const t = T[lang];
@@ -57,7 +58,7 @@ export function MapView({ mode, onChange, date, fellBack, year, failed }: {
         ))}
       </div>
       <p className={styles.note} role="status">
-        {failed ? t.failed : day ? (fellBack ? t.other(year, day) : t.image(day)) : ""}
+        {failed ? <>{t.failed} <button type="button" onClick={onRetry}>{t.retry}</button></> : day ? (fellBack ? t.other(year, day) : t.image(day)) : ""}
         {mode === "ndvi" && !failed && (
           <span className={styles.scale}>
             {t.low}

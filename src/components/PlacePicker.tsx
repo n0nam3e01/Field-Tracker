@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { copy, useLang } from "@/lib/i18n/lang";
 import { placeLabel } from "@/lib/i18n/format";
-import type { LatLon } from "@/lib/map/geo";
-import { findSettlements, loadSettlements, type Settlement } from "@/lib/places/search";
+import { AREA_LAT as LAT, AREA_LON as LON, inArea, type LatLon } from "@/lib/map/geo";
+import { findSettlements, loadSettlements, matchedAlias, type Settlement } from "@/lib/places/search";
 import type { DemoPoint } from "@/lib/power/types";
 import styles from "./PlacePicker.module.css";
 import ui from "./ui.module.css";
@@ -13,13 +13,12 @@ const T = copy(
   {
     promise: "How the season went near your village, and what has time to grow there.",
     label: "Your village or town",
-    placeholder: "For example, Fedorovka",
     loading: "Loading the list…",
     none: "Nothing found. Check the spelling, or draw your field on the map.",
     close: "No exact match. Did you mean:",
     loadError: "Could not load the list of villages. Check the internet.",
     retry: "Try again",
-    locate: "My location",
+    locate: "Near me", clear: "Clear", also: (n: string) => `Also called ${n}`,
     locating: "Finding you…",
     denied: "Location is switched off for this site. Type your village instead.",
     noLocation: "Could not find your location. Type your village instead.",
@@ -28,9 +27,8 @@ const T = copy(
     region: { akmola: "Akmola region", kostanay: "Kostanay region", north: "North Kazakhstan region" },
     near: (km: number, town: string) => `about ${km} km from ${town}`,
     draw: "Draw my field on the map",
-    drawTitle: "Draw a field or enter coordinates",
+    drawTitle: "Draw a field",
     steps: ["Zoom the map in to your field.", "Tap its corners in order, 3 or more.", "Press “Done”."],
-    drawing: (n: number) => `Tap the corners in order. Corners: ${n}.`,
     coords: "Or enter coordinates",
     lat: "Latitude, ° N", lon: "Longitude, ° E", use: "Show this place",
     both: "Enter two numbers, for example 53.2 and 63.6.",
@@ -41,13 +39,12 @@ const T = copy(
   {
     promise: "Каким был сезон у вашего села и что там успевает вырасти.",
     label: "Ваше село или город",
-    placeholder: "Например, Фёдоровка",
     loading: "Загружаем список…",
     none: "Ничего не нашли. Проверьте написание или нарисуйте поле на карте.",
     close: "Точно такого нет. Может быть, это:",
     loadError: "Список сёл не загрузился. Проверьте интернет.",
     retry: "Попробовать снова",
-    locate: "Где я сейчас",
+    locate: "Где я", clear: "Очистить", also: (n: string) => `Другое название: ${n}`,
     locating: "Ищем вас…",
     denied: "Сайту закрыт доступ к местоположению. Напишите название села.",
     noLocation: "Не получилось найти, где вы. Напишите название села.",
@@ -56,9 +53,8 @@ const T = copy(
     region: { akmola: "Акмолинская область", kostanay: "Костанайская область", north: "Северо-Казахстанская область" },
     near: (km: number, town: string) => `около ${km} км от г. ${town}`,
     draw: "Нарисовать поле на карте",
-    drawTitle: "Нарисовать поле или ввести координаты",
+    drawTitle: "Нарисовать поле",
     steps: ["Приблизьте карту к своему полю.", "Отметьте углы по кругу, хотя бы 3.", "Нажмите «Готово»."],
-    drawing: (n: number) => `Отмечайте углы по кругу. Углов: ${n}.`,
     coords: "Или введите координаты",
     lat: "Широта, ° с. ш.", lon: "Долгота, ° в. д.", use: "Показать это место",
     both: "Введите два числа, например 53,2 и 63,6.",
@@ -69,13 +65,12 @@ const T = copy(
   {
     promise: "Ауылыңыздың маңында маусым қалай өтті және онда не өсіп үлгереді.",
     label: "Ауылыңыз немесе қалаңыз",
-    placeholder: "Мысалы, Федоровка",
     loading: "Тізім жүктеліп жатыр…",
     none: "Ештеңе табылмады. Жазылуын тексеріңіз немесе алқапты картаға сызыңыз.",
     close: "Дәл мұндай атау жоқ. Мүмкін, мынау:",
     loadError: "Ауылдар тізімі жүктелмеді. Интернетті тексеріңіз.",
     retry: "Қайталау",
-    locate: "Мен қайдамын",
+    locate: "Орным", clear: "Тазарту", also: (n: string) => `Басқа атауы: ${n}`,
     locating: "Сізді іздеп жатырмыз…",
     denied: "Сайтқа орынды анықтауға рұқсат жоқ. Ауыл атауын жазыңыз.",
     noLocation: "Орныңыз табылмады. Ауыл атауын жазыңыз.",
@@ -84,9 +79,8 @@ const T = copy(
     region: { akmola: "Ақмола облысы", kostanay: "Қостанай облысы", north: "Солтүстік Қазақстан облысы" },
     near: (km: number, town: string) => `${town} қаласынан шамамен ${km} км`,
     draw: "Алқапты картаға сызу",
-    drawTitle: "Алқапты сызу немесе координат енгізу",
+    drawTitle: "Алқапты сызу",
     steps: ["Картаны алқабыңызға жақындатыңыз.", "Бұрыштарын айналдыра белгілеңіз, кемінде 3.", "«Дайын» түймесін басыңыз."],
-    drawing: (n: number) => `Бұрыштарды айналдыра белгілеңіз. Бұрыштар: ${n}.`,
     coords: "Немесе координаттарды енгізіңіз",
     lat: "Ендік, ° с. е.", lon: "Бойлық, ° ш. б.", use: "Осы орынды көрсету",
     both: "Екі сан енгізіңіз, мысалы 53,2 және 63,6.",
@@ -96,23 +90,17 @@ const T = copy(
   },
 );
 
-/** Region the map covers; own points must be inside it. */
-const LAT: [number, number] = [40, 64];
-const LON: [number, number] = [40, 95];
-const inArea = (lat: number, lon: number) => lat >= LAT[0] && lat <= LAT[1] && lon >= LON[0] && lon <= LON[1];
 /** Accepts "53.2" and "53,2" (comma decimals are common in Kazakhstan and Russia). */
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s.trim().replace(",", ".")));
 
 export function PlacePicker({
-  towns, selected, onTown, onPoint, drawing, corners, drawError, onDraw, onClose, focusKey,
+  towns, selected, onTown, onPoint, drawing, onDraw, onClose, focusKey,
 }: {
   towns: DemoPoint[];
   selected: string | null;
   onTown: (id: string) => void;
   onPoint: (point: LatLon, name?: string) => void;
   drawing: boolean;
-  corners: number;
-  drawError: string | null;
   onDraw: () => void;
   /** Set when there is already a place to go back to. */
   onClose?: () => void;
@@ -149,6 +137,7 @@ export function PlacePicker({
   const typed = q.trim().length >= 2;
   const found = list && typed ? findSettlements(list.places, q) : { places: [], exact: true };
   const nameOf = (p: Settlement) => p[lang] || p.ru || p.en;
+  const aliasOf = (p: Settlement) => (found.exact ? matchedAlias(p, nameOf(p), q) : null);
 
   const locate = () => {
     if (geo.busy) return;
@@ -179,7 +168,8 @@ export function PlacePicker({
   return (
     <div className={styles.box}>
       <p className={styles.promise}>{t.promise}</p>
-      <label className={styles.label} htmlFor={`${id}-q`}>{t.label}</label>
+      <label className="sr-only" htmlFor={`${id}-q`}>{t.label}</label>
+      <div className={styles.search}>
       <input
         ref={inputRef}
         id={`${id}-q`}
@@ -187,7 +177,7 @@ export function PlacePicker({
         enterKeyHint="search"
         className={styles.input}
         value={q}
-        placeholder={t.placeholder}
+        placeholder={t.label}
         autoComplete="off"
         onFocus={ensureList}
         onChange={(e) => {
@@ -201,6 +191,10 @@ export function PlacePicker({
         }}
         aria-describedby={`${id}-status`}
       />
+      {q
+        ? <button type="button" className={ui.icon} aria-label={t.clear} onClick={() => { setQ(""); inputRef.current?.focus(); }}>×</button>
+        : <button type="button" className={`${ui.quiet} ${ui.withIcon}`} onClick={locate} aria-disabled={geo.busy || undefined}><PinIcon /> {geo.busy ? "…" : t.locate}</button>}
+      </div>
       <p id={`${id}-status`} className={`${ui.fine} ${styles.status}`} role="status">
         {typed && (state === "loading" ? t.loading : state === "error" ? t.loadError : !list ? "" : found.places.length === 0 ? t.none : found.exact ? "" : t.close)}
       </p>
@@ -211,7 +205,7 @@ export function PlacePicker({
             <li key={p.id}>
               <button type="button" className={styles.result} onClick={() => onPoint([p.lat, p.lon], nameOf(p))}>
                 {nameOf(p)}
-                <small>{t.region[p.region]}{p.near && <>, {t.near(p.near.km, p.near[lang])}</>}</small>
+                <small>{t.region[p.region]}{p.near && <>, {t.near(p.near.km, p.near[lang])}</>}{aliasOf(p) && <>. {t.also(aliasOf(p)!)}</>}</small>
               </button>
             </li>
           ))}
@@ -219,12 +213,8 @@ export function PlacePicker({
       )}
       {!typed && (
         <>
-          <button type="button" className={`${ui.quiet} ${ui.withIcon}`} onClick={locate} aria-disabled={geo.busy || undefined}>
-            <PinIcon /> {geo.busy ? t.locating : t.locate}
-          </button>
-          {geo.msg && <p className={ui.fine} role="status">{geo.msg}</p>}
-          <p className={ui.eyebrow} id={`${id}-towns`}>{t.towns}</p>
-          <div className={styles.chips} role="group" aria-labelledby={`${id}-towns`}>
+          <p className={`${ui.fine} ${styles.status}`} role="status">{geo.busy ? t.locating : (geo.msg ?? "")}</p>
+          <div className={styles.chips} role="group" aria-label={t.towns}>
             {towns.map((p) => (
               <button key={p.id} type="button" className={ui.quiet} aria-pressed={selected === p.id} onClick={() => onTown(p.id)}>
                 {placeLabel(lang, p.id, p.label)}
@@ -234,9 +224,7 @@ export function PlacePicker({
           <details open={drawing || undefined}>
             <summary>{t.drawTitle}</summary>
             <div className={styles.draw}>
-              {drawing ? (
-                <p role="status"><strong>{t.drawing(corners)}</strong> {drawError}</p>
-              ) : (
+              {!drawing && (
                 <>
                   <ol className={styles.steps}>{t.steps.map((s) => <li key={s}>{s}</li>)}</ol>
                   <button type="button" className={ui.quiet} onClick={onDraw}>{t.draw}</button>

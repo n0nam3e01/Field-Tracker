@@ -1,4 +1,5 @@
 import { CUTOFFS, type Level, type Ranking } from "./rank";
+import { LOWER_IS_WORSE, type ThreatResult } from "./threats";
 
 /**
  * Where a season sits on the risk diagram, from 0 (milder than every other season here) to 1 (as bad as or worse
@@ -32,4 +33,33 @@ export function markerPosition(r: Ranking): number {
   const [lo, hi] = r.level === "unusual" ? [ZONES.unusualFrom, 1] : r.level === "watch" ? [ZONES.watchFrom, ZONES.unusualFrom] : [0, ZONES.watchFrom];
   const pad = 0.004;
   return Math.min(Math.max(p, lo + (r.level === "normal" ? 0 : pad)), hi - (r.level === "unusual" ? 0 : pad));
+}
+
+export interface ValueScale {
+  /** All 0–1, left = mildest season on record, right = harshest. */
+  marker: number;
+  usual: number;
+  watchFrom: number;
+  unusualFrom: number;
+}
+
+/**
+ * The scale drawn on screen, in the measure's own units, so a value close to the usual one is drawn close to it (62 %
+ * next to a usual 61 %). The zones start at the values where the level words start: the mildest value among the worst
+ * 25% and 10% of the other seasons. The mark is kept in the zone of its level word when ties or gaps blur the edge.
+ */
+export function valueScale(th: ThreatResult): ValueScale {
+  const sign = LOWER_IS_WORSE[th.id] ? -1 : 1;
+  const cur = th.ranking.value * sign;
+  const others = th.history.map((h) => h.value * sign).sort((a, b) => a - b);
+  others.splice(others.indexOf(cur), 1);
+  const lo = Math.min(cur, others[0]!);
+  const span = Math.max(cur, others[others.length - 1]!) - lo || 1;
+  const pos = (v: number) => (v - lo) / span;
+  const edge = (share: number) => pos(others.find((v) => others.filter((o) => o >= v).length / others.length <= share) ?? lo + span);
+  const usual = pos(th.ranking.pastMedian * sign);
+  const watchFrom = Math.min(Math.max(edge(CUTOFFS.watch), usual), 0.96);
+  const unusualFrom = Math.min(Math.max(edge(CUTOFFS.unusual), watchFrom + 0.01), 0.98);
+  const [from, to] = th.ranking.level === "unusual" ? [unusualFrom, 1] : th.ranking.level === "watch" ? [watchFrom, unusualFrom - 0.005] : [0, watchFrom - 0.005];
+  return { marker: Math.min(Math.max(pos(cur), from), to), usual, watchFrom, unusualFrom };
 }

@@ -1,15 +1,18 @@
 import type { DemoPoint, PowerSeries } from "./types";
 
+/** A hung request ends in the error state with a retry, not in an endless wait. */
+const limited = (signal?: AbortSignal) => AbortSignal.any([AbortSignal.timeout(20_000), ...(signal ? [signal] : [])]);
+
 /** Loads a cached series from public/data. The demo path never calls the live POWER API. */
 export async function loadCachedSeries(id: string, signal?: AbortSignal): Promise<PowerSeries> {
-  const res = await fetch(`data/${encodeURIComponent(id)}.json`, { signal });
+  const res = await fetch(`data/${encodeURIComponent(id)}.json`, { signal: limited(signal) });
   if (!res.ok) throw new Error(`Could not load the saved NASA POWER data for this place (HTTP ${res.status}).`);
   const data: unknown = await res.json();
   return assertSeries(data);
 }
 
 export async function loadDemoPoints(signal?: AbortSignal): Promise<DemoPoint[]> {
-  const res = await fetch("data/points.json", { signal });
+  const res = await fetch("data/points.json", { signal: limited(signal) });
   if (!res.ok) throw new Error(`Could not load the list of places (HTTP ${res.status}).`);
   const data: unknown = await res.json();
   if (!Array.isArray(data) || !data.every(isDemoPoint)) throw new Error("The list of places has an unexpected format.");

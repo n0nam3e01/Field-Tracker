@@ -2,7 +2,7 @@ import type { PowerSeries } from "@/lib/power/types";
 import { rankHigherIsWorse, rankLowerIsWorse, type Ranking } from "./rank";
 import { DEFAULT_SEASON, seasonIndicesByYear, type SeasonIndices, type SeasonWindow } from "./season";
 
-export type ThreatId = "dry" | "frost" | "soil";
+export type ThreatId = "rain" | "dry" | "heat" | "frost" | "soil";
 
 export interface ThreatResult {
   id: ThreatId;
@@ -30,13 +30,18 @@ export interface SeasonSummary {
 }
 
 const VALUE: Record<ThreatId, (s: SeasonIndices) => number> = {
+  rain: (s) => s.rain,
   dry: (s) => s.cdd,
+  heat: (s) => s.hot,
   frost: (s) => s.fd,
   soil: (s) => s.soil ?? Number.NaN,
 };
 
-/** For soil wetness a lower value is worse (drier); for the other indices a higher value is worse. */
-const LOWER_IS_WORSE: Record<ThreatId, boolean> = { dry: false, frost: false, soil: true };
+/**
+ * Less rain and drier soil count as worse (a team choice for the dry steppe: a very wet season can hurt too, and
+ * the screen says that only little rain is counted); for the other measures a higher value is worse.
+ */
+export const LOWER_IS_WORSE: Record<ThreatId, boolean> = { rain: true, dry: false, heat: false, frost: false, soil: true };
 
 /**
  * One season compared with every other complete season at the same point.
