@@ -1,7 +1,8 @@
+import { timeLimit } from "@/lib/timeout";
 import type { DemoPoint, PowerSeries } from "./types";
 
 /** A hung request ends in the error state with a retry, not in an endless wait. */
-const limited = (signal?: AbortSignal) => AbortSignal.any([AbortSignal.timeout(20_000), ...(signal ? [signal] : [])]);
+const limited = (signal?: AbortSignal) => timeLimit(20_000, signal);
 
 /** Loads a cached series from public/data. The demo path never calls the live POWER API. */
 export async function loadCachedSeries(id: string, signal?: AbortSignal): Promise<PowerSeries> {

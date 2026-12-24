@@ -204,8 +204,12 @@ export function pickSuggestion(options: RotationOption[], priority: Priority): n
   });
   if (best !== null) return best;
   const now = worstFit(options[0]!);
+  const total = options[0]!.evaluation.fits[0]?.totalYears ?? 0;
+  // When the present crops are caught by frost in most years, any clear way out is worth showing, even if the water
+  // need of the new crop is not known or higher (the text says so).
+  const failing = now !== null && now < total / 2;
   options.forEach((o, i) => {
-    if (!isGain(o, now)) return;
+    if (!(failing ? o.kind !== "current" && (worstFit(o) ?? -1) > now! : isGain(o, now))) return;
     if (best === null || worstFit(o)! > worstFit(options[best]!)!) best = i;
   });
   return best;

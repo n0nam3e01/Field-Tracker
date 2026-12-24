@@ -180,8 +180,7 @@ export function PrintSheet({ series, summary, ffy, sowing, rotation, url }: Prop
   const lang = useLang();
   const t = T[lang];
   const sow = useMemo(() => resolveSowing(ffy, sowing, rotation.years, rotation.days), [ffy, sowing, rotation.years, rotation.days]);
-  // The starting example is not the farmer's rotation, so it is not printed as theirs.
-  const chosenKey = !rotation.example && rotation.years.every((y) => y !== null) ? rotation.years.join(",") : null;
+  const chosenKey = rotation.years.every((y) => y !== null) ? rotation.years.join(",") : null;
   const options: RotationOption[] | null = useMemo(
     () => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), rotation.priority, ffy, rotation.days) : null),
     [chosenKey, rotation.priority, rotation.days, ffy],

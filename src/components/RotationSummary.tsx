@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { timeLimit } from "@/lib/timeout";
 import type { SummaryFacts } from "@/lib/ai/summary";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import styles from "./RotationSection.module.css";
@@ -54,7 +55,7 @@ async function requestSummary(key: string, lang: Lang, set: (st: State) => void)
   const t = T[lang];
   set({ s: "loading" });
   try {
-    const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: key, signal: AbortSignal.timeout(25_000) });
+    const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: key, signal: timeLimit(25_000) });
     const data = (await res.json().catch(() => ({}))) as { text?: string; model?: string; created?: string; error?: string };
     if (!res.ok || !data.text) {
       // The server writes its errors in English; Russian shows its own plain message.

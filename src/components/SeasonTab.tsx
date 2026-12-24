@@ -18,7 +18,7 @@ const T = copy(
     prev: "Previous season",
     next: "Next season",
     backTo: (y: number) => `Back to ${y}`,
-    easier: "easier", harder: "harder",
+    easier: "easier", harder: "harder", thisYear: "this season", usual: "usual", worse: "worse than usual",
     source: (win: string, year: number, through: string, ns: number, ew: number) =>
       `NASA POWER, ${win} ${year}, data to ${through}. This is the weather of the area, about ${ns} × ${ew} km, not of your field. It does not show the harvest.`,
     soFar: (d: string) => `The season is still running: counted to ${d}, may change.`,
@@ -29,7 +29,7 @@ const T = copy(
     prev: "Предыдущий сезон",
     next: "Следующий сезон",
     backTo: (y: number) => `Вернуться к ${y}`,
-    easier: "легче", harder: "тяжелее",
+    easier: "легче", harder: "тяжелее", thisYear: "этот сезон", usual: "обычно", worse: "хуже обычного",
     source: (win: string, year: number, through: string, ns: number, ew: number) =>
       `NASA POWER, ${win} ${year}, данные по ${through}. Это погода округи, примерно ${ns} × ${ew} км, а не вашего поля. Урожай она не показывает.`,
     soFar: (d: string) => `Сезон ещё идёт: посчитано по ${d}, цифры могут измениться.`,
@@ -40,7 +40,7 @@ const T = copy(
     prev: "Алдыңғы маусым",
     next: "Келесі маусым",
     backTo: (y: number) => `${y} жылға оралу`,
-    easier: "жеңіл", harder: "ауыр",
+    easier: "жеңіл", harder: "ауыр", thisYear: "осы маусым", usual: "әдетте", worse: "әдеттегіден нашар",
     source: (win: string, year: number, through: string, ns: number, ew: number) =>
       `NASA POWER, ${win} ${year}, деректердің соңғы күні: ${through}. Бұл — айналаның ауа райы, шамамен ${ns} × ${ew} км, алқабыңыздікі емес. Өнімді көрсетпейді.`,
     soFar: (d: string) => `Маусым әлі жүріп жатыр: ${d} дейін есептелді, сандар өзгеруі мүмкін.`,
@@ -80,9 +80,9 @@ export function SeasonTab({
   const isLatest = year === latest;
   return (
     <div className={ui.stack}>
-      <section className={ui.card} aria-labelledby="season-verdict">
+      <section className={`${ui.card} ${styles[`tone_${v.verdict}`]}`} aria-labelledby="season-verdict">
         <div className={styles.head} role="group" aria-label={t.season}>
-          <label htmlFor="season-year" className={ui.eyebrow}>{t.season}</label>
+          <label htmlFor="season-year" className="sr-only">{t.season}</label>
           <div className={styles.year}>
             <button type="button" className={ui.icon} aria-label={t.prev} aria-disabled={at <= 0 || undefined} onClick={() => at > 0 && onYear(years[at - 1]!)}><Chevron left /></button>
             <select id="season-year" className={ui.select} value={year} onChange={(e) => onYear(Number(e.target.value))}>
@@ -91,6 +91,9 @@ export function SeasonTab({
             <button type="button" className={ui.icon} aria-label={t.next} aria-disabled={isLatest || undefined} onClick={() => !isLatest && onYear(years[at + 1]!)}><Chevron /></button>
           </div>
         </div>
+        {!isLatest && (
+          <button type="button" className={`${ui.quiet} ${styles.back}`} onClick={() => { onYear(latest); document.getElementById("season-year")?.focus(); }}>{t.backTo(latest)}</button>
+        )}
         <div className={`${styles.verdict} ${styles[v.verdict]}`}>
           <VerdictIcon verdict={v.verdict} />
           <div>
@@ -100,6 +103,11 @@ export function SeasonTab({
         </div>
         {running && <p className={ui.sub}>{t.soFar(fullDate(lang, dataEnd))}</p>}
 
+        <div className={styles.legend} aria-hidden="true">
+          <span><i className={styles.keyMark} />{t.thisYear}</span>
+          <span><i className={styles.keyUsual} />{t.usual}</span>
+          <span><i className={styles.keyBad} />{t.worse}</span>
+        </div>
         <p className={styles.ends} aria-hidden="true"><span>← {t.easier}</span><span>{t.harder} →</span></p>
         <ul className={styles.rows}>
           {summary.threats.map((th) => {
@@ -133,11 +141,7 @@ export function SeasonTab({
         </ul>
       </section>
 
-      {!isLatest && (
-        <button type="button" className={ui.quiet} onClick={() => { onYear(latest); document.getElementById("season-year")?.focus(); }}>{t.backTo(latest)}</button>
-      )}
-
-      <div className={ui.card}><Tips threats={summary.threats} latest={isLatest} /></div>
+      <div className={ui.card}><Tips threats={summary.threats} summary={summary} latest={isLatest} /></div>
 
       <button type="button" className={`${ui.go} ${ui.wide}`} onClick={onCrops}>{t.crops}</button>
       <p className={ui.fine}>{t.source(formatWindow(summary.window, lang), year, fullDate(lang, dataEnd), Math.round(cellKm.northSouth), Math.round(cellKm.eastWest))}</p>

@@ -271,9 +271,9 @@ html details:not(.glass-off) > summary {
   gap: var(--space-3);
   min-height: 48px;
   padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--ctl-border);
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--ctl-fill);
+  background: none;
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
@@ -283,6 +283,13 @@ html details:not(.glass-off) > summary {
   transition: background-color 140ms var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) { html details:not(.glass-off) > summary:hover { background: var(--ctl-fill-on); } }
+/* The box holds the title and what opens under it; a disclosure inside another one is a plain row with a hairline. */
+html details:not(.glass-off) { border: 1px solid var(--ctl-border); border-radius: var(--radius-sm); background: var(--ctl-fill); }
+html details[open]:not(.glass-off) > :not(summary) { margin-inline: var(--space-4); }
+html details[open]:not(.glass-off) > :last-child:not(summary) { margin-bottom: var(--space-4); }
+html details details:not(.glass-off) { border-width: 1px 0 0; border-radius: 0; background: none; }
+html details details:not(.glass-off) > summary { padding-inline: 0; }
+html details details[open]:not(.glass-off) > :not(summary) { margin-inline: 0; }
 html details:not(.glass-off) > summary::-webkit-details-marker { display: none; }
 html details:not(.glass-off) > summary::marker { content: ""; }
 html details:not(.glass-off) > summary::after {
@@ -399,3 +406,11 @@ option { background: var(--surface); color: var(--text); }
   html :is([aria-pressed="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   html [data-marks], html [data-marks] * { forced-color-adjust: none; }
 }
+
+/* Map buttons over the full-screen map share the glass of the panels. */
+@media (min-width: 1024px) {
+  html .leaflet-container .leaflet-bar { background: var(--panel-bg); -webkit-backdrop-filter: var(--panel-filter); backdrop-filter: var(--panel-filter); box-shadow: var(--panel-shadow); }
+  html .leaflet-container .leaflet-bar a { background: none; }
+}
+/* On a phone the picture's date line already names NASA; the long credit would cover the towns. */
+@media (max-width: 1023.98px) { html .leaflet-container .leaflet-control-attribution { display: none; } }

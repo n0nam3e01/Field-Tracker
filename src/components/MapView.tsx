@@ -12,6 +12,7 @@ const T = copy(
     modes: { map: "Map", satellite: "Satellite", ndvi: "Greenness" } as Record<ViewMode, string>,
     image: (d: string) => `NASA image, ${d}`,
     other: (y: number, d: string) => `No images for ${y}: this is ${d}`,
+    fetching: (y: number) => `Loading the ${y} picture…`,
     failed: "The picture did not load.", retry: "Try again",
     low: "bare or dry", high: "dense green",
   },
@@ -20,6 +21,7 @@ const T = copy(
     modes: { map: "Карта", satellite: "Спутник", ndvi: "Зелень" } as Record<ViewMode, string>,
     image: (d: string) => `Снимок NASA, ${d}`,
     other: (y: number, d: string) => `За ${y} год снимков нет, это ${d}`,
+    fetching: (y: number) => `Загружаем снимок за ${y} год…`,
     failed: "Снимок не загрузился.", retry: "Повторить",
     low: "голая земля", high: "густая зелень",
   },
@@ -28,6 +30,7 @@ const T = copy(
     modes: { map: "Карта", satellite: "Спутник", ndvi: "Жасылдық" } as Record<ViewMode, string>,
     image: (d: string) => `NASA суреті, ${d}`,
     other: (y: number, d: string) => `${y} жылғы сурет жоқ, бұл — ${d}`,
+    fetching: (y: number) => `${y} жылғы сурет жүктеліп жатыр…`,
     failed: "Сурет жүктелмеді.", retry: "Қайталау",
     low: "жалаңаш жер", high: "қалың жасыл",
   },
@@ -36,20 +39,19 @@ const T = copy(
 const MODES: ViewMode[] = ["map", "satellite", "ndvi"];
 
 /** Map / satellite / greenness, on the map itself, with the date of the picture and the greenness scale. */
-export function MapView({ mode, onChange, date, fellBack, year, failed, onRetry }: {
+export function MapView({ mode, onChange, shown, loadingYear, failed, onRetry }: {
   mode: ViewMode;
   onChange: (m: ViewMode) => void;
-  /** Date of the picture (YYYY-MM-DD); null on the plain map. */
-  date: string | null;
-  /** True when the season has no picture and another year is shown. */
-  fellBack: boolean;
-  year: number;
+  /** The picture that is on the map now; null on the plain map or before the first one has come. */
+  shown: { date: string; fellBack: boolean; year: number } | null;
+  /** Year of the picture being fetched, if any. */
+  loadingYear: number | null;
   failed: boolean;
   onRetry: () => void;
 }) {
   const lang = useLang();
   const t = T[lang];
-  const day = date && fullDate(lang, date);
+  const day = shown && fullDate(lang, shown.date);
   return (
     <div className={styles.box}>
       <div className={`${ui.seg} ${styles.seg}`} role="group" aria-label={t.label}>
@@ -58,7 +60,7 @@ export function MapView({ mode, onChange, date, fellBack, year, failed, onRetry 
         ))}
       </div>
       <p className={styles.note} role="status">
-        {failed ? <>{t.failed} <button type="button" onClick={onRetry}>{t.retry}</button></> : day ? (fellBack ? t.other(year, day) : t.image(day)) : ""}
+        {failed ? <>{t.failed} <button type="button" onClick={onRetry}>{t.retry}</button></> : loadingYear ? t.fetching(loadingYear) : day ? (shown.fellBack ? t.other(shown.year, day) : t.image(day)) : ""}
         {mode === "ndvi" && !failed && (
           <span className={styles.scale}>
             {t.low}

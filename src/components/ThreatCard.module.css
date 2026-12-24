@@ -88,3 +88,7 @@
 
 .usualLine { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .calm { margin: 0 0 var(--space-2); }
+.plot { padding: var(--space-2) 0; touch-action: pan-y; cursor: pointer; }
+.barAt { fill: var(--go-ink); }
+.history .historyCaption { display: flex; justify-content: space-between; }
+.historyCaption strong { color: var(--text); }

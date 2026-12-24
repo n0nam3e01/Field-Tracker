@@ -85,7 +85,8 @@ export const HLS_LAYERS: GibsLayer[] = [
 /** HLS is drawn from this zoom: below it MODIS (250 m) already shows all the detail the screen can. */
 export const HLS_MIN_ZOOM = 10;
 /** Day offsets from the imagery date, stacked bottom to top: the nearest day ends up on top. */
-const HLS_DAY_OFFSETS = [-4, 3, -2, 0];
+/** Two neighbouring days cover the whole area (checked for July 2026 at six places), so phones take the last two. */
+const HLS_DAY_OFFSETS = [3, 1, -1, 0];
 
 function addDays(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);

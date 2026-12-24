@@ -1,3 +1,4 @@
+import { timeLimit } from "@/lib/timeout";
 /** Offline town and village search over the GeoNames list in public/data/settlements.json. Names and coordinates only. */
 export interface Settlement {
   id: number;
@@ -23,7 +24,7 @@ let cache: Promise<SettlementFile> | null = null;
 
 /** Loads the list once per visit (about 400 kB), only when the farmer starts typing. */
 export function loadSettlements(): Promise<SettlementFile> {
-  cache ??= fetch("data/settlements.json").then((r) => {
+  cache ??= fetch("data/settlements.json", { signal: timeLimit(20_000) }).then((r) => {
     if (!r.ok) throw new Error(`Could not load the list of villages (HTTP ${r.status}).`);
     return r.json() as Promise<SettlementFile>;
   });
@@ -45,13 +46,25 @@ export function norm(s: string): string {
     .trim();
 }
 
+/** Official names of the capital over the years; GeoNames lists only the present one. */
+const EXTRA: Record<string, string[]> = { Astana: ["Нур-Султан", "Нұр-Сұлтан", "Целиноград", "Акмола", "Ақмола"] };
+const altOf = (p: Settlement) => [...(p.alt ?? []), ...(EXTRA[p.en] ?? [])];
+
+/** Every spelling of a place, normalised once: doing it on each keystroke cost up to 0.1 s on a slow phone. */
+const normalised = new WeakMap<Settlement, string[]>();
+function namesOf(p: Settlement): string[] {
+  let names = normalised.get(p);
+  if (!names) normalised.set(p, (names = [p.ru, p.kk, p.en, ...altOf(p)].map(norm)));
+  return names;
+}
+
 /** Best matches first: name starts with the query, then a word starts with it, then it is contained. The list is sorted by population. */
 export function searchSettlements(places: Settlement[], query: string, limit = 8): Settlement[] {
   const q = norm(query);
   if (q.length < 2) return [];
   const scored: { p: Settlement; s: number; i: number }[] = [];
   places.forEach((p, i) => {
-    const names = [p.ru, p.kk, p.en, ...(p.alt ?? [])].map(norm);
+    const names = namesOf(p);
     let s = 0;
     for (const n of names) {
       if (n === q) s = Math.max(s, 4);
@@ -96,13 +109,14 @@ export function findSettlements(places: Settlement[], typed: string, limit = 6):
   const latin = toLatin(norm(query));
   const spelled = latin === norm(query) ? [] : searchSettlements(places, latin, limit).filter((p) => !direct.includes(p));
   const all = [...direct, ...spelled].slice(0, limit);
-  // Names known only in Latin letters go last: a Russian or Kazakh reader looks for their own spelling first.
+  // Names known only in Latin letters are shown to a Russian or Kazakh reader only when nothing else fits.
   const latinOnly = (p: Settlement) => Number(!/[а-я]/i.test(p.ru));
-  if (all.length) return { places: all.sort((a, b) => latinOnly(a) - latinOnly(b)), exact: true };
+  const own = latin === norm(query) ? all : all.filter((p) => !latinOnly(p));
+  if (all.length) return { places: own.length ? own : all, exact: true };
   const q = norm(query);
   if (q.length < 4) return { places: [], exact: true };
   const max = q.length >= 7 ? 2 : 1;
-  const close = places.filter((p) => [p.ru, p.kk, p.en].map(norm).some((n) => within(q, n, max) || within(latin, n, max)));
+  const close = places.filter((p) => namesOf(p).some((n) => within(q, n, max) || within(latin, n, max)));
   return { places: close.slice(0, limit), exact: close.length === 0 };
 }
 
@@ -110,5 +124,16 @@ export function findSettlements(places: Settlement[], typed: string, limit = 6):
 export function matchedAlias(p: Settlement, shown: string, typed: string): string | null {
   const q = norm(typed);
   if (norm(shown).includes(q)) return null;
-  return [p.ru, p.kk, ...(p.alt ?? [])].find((n) => n !== shown && norm(n).includes(q)) ?? null;
+  return [p.ru, p.kk, ...altOf(p)].find((n) => n !== shown && norm(n).includes(q)) ?? null;
+}
+
+export type Side = "n" | "ne" | "e" | "se" | "s" | "sw" | "w" | "nw";
+const SIDES: Side[] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+
+/** Which way the place lies from its nearest large town: tells two villages of the same name apart. */
+export function sideOfTown(places: Settlement[], p: Settlement): Side | null {
+  const town = p.near && places.find((x) => x.en === p.near!.en && x.region === p.region);
+  if (!town || (town.lat === p.lat && town.lon === p.lon)) return null;
+  const angle = Math.atan2((p.lon - town.lon) * Math.cos((town.lat * Math.PI) / 180), p.lat - town.lat);
+  return SIDES[Math.round(angle / (Math.PI / 4) + 8) % 8]!;
 }

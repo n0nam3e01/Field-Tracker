@@ -6,3 +6,6 @@
 .note button { min-height: 32px; padding: 0 var(--space-2); border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .scale { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
 .scale i { width: 80px; height: 8px; border-radius: 4px; }
+@media (min-width: 1024px) {
+  .box { border: 1px solid var(--panel-border); background: var(--panel-bg); -webkit-backdrop-filter: var(--panel-filter); backdrop-filter: var(--panel-filter); box-shadow: var(--panel-shadow); }
+}

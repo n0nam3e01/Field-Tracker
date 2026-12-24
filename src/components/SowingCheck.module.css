@@ -1,15 +1,15 @@
-.crops { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.crops { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.crops > button { border: 1px solid var(--ctl-border); }
 .result { display: grid; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--ctl-border); }
 .result p { margin: 0; }
 .odds { font-weight: 650; }
-.risky { color: var(--watch); }
 .safe { color: var(--go-ink); }
 
 /* Timeline 1 Apr – 30 Nov: striped = frost possible, solid = sowing to harvest. */
 .track { position: relative; height: 44px; border-radius: var(--radius-sm); background: var(--track); overflow: hidden; touch-action: pan-y; }
 .risk { position: absolute; top: 0; bottom: 0; background: var(--stripes-watch); }
 .window {
-  position: absolute; top: 7px; bottom: 7px; min-width: 40px;
+  position: absolute; top: 10px; bottom: 4px; min-width: 40px;
   border-radius: var(--radius-pill); background: var(--go); color: var(--go-text);
   cursor: grab; touch-action: none;
   display: flex; align-items: center; justify-content: space-between; padding: 0 17px;
@@ -30,11 +30,19 @@
 .keyRisk { background: var(--stripes-watch); }
 .keyWindow { background: var(--go); }
 
+.daysBox { display: grid; gap: var(--space-2); }
+.daysBox p { margin: 0; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.quick > button { border: 1px solid var(--ctl-border); }
+.quick .stepper { margin-left: auto; }
+/* The advised dates: a bright cap over the track, above the bar that shows one chosen date. */
+.best { position: absolute; top: 0; height: 7px; border-radius: 0 0 4px 4px; background: var(--field-line); box-shadow: 0 0 0 1px var(--field-casing); z-index: 1; }
+.keyBest { background: var(--field-line); box-shadow: 0 0 0 1px var(--field-casing); }
 .controls { display: grid; gap: var(--space-2); }
 .control { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; }
 .control > span:first-child { min-width: 0; }
 .stepper { display: flex; align-items: center; gap: var(--space-1); flex: none; }
-.stepper strong { min-width: 5.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper output { font-weight: 700; min-width: 5.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .dates { display: grid; gap: var(--space-2); margin: 0; }
 .dates div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-3); }
 .dates dt { color: var(--muted); }

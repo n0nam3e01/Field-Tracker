@@ -16,8 +16,8 @@ export const maxDuration = 60;
  */
 const MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"];
 const MAX_BODY = 20_000;
-/** Whole Gemini budget per request, so the function always answers before its 60 s limit. */
-const BUDGET_MS = 45_000;
+/** Whole Gemini budget per request: a little less than the browser waits (RotationSummary.tsx), so an answer is never thrown away. */
+const BUDGET_MS = 22_000;
 
 export async function POST(req: Request): Promise<Response> {
   const key = process.env.GEMINI_API_KEY;

@@ -1,4 +1,5 @@
 import { parsePowerResponse } from "./parse";
+import { timeLimit } from "@/lib/timeout";
 import type { PowerSeries } from "./types";
 
 /** Same start as the cached demo places, so results are comparable. */
@@ -35,7 +36,7 @@ function fetchOnce(url: string, label: string): Promise<PowerSeries> {
   const p = (async () => {
     let res: Response;
     try {
-      res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      res = await fetch(url, { signal: timeLimit(TIMEOUT_MS) });
     } catch {
       throw new Error("Could not reach NASA POWER. Check your internet connection and try again.");
     }
@@ -80,7 +81,7 @@ export async function topUpSeries(saved: PowerSeries, signal?: AbortSignal): Pro
   const url = powerRequestUrl(saved.lat, saved.lon, from.replace(/-/g, ""), today);
   let fresh: PowerSeries;
   try {
-    const res = await fetch(url, { signal });
+    const res = await fetch(url, { signal: timeLimit(TIMEOUT_MS, signal) });
     if (!res.ok) return saved;
     fresh = parsePowerResponse(await res.json(), { id: saved.id, label: saved.label, region: saved.region, downloaded: localDate(), requestUrl: url });
   } catch {

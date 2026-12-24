@@ -23,15 +23,7 @@ export interface RotationInput {
   priority: Priority;
   /** Days from sowing to harvest the farmer typed, by crop id. */
   days: FarmerDays;
-  /** True while the crops are the starting example, not the farmer's own choice; labelled on screen. */
-  example?: boolean;
 }
-
-/** Starting example so the comparison shows at once; labelled "Example" until the farmer changes a crop. */
-export const EXAMPLE_ROTATION = ["wheat", "wheat", "barley"];
-
-const MIN_DAYS = 30;
-const MAX_DAYS = 365;
 
 const yearsN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["year", "years"] : lang === "kk" ? ["жыл"] : ["года", "лет", "лет"]);
 const daysN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["day", "days"] : lang === "kk" ? ["күн"] : ["дня", "дней", "дней"]);
@@ -45,7 +37,6 @@ const T = copy(
     compare: "What to sow year after year (rotation)",
     noYear: "No complete year of temperature data here, so no season check.",
     currentRotation: "What you sow now",
-    example: "This is an example. Choose the crops you sow.",
     exampleSummary: "Choose your own crops above to get a short written summary.",
     year: (i: number) => `Year ${i}`,
     chooseCrop: "Choose a crop",
@@ -55,7 +46,7 @@ const T = copy(
     filledFao: "From the FAO guide",
     changeThem: "Adjust for your varieties.",
     chooseLocation: "Choose a place first.",
-    chooseEach: "Pick a crop for each year.",
+    chooseEach: "Choose three crops, and the tip appears here. Sow the same every year? Choose it three times.",
     result: "In short",
     noAlt: "No other options for these crops. See Questions below.",
     oneAlt: "Only 1 other option for these crops.",
@@ -172,7 +163,6 @@ const T = copy(
     compare: "Что сеять год за годом (севооборот)",
     noYear: "Здесь нет полного года данных о температуре, проверка сезона недоступна.",
     currentRotation: "Что вы сеете сейчас",
-    example: "Это пример. Выберите культуры, которые сеете вы.",
     exampleSummary: "Выберите свои культуры выше, чтобы получить короткую сводку.",
     year: (i: number) => `Год ${i}`,
     chooseCrop: "Выберите культуру",
@@ -182,7 +172,7 @@ const T = copy(
     filledFao: "Взято из справочника FAO",
     changeThem: "Поправьте под свои сорта.",
     chooseLocation: "Сначала выберите место.",
-    chooseEach: "Выберите культуру на каждый год.",
+    chooseEach: "Выберите три культуры, и здесь появится совет. Сеете каждый год одно и то же? Выберите её три раза.",
     result: "Коротко",
     noAlt: "Других вариантов для этих культур нет. Почему — в вопросах ниже.",
     oneAlt: "Для этих культур нашёлся только 1 другой вариант.",
@@ -299,7 +289,6 @@ const T = copy(
     compare: "Жыл сайын не егу (ауыспалы егіс)",
     noYear: "Мұнда температура туралы толық бір жылдық дерек жоқ, маусымды тексеру мүмкін емес.",
     currentRotation: "Қазір не егесіз",
-    example: "Бұл — мысал. Өзіңіз егетін дақылдарды таңдаңыз.",
     exampleSummary: "Қысқаша қорытынды алу үшін жоғарыдан өз дақылдарыңызды таңдаңыз.",
     year: (i: number) => `${i}-жыл`,
     chooseCrop: "Дақылды таңдаңыз",
@@ -309,7 +298,7 @@ const T = copy(
     filledFao: "FAO анықтамалығынан алынды",
     changeThem: "Өз сорттарыңызға қарай түзетіңіз.",
     chooseLocation: "Алдымен орынды таңдаңыз.",
-    chooseEach: "Әр жылға дақыл таңдаңыз.",
+    chooseEach: "Үш дақылды таңдаңыз, кеңес осында шығады. Жыл сайын бір дақыл егесіз бе? Оны үш рет таңдаңыз.",
     result: "Қысқаша",
     noAlt: "Бұл дақылдар үшін басқа нұсқа жоқ. Неліктен — төмендегі сұрақтарда.",
     oneAlt: "Бұл дақылдар үшін тек 1 басқа нұсқа табылды.",
@@ -436,15 +425,14 @@ const range = (r: readonly [number, number], unit: string) => `${r[0]}–\u2060$
 
 const B = copy(
   {
-    you: "What do you sow, year by year?",
-    example: "An example is filled in. Put in your own crops and the tip will change.",
+    you: "What did you sow in the last 3 years?",
     advice: "Our tip",
-    exampleAdvice: "Example of a tip",
-    exampleNow: "Example",
-    mine: "These are my crops",
-    gain: (n: number, now: number) => `It gets caught by frost less often: ${n} years out of 10 without frost instead of ${now}.`,
+    gain: (to: string, n: number, from: string, now: number) => `${to} gets to harvest before frost ${n} years out of 10, ${from} ${now} out of 10.`,
+    waterUnknown: "How much water it needs compared with now, we do not know.",
+    same: (x: string) => `${x} for every option`,
+    allFallow: "Choose at least one crop, not only fallow.",
     keep: "Keep your rotation as it is",
-    keepWhy: "Our rules found no swap that fits your goal without a loss. Ask an agronomist before changing it.",
+    keepWhy: "Our rules found no swap that is better without making something worse. Ask an agronomist before changing it.",
     now: "Now",
     onYear: (i: number) => `in year ${i}`,
     was: (c: string) => `instead of ${c}`,
@@ -458,21 +446,19 @@ const B = copy(
     adds: "may add", none: "no",
     unknown: "not known",
     how: (period: string) => `Each crop is sown on its best date for frost, the same one as in “When to sow”; the crop with the fewest good years sets the number. NASA POWER, ${period}; growing days and water: FAO guide, the shortest growing time.`,
-    more: (name: string) => `More: ${name}`,
+    moreAll: "Why this way, in detail",
     words: "Explain it in words (written by AI)",
-    myDays: "Set the days of my varieties",
-    next: "See when to sow",
+    next: (crop: string | null) => (crop ? `When to sow ${crop}` : "When to sow"),
   },
   {
-    you: "Что вы сеете по годам?",
-    example: "Здесь стоит пример. Поставьте свои культуры — совет изменится.",
+    you: "Что вы сеяли последние 3 года?",
     advice: "Наш совет",
-    exampleAdvice: "Пример совета",
-    exampleNow: "Пример",
-    mine: "Да, это мои культуры",
-    gain: (n: number, now: number) => `Реже попадает под заморозок: без него ${n} ${plural("ru", n, ["год", "года", "лет"])} из 10 вместо ${now}.`,
+    gain: (to: string, n: number, from: string, now: number) => `${to} успевает до заморозка ${n} ${plural("ru", n, ["год", "года", "лет"])} из 10, ${from} — ${now} из 10.`,
+    waterUnknown: "Сколько воды ей нужно по сравнению с нынешней, мы не знаем.",
+    same: (x: string) => `${x} у всех вариантов`,
+    allFallow: "Выберите хотя бы одну культуру, не только пар.",
     keep: "Оставьте севооборот как есть",
-    keepWhy: "По нашим правилам нет замены, которая подходит под вашу цель и ничего не ухудшает. Прежде чем менять, спросите агронома.",
+    keepWhy: "По нашим правилам нет замены, которая что-то улучшает и ничего не ухудшает. Прежде чем менять, спросите агронома.",
     now: "Сейчас",
     onYear: (i: number) => `на ${i}-й год`,
     was: (c: string) => `сейчас там ${c}`,
@@ -486,21 +472,19 @@ const B = copy(
     adds: "может дать", none: "нет",
     unknown: "неизвестно",
     how: (period: string) => `Каждую культуру сеем в её лучший по заморозкам день — тот же, что в «Когда сеять». Число задаёт культура, у которой хороших лет меньше всего. NASA POWER, ${period}; срок роста (самый короткий) и вода — справочник FAO.`,
-    more: (name: string) => `Подробнее: ${name}`,
+    moreAll: "Почему так, подробно",
     words: "Объяснить словами (пишет ИИ)",
-    myDays: "Указать дни своих сортов",
-    next: "Посмотреть, когда сеять",
+    next: (crop: string | null) => (crop ? `Когда сеять: ${crop}` : "Когда сеять"),
   },
   {
-    you: "Жылдар бойынша не егесіз?",
-    example: "Мұнда мысал тұр. Өз дақылдарыңызды қойыңыз, кеңес өзгереді.",
+    you: "Соңғы 3 жылда не ектіңіз?",
     advice: "Біздің кеңес",
-    exampleAdvice: "Кеңес мысалы",
-    exampleNow: "Мысал",
-    mine: "Иә, бұл менің дақылдарым",
-    gain: (n: number, now: number) => `Үсікке сирек ұшырайды: 10 жылдың ${now} орнына ${n} жылы үсіксіз.`,
+    gain: (to: string, n: number, from: string, now: number) => `${to} үсікке дейін 10 жылдың ${n} жылында үлгереді, ${from} — ${now} жылында.`,
+    waterUnknown: "Қазіргімен салыстырғанда қанша су керегін білмейміз.",
+    same: (x: string) => `Барлық нұсқада ${x}`,
+    allFallow: "Сүдігерден басқа кемінде бір дақыл таңдаңыз.",
     keep: "Ауыспалы егісті сол күйінде қалдырыңыз",
-    keepWhy: "Ережелеріміз бойынша мақсатыңызға сай, ештеңені нашарлатпайтын ауыстыру жоқ. Өзгертпес бұрын агрономнан сұраңыз.",
+    keepWhy: "Ережелеріміз бойынша бір нәрсені жақсартып, ештеңені нашарлатпайтын ауыстыру жоқ. Өзгертпес бұрын агрономнан сұраңыз.",
     now: "Қазір",
     onYear: (i: number) => `${i}-жылы`,
     was: (c: string) => `қазір онда ${c}`,
@@ -514,10 +498,9 @@ const B = copy(
     adds: "бере алады", none: "жоқ",
     unknown: "белгісіз",
     how: (period: string) => `Әр дақыл үсік бойынша ең жақсы күні егіледі — «Қашан егу» бөліміндегі күн. Санды жақсы жылдары ең аз дақыл анықтайды. NASA POWER, ${period}; өсу мерзімі (ең қысқасы) мен су — FAO анықтамалығы.`,
-    more: (name: string) => `Толығырақ: ${name}`,
+    moreAll: "Неге бұлай, толығырақ",
     words: "Сөзбен түсіндіру (ЖИ жазады)",
-    myDays: "Өз сорттарымның күндерін көрсету",
-    next: "Қашан егу керегін көру",
+    next: (crop: string | null) => (crop ? `Қашан егу: ${crop}` : "Қашан егу"),
   },
 );
 
@@ -527,7 +510,8 @@ interface Props {
   ffy: FrostFreeYear[];
   input: RotationInput;
   onChange: (next: RotationInput) => void;
-  onSowing: () => void;
+  /** Opens "When to sow" for this crop (the advised one, if any). */
+  onSowing: (cropId: string | null) => void;
 }
 
 /** A disclosure that builds its content only while it is open: closed details cost nothing on a phone. */
@@ -558,37 +542,50 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
   const b = B[lang];
   const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const { years, priority, days } = input;
-  const setYears = (f: (ys: (string | null)[]) => (string | null)[]) => onChange({ ...input, years: f(years), example: false });
-  /** Returns false if the value was rejected. An empty field goes back to the FAO guide value. */
-  const setDays = (id: string, raw: string): boolean => {
-    const next: Record<string, number> = { ...days };
-    const n = Number(raw);
-    if (raw.trim() === "") delete next[id];
-    else if (!Number.isInteger(n) || n < MIN_DAYS || n > MAX_DAYS) return false;
-    else next[id] = n;
-    onChange({ ...input, days: next });
-    return true;
-  };
-  const chosenCrops = [...new Set(years.filter((y): y is string => y !== null))].map((id) => CROP_BY_ID[id]!).filter((c) => c.group !== "fallow");
+  const setYears = (f: (ys: (string | null)[]) => (string | null)[]) => onChange({ ...input, years: f(years) });
   const period = ffy.length ? `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}` : "";
-  const chosenKey = years.every((y) => y !== null) ? years.join(",") : null;
+  const allFallow = years.every((y) => y === "fallow");
+  const chosenKey = years.every((y) => y !== null) && !allFallow ? years.join(",") : null;
   const options = useMemo(() => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), priority, ffy, days) : null), [chosenKey, priority, ffy, days]);
   const pick = options ? pickSuggestion(options, priority) : null;
   const tip = pick === null ? null : options![pick]!;
+  /** The next question is about the advised crop, when its growing days are known. */
+  const sowCrop = tip?.change?.to.fitsYears != null ? tip.change.to.crop : null;
   const plain = PLAIN[lang];
   const cell = cellSizeKm(series?.lat ?? 0);
   const cellText = `${Math.round(cell.northSouth)} × ${Math.round(cell.eastWest)} ${lang === "en" ? "km" : "км"}`;
   const nameOf = (o: RotationOption) => (o.change ? `${cn(o.change.to.crop)} ${b.onYear(o.change.index + 1)}` : b.now);
   // Best frost number of the row gets the strong colour only when it really beats "now".
   const nowFrost = options ? frostOf(options[0]!) : null;
-  const tipFrost = tip ? frostOf(tip) : null;
+
+  const frostText = (o: RotationOption) => {
+    const f = frostOf(o);
+    return f ? b.outOf(outOf10(f.n, f.total), f.atMost) : b.unknown;
+  };
+  // Rows that differ come first; a row that is the same for all options takes one quiet line at the end.
+  const sameFrost = options && options.length > 1 && options.every((o) => frostText(o) === frostText(options[0]!)) ? frostText(options[0]!) : null;
+  const frostRows = options && (
+    <tbody>
+      <tr><th colSpan={options.length} scope="rowgroup">{b.frost}</th></tr>
+      <tr>
+        {options.map((o) => {
+          const f = frostOf(o);
+          const x = f ? outOf10(f.n, f.total) : 0;
+          return (
+            <td key={o.kind} data-good={(f && nowFrost && f.n > nowFrost.n) || undefined}>
+              {f ? <><Dots n={x} small /><b>{b.outOf(x, f.atMost)}</b></> : b.unknown}
+            </td>
+          );
+        })}
+      </tr>
+    </tbody>
+  );
 
   return (
     <div className={ui.stack}>
       <section className={`${ui.card} ${ui.stack}`} aria-labelledby="rotations">
         <div>
           <h2 id="rotations" className={styles.q}>{b.you} <Hint term="rotation" /></h2>
-          {input.example && <p className={ui.fine}>{b.example}</p>}
         </div>
         <div className={styles.selects}>
           {years.map((v, i) => (
@@ -601,22 +598,23 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
             </label>
           ))}
         </div>
-        {input.example && <button type="button" className={ui.quiet} onClick={() => onChange({ ...input, example: false })}>{b.mine}</button>}
       </section>
 
       {series && ffy.length === 0 && <p>{t.noYear}</p>}
-      {series && !chosenKey && <p>{t.chooseEach}</p>}
+      {series && !chosenKey && <p className={styles.prompt}>{allFallow ? b.allFallow : t.chooseEach}</p>}
       {options && (
         <>
           <section className={ui.card} aria-labelledby="tip" aria-live="polite">
-            <p className={ui.eyebrow}>{input.example ? b.exampleAdvice : b.advice}</p>
+            <p className={ui.eyebrow}>{b.advice}</p>
             <h3 id="tip" className={ui.answer}>{tip ? nameOf(tip) : b.keep}</h3>
             <p className={ui.sub}>
               {tip?.change
                 ? [plain.howToTry(tip.change.index + 1, tip.change.to.crop, tip.change.from.crop),
                    tip.change.to.crop.group === "legume" ? `${plain.nitrogen(tip.change.to.crop)} ${plain.nitrogenMeans}` : null,
                    plain.water(tip.change.to.crop, tip.change.from.crop, tip.water),
-                   tipFrost && nowFrost && outOf10(tipFrost.n, tipFrost.total) > outOf10(nowFrost.n, nowFrost.total) ? b.gain(outOf10(tipFrost.n, tipFrost.total), outOf10(nowFrost.n, nowFrost.total)) : null].filter(Boolean).join(" ")
+tip.water === "unknown" ? b.waterUnknown : null,
+                   tip.change.to.fitsYears !== null && tip.change.from.fitsYears !== null && tip.change.to.fitsYears !== tip.change.from.fitsYears
+                     ? b.gain(cn(tip.change.to.crop), outOf10(tip.change.to.fitsYears, tip.change.to.totalYears), cn(tip.change.from.crop).toLowerCase(), outOf10(tip.change.from.fitsYears, tip.change.from.totalYears)) : null].filter(Boolean).join(" ")
                 : b.keepWhy}
             </p>
           </section>
@@ -628,26 +626,13 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
                 <tr>
                   {options.map((o) => (
                     <th key={o.kind} scope="col">
-                      {o.change ? cn(o.change.to.crop) : input.example ? b.exampleNow : b.now}
+                      {o.change ? cn(o.change.to.crop) : b.now}
                       <small>{o.change ? b.onYear(o.change.index + 1) : years.map((id, k) => (k ? cn(CROP_BY_ID[id!]!).toLowerCase() : cn(CROP_BY_ID[id!]!))).join(", ")}</small>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody>
-                <tr><th colSpan={options.length} scope="rowgroup">{b.frost}</th></tr>
-                <tr>
-                  {options.map((o) => {
-                    const f = frostOf(o);
-                    const x = f ? outOf10(f.n, f.total) : 0;
-                    return (
-                      <td key={o.kind} data-good={(f && nowFrost && f.n > nowFrost.n) || undefined}>
-                        {f ? <><Dots n={x} small /><b>{b.outOf(x, f.atMost)}</b></> : b.unknown}
-                      </td>
-                    );
-                  })}
-                </tr>
-              </tbody>
+              {!sameFrost && frostRows}
               <tbody>
                 <tr><th colSpan={options.length} scope="rowgroup">{b.water}</th></tr>
                 <tr>
@@ -668,94 +653,38 @@ export function RotationSection({ series, ffy, input, onChange, onSowing }: Prop
                   ))}
                 </tr>
               </tbody>
+              {sameFrost && (
+                <tbody><tr><th colSpan={options.length} scope="rowgroup">{b.frost}: <b>{b.same(sameFrost)}</b></th></tr></tbody>
+              )}
             </table>
-            <p className={ui.fine}>{b.how(period)}</p>
           </section>
 
-          <button type="button" className={`${ui.go} ${ui.wide}`} onClick={onSowing}>{b.next}</button>
+          <button type="button" className={`${ui.go} ${ui.wide}`} onClick={() => onSowing(sowCrop?.id ?? null)}>{b.next(sowCrop ? cn(sowCrop).toLowerCase() : null)}</button>
 
-          <div className={styles.rows}>
-            {options.filter((o) => o.change).map((o) => (
-              <Lazy key={`${o.kind}-${o.cropIds.join()}`} title={b.more(nameOf(o))}>{() => <OptionCard option={o} period={period} cellText={cellText} />}</Lazy>
-            ))}
-            {chosenCrops.length > 0 && (
-              <Lazy title={b.myDays}>
-                {() => (
-                  <>
-                    <p className={ui.fine}>{t.filledFao} <Src tag="C1" />. {t.changeThem}</p>
-                    <div className={styles.daysList}>{chosenCrops.map((c) => <DaysInput key={c.id} cropId={c.id} name={cn(c)} days={days} onCommit={setDays} />)}</div>
-                  </>
+          <Lazy title={b.moreAll}>
+            {() => (
+              <div className={ui.stack}>
+                <p>{b.how(period)}</p>
+                {options.filter((o) => o.change).map((o) => (
+                  <section key={o.kind}>
+                    <h4 className={styles.optionName}>{nameOf(o)}</h4>
+                    <OptionCard option={o} cellText={cellText} />
+                  </section>
+                ))}
+                {/* The AI text only retells the facts above, so it is asked for only when the farmer opens it. */}
+                {series && (
+                  <Lazy title={b.words}>{() => <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />}</Lazy>
                 )}
-              </Lazy>
+              </div>
             )}
-            {/* The AI text only retells the facts above, so it is asked for only when the farmer opens it. */}
-            {series && !input.example && (
-              <Lazy title={b.words}>{() => <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />}</Lazy>
-            )}
-          </div>
+          </Lazy>
         </>
       )}
     </div>
   );
 }
 
-function DaysInput({ cropId, name, days, onCommit }: { cropId: string; name: string; days: FarmerDays; onCommit: (id: string, raw: string) => boolean }) {
-  const lang = useLang();
-  const t = T[lang];
-  const crop = CROP_BY_ID[cropId]!;
-  const current = daysFor(crop, days);
-  const [error, setError] = useState(false);
-  // Local draft so typing is free; it is checked on Enter or blur. The input is never remounted, so focus stays.
-  const [draft, setDraft] = useState(current.days === null ? "" : String(current.days));
-  const inputId = `days-${cropId}`;
-  const hintId = `${inputId}-hint`;
-  const errorId = `${inputId}-error`;
-  const commit = () => {
-    const ok = onCommit(cropId, draft);
-    setError(!ok);
-    if (!ok) setDraft(current.days === null ? "" : String(current.days));
-    else if (draft.trim() === "") setDraft(crop.growingDays ? String(crop.growingDays[0]) : "");
-  };
-  return (
-    <div className={styles.selectLabel}>
-      <label htmlFor={inputId}>{name}</label>
-      <input
-        id={inputId}
-        type="number"
-        inputMode="numeric"
-        min={MIN_DAYS}
-        max={MAX_DAYS}
-        step={1}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        placeholder={t.days}
-        aria-describedby={error ? `${errorId} ${hintId}` : hintId}
-        aria-invalid={error || undefined}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") commit();
-        }}
-      />
-      {error && (
-        <span id={errorId} role="alert" className={styles.error}>
-          {t.notUsed(MIN_DAYS, MAX_DAYS, current.days === null ? t.noValue : String(current.days))}
-        </span>
-      )}
-      <span id={hintId} className={styles.hint}>
-        {crop.growingDays
-          ? t.faoGuide(range(crop.growingDays, t.days), current.source === "farmer")
-          : current.source === "farmer"
-            ? t.usingYours
-            : t.noPeriod}
-        {t.wholeDays(MIN_DAYS, MAX_DAYS)}
-      </span>
-    </div>
-  );
-}
-
-const daysText = (lang: Lang, f: CropFit) => (f.days === null ? "" : T[lang].needs(f.days, f.daysSource === "farmer"));
-
-function OptionCard({ option: o, period, cellText }: { option: RotationOption; period: string; cellText: string }) {
+function OptionCard({ option: o, cellText }: { option: RotationOption; cellText: string }) {
   const lang = useLang();
   const t = T[lang];
   const cn = (c: { id: string; name: string }) => cropName(lang, c);
@@ -799,52 +728,14 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
         </p>
       </div>
 
-      <dl className={styles.facts}>
-        <div>
-          <dt>{t.factEvery}</dt>
-          <dd>
-            {!worst
-              ? t.factUnknown
-              : unknownFit.length
-                ? t.factAtMost(worst.fitsYears!, total, period, unknownFit.join(", "))
-                : t.factFits(worst.fitsYears!, total, period)}
-            {worst && !unknownFit.length && (
-              <span className={styles.ddNote}>{t.hardest(cn(worst.crop))}{daysText(lang, worst)}.</span>
-            )}
-          </dd>
-        </div>
-        {o.change && (
-          <div>
-            <dt>{t.longEnoughFor(cn(o.change.to.crop))}</dt>
-            <dd>
-              {o.change.to.fitsYears === null ? t.unknown : `${t.nOfYears(o.change.to.fitsYears, total)}${daysText(lang, o.change.to)}`}
-              {o.change.from.fitsYears !== null && (
-                <span className={styles.ddNote}>
-                  {cn(o.change.from.crop)}: {t.nOfYears(o.change.from.fitsYears, total)}{daysText(lang, o.change.from)}
-                </span>
-              )}
-            </dd>
-          </div>
-        )}
-        {o.kind !== "current" && (
-          <div>
-            <dt>{t.waterNeed(o.change ? t.vs(cn(o.change.to.crop), cn(o.change.from.crop)) : null)}</dt>
-            <dd>
-              {o.water === "unknown" ? (
-                t.waterUnknown
-              ) : (
-                <>
-                  {capitalize(WATER_WORD[lang][o.water])} <span className={styles.ddAside}>{t.irrigatedShort}</span>
-                </>
-              )}
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>{t.addsNTitle}</dt>
-          <dd>{ev.legumes.length ? t.yes(ev.legumes.map(cn).join(", ")) : t.no}</dd>
-        </div>
-      </dl>
+      <ul className={styles.fits}>
+        {ev.fits.filter((f, i) => f.crop.group !== "fallow" && ev.fits.findIndex((g) => g.crop.id === f.crop.id) === i).map((f) => (
+          <li key={f.crop.id}>
+            <span>{cn(f.crop)}</span>
+            <span>{f.fitsYears === null ? t.unknown : t.nOfYears(f.fitsYears, f.totalYears)}{f.days !== null && <>, {f.days} {t.days}</>}</span>
+          </li>
+        ))}
+      </ul>
 
       <p className={styles.caveat}>
         {t.caveat}

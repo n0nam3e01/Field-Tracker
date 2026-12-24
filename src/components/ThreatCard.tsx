@@ -1,14 +1,16 @@
-import type { Level } from "@/lib/indices/rank";
+import { useState } from "react";
+import { median, type Level } from "@/lib/indices/rank";
 import { Hint } from "./Hint";
 import { LOWER_IS_WORSE, type SeasonSummary, type ThreatResult } from "@/lib/indices/threats";
 import { formatDoy, type FrostDates } from "@/lib/crops/frostDates";
-import { ACTION_SOURCES, ACTIONS, type ActionSourceTag, type SourcedLine } from "@/lib/indices/actions";
+import { ACTION_SOURCES, ACTIONS, WET_TIP, type ActionSourceTag, type SourcedLine } from "@/lib/indices/actions";
 import { formatWindow } from "@/lib/indices/format";
 import { GRID_LAT_DEG, GRID_LON_DEG } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import { daysWord, kkOrdLoc, outOf10 } from "@/lib/i18n/format";
 import styles from "./ThreatCard.module.css";
+import ui from "./ui.module.css";
 
 /**
  * What the farmer reads on each row: the level, plus "better" for a season that was clearly milder than usual
@@ -323,12 +325,14 @@ const UI = copy(
     howWeKnow: "How we know",
     moreAbout: "Details",
     tips: "What to do before spring",
-    calm: (latest: boolean): string => (latest ? "Nothing urgent. To keep water in the soil:" : "Nothing was urgent. To keep water in the soil:"),
+    tipsPast: "What helps in such a year",
+    because: (x: string) => `There was ${x}.`,
+    calm: (latest: boolean): string => (latest ? "Nothing urgent this season." : "Nothing was urgent."),
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Data: NASA POWER Daily API, ${param}, point ${lat}° N ${lon}° E, ${start} to ${end}, downloaded ${dl}. Grid cell ${glat}° × ${glon}°: the area around, not your field.`,
     colour:
       "Colour: compared with this place's seasons since 1981. Worst 10% is \u201cMuch worse than usual\u201d, worst 25% is \u201cWorse than usual\u201d. \u201cBetter than usual\u201d: at least 75% of the other seasons were worse. We chose these cut-offs; they are not a crop-damage threshold.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. One bar is one season; ${year} is highlighted. The line is a usual year. Tap a bar to open it.`,
+    openYear: (y: number) => `Open ${y}`,
   },
   {
     forThisPlace: (w: string) => `${w} для этого места`,
@@ -357,12 +361,14 @@ const UI = copy(
     howWeKnow: "Откуда мы это знаем",
     moreAbout: "Подробнее",
     tips: "Что сделать к весне",
-    calm: (latest: boolean): string => (latest ? "Срочного ничего нет. Чтобы сберечь влагу:" : "Срочного ничего не было. Чтобы сберечь влагу:"),
+    tipsPast: "Что помогает в такой год",
+    because: (x: string) => `Было так: ${x}.`,
+    calm: (latest: boolean): string => (latest ? "Срочного ничего нет." : "Срочного ничего не было."),
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Данные: NASA POWER Daily API, ${param}, точка ${lat}° с. ш. ${lon}° в. д., с ${start} по ${end}, загружено ${dl}. Ячейка сетки ${glat}° × ${glon}°: это местность вокруг, а не ваше поле.`,
     colour:
       "Цвет: сравнение с сезонами этого места с 1981 года. Худшие 10% — «Намного хуже обычного», худшие 25% — «Хуже обычного». «Лучше обычного» — хуже было не меньше чем в 75% других сезонов. Эти пороги выбрали мы; это не порог вреда посевам.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Один столбик — один сезон; ${year} выделен. Черта — обычный год. Нажмите на столбик, чтобы открыть его.`,
+    openYear: (y: number) => `Открыть ${y} год`,
   },
   {
     forThisPlace: (w: string) => `${w}, осы орын үшін`,
@@ -391,12 +397,14 @@ const UI = copy(
     howWeKnow: "Мұны қайдан білеміз",
     moreAbout: "Толығырақ",
     tips: "Көктемге дейін не істеу керек",
-    calm: (latest: boolean): string => (latest ? "Шұғыл ештеңе жоқ. Ылғалды сақтау үшін:" : "Шұғыл ештеңе болмады. Ылғалды сақтау үшін:"),
+    tipsPast: "Мұндай жылы не көмектеседі",
+    because: (x: string) => `Болғаны: ${x}.`,
+    calm: (latest: boolean): string => (latest ? "Шұғыл ештеңе жоқ." : "Шұғыл ештеңе болмады."),
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Деректер: NASA POWER Daily API, ${param}, нүкте ${lat}° с. е. ${lon}° ш. б., кезең: ${start} – ${end}, жүктелген күні: ${dl}. Тор ұяшығы ${glat}° × ${glon}°: бұл айналадағы жер, сіздің алқабыңыз емес.`,
     colour:
       "Түс: осы орынның 1981 жылдан бергі маусымдарымен салыстыру. Ең нашар 10% — «Әдеттегіден әлдеқайда нашар», ең нашар 25% — «Әдеттегіден нашар». «Әдеттегіден жақсы» — басқа маусымдардың кемінде 75%-ы нашар болған. Бұл шектерді біз таңдадық; бұл егінге зиян шегі емес.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Бір баған — бір маусым; ${year} бөлектелген. Сызық — әдеттегі жыл. Ашу үшін бағанды басыңыз.`,
+    openYear: (y: number) => `${y} жылды ашу`,
   },
 );
 
@@ -434,8 +442,9 @@ export function threatCompareText(lang: Lang, threat: ThreatResult, summary: Sea
   const c = COPY[lang][threat.id];
   const t = UI[lang];
   const { strictlyWorse, strictlyBetter, tied } = countOthers(threat, summary);
-  const medUnit = (c.unitAbout ?? c.unit)(r.pastMedian);
-  const med = `${c.format(r.pastMedian)}${medUnit ? " " + medUnit : ""}`;
+  const usual = usualOf(threat);
+  const medUnit = (c.unitAbout ?? c.unit)(usual);
+  const med = `${c.format(usual)}${medUnit ? " " + medUnit : ""}`;
   const since = t.since(summary.firstOtherYear);
   // The anchor first ("usually about 19 days"), then how rare this season was, in years out of 10.
   // "Never shorter / never this long" only when no other season had the same value (a shared record is not "never").
@@ -465,10 +474,16 @@ export function threatVerdict(threat: ThreatResult, summary: SeasonSummary): Ver
   return threat.ranking.pastCount > 0 && strictlyWorse / threat.ranking.pastCount >= 0.75 ? "better" : "normal";
 }
 
+/** The usual value of the place: the middle of all its seasons, so it does not change from year to year. */
+export function usualOf(threat: ThreatResult): number {
+  const m = median(threat.history.map((h) => h.value));
+  return threat.id === "soil" ? m : Math.round(m); // whole days and millimetres: "270.5 mm" is false precision
+}
+
 /** "usually 19 days", next to the value. */
 export function usualText(lang: Lang, threat: ThreatResult): string {
   const c = COPY[lang][threat.id];
-  const m = threat.ranking.pastMedian;
+  const m = usualOf(threat);
   const n = `${c.format(m)}\u00a0${c.unit(m)}`;
   return lang === "ru" ? `обычно ${n}` : lang === "kk" ? `әдетте ${n}` : `usually ${n}`;
 }
@@ -501,15 +516,6 @@ export function ThreatBody({ threat, summary, series, onPickYear, frostDates, fr
           <p className={styles.compare}>
             {t.spread(c.format(r.pastMedian), c.unit(r.pastMedian), c.format(r.pastMin), c.format(r.pastMax), c.unitUpto(r.pastMax))}
           </p>
-          <h4 className={styles.bodyTitle}>{t.whatYouCanDo}</h4>
-          {r.level === "normal" && <p className={styles.compare}>{t.calmYear(summary.year === summary.years[summary.years.length - 1])}</p>}
-          <ul className={styles.bodyList}>
-            {actions.doNow.map((a) => (
-              <li key={a.text}>
-                {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
-              </li>
-            ))}
-          </ul>
           <details className={styles.details}>
             <summary>{t.howWeKnow}</summary>
             <p>
@@ -545,21 +551,22 @@ export function ThreatBody({ threat, summary, series, onPickYear, frostDates, fr
 }
 
 /**
- * What to do, always in place: up to three sourced tips for what was worse than usual; in a calm season the two that
- * help any year keep its water. Same lines as inside the rows, nothing new is claimed.
+ * What to do, tied to what happened: up to three sourced tips for what was worse than usual; after a season with
+ * plenty of water, how to use it; otherwise the one thing that pays every winter here (keeping the snow).
  */
-export function Tips({ threats, latest }: { threats: ThreatResult[]; latest: boolean }) {
+export function Tips({ threats, summary, latest }: { threats: ThreatResult[]; summary: SeasonSummary; latest: boolean }) {
   const lang = useLang();
   const t = UI[lang];
   const worse = threats.filter((th) => th.ranking.level !== "normal");
-  const tips = worse.length ? tipsOnce(worse).slice(0, 3) : tipsOnce(threats.filter((th) => th.id === "dry"));
+  const wet = threats.some((th) => th.id === "rain" && threatVerdict(th, summary) === "better");
+  const lines = worse.length ? tipsOnce(worse).map((x) => x.line).slice(0, 3) : [...(wet ? [WET_TIP] : []), ACTIONS.rain.doNow[0]!];
   return (
     <section aria-labelledby="tips">
-      <h3 id="tips" className={styles.actionsTitle}>{t.tips}</h3>
-      {!worse.length && <p className={styles.calm}>{t.calm(latest)}</p>}
+      <h3 id="tips" className={styles.actionsTitle}>{latest ? t.tips : t.tipsPast}</h3>
+      <p className={styles.calm}>{worse.length ? t.because(worse.map((th) => BAD[lang][th.id]).join(", ")) : t.calm(latest)}</p>
       <ul className={styles.bodyList}>
-        {tips.map(({ line: a }) => (
-          <li key={a.quote}>{lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} /></li>
+        {lines.map((a) => (
+          <li key={a.text}>{lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} /></li>
         ))}
       </ul>
     </section>
@@ -608,15 +615,15 @@ const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const VERDICT = copy(
   {
-    severe: "A hard season for weather", hard: "Harder weather than usual", but: (x: string) => `Usual weather, but ${x}`, mild: "Milder weather than usual", usual: "Usual weather for this area",
+    severe: "A hard season for weather", hard: "Harder weather than usual", but: (x: string) => `Usual weather, but ${x}`, mild: "An easy season for weather", usual: "Usual weather for this area",
     bad: (x: string) => `${capFirst(x)}.`, good: (x: string) => `On the good side: ${x}.`, all: "Rain, heat, frost and soil moisture were as in most years here.", rest: "The rest was as usual.",
   },
   {
-    severe: "Тяжёлый сезон по погоде", hard: "Погода тяжелее обычной", but: (x: string) => `Обычная погода, но ${x}`, mild: "Погода мягче обычной", usual: "Обычная погода для этих мест",
+    severe: "Тяжёлый сезон по погоде", hard: "Погода тяжелее обычной", but: (x: string) => `Обычная погода, но ${x}`, mild: "Лёгкий сезон по погоде", usual: "Обычная погода для этих мест",
     bad: (x: string) => `${capFirst(x)}.`, good: (x: string) => `Из хорошего: ${x}.`, all: "Дождь, жара, заморозки и влага в почве — как в большинстве лет здесь.", rest: "Остальное — как обычно.",
   },
   {
-    severe: "Ауа райы бойынша ауыр маусым", hard: "Ауа райы әдеттегіден ауыр", but: (x: string) => `Ауа райы әдеттегідей, бірақ ${x}`, mild: "Ауа райы әдеттегіден жұмсақ", usual: "Бұл жерге тән ауа райы",
+    severe: "Ауа райы бойынша ауыр маусым", hard: "Ауа райы әдеттегіден ауыр", but: (x: string) => `Ауа райы әдеттегідей, бірақ ${x}`, mild: "Ауа райы бойынша жеңіл маусым", usual: "Бұл жерге тән ауа райы",
     bad: (x: string) => `${capFirst(x)}.`, good: (x: string) => `Жақсы жағы: ${x}.`, all: "Жаңбыр, ыстық, үсік және топырақ ылғалы — мұндағы көп жылдардағыдай.", rest: "Қалғаны әдеттегідей.",
   },
 );
@@ -644,58 +651,44 @@ export function seasonVerdict(lang: Lang, threats: ThreatResult[], summary: Seas
 }
 
 /**
- * One bar per season, the shown season highlighted and labelled. Decorative for screen readers:
- * the same choice is in the season list above the cards, and the numbers are in the text.
+ * One bar per season, the shown season highlighted. Bars are thinner than a finger, so the finger slides over the
+ * chart, the nearest season is read out under it, and a button opens it. Decorative for screen readers: the season
+ * list above offers the same choice.
  */
-function SeasonHistory({
-  threat,
-  year,
-  copy: c,
-  onPickYear,
-}: {
-  threat: ThreatResult;
-  year: number;
-  copy: Copy;
-  onPickYear: (y: number) => void;
-}) {
+function SeasonHistory({ threat, year, copy: c, onPickYear }: { threat: ThreatResult; year: number; copy: Copy; onPickYear: (y: number) => void }) {
   const lang = useLang();
-  const { history, ranking } = threat;
-  const max = Math.max(1, ...history.map((h) => h.value));
-  // Counts start at zero. Soil moisture never comes near zero, so its bars start just below the driest year; the
-  // lowest and highest values are written under the chart.
-  const min = Math.min(...history.map((h) => h.value));
+  const { history } = threat;
+  const [at, setAt] = useState<number | null>(null);
+  const values = history.map((h) => h.value);
+  const max = Math.max(1, ...values);
+  // Counts start at zero. Soil moisture never comes near zero, so its bars start just below the driest year.
+  const min = Math.min(...values);
   const base = threat.id === "soil" ? min - (max - min) * 0.25 : 0;
   const height = (v: number) => ((v - base) / (max - base)) * 38;
   const w = 100 / history.length;
-  const first = history[0]?.year;
-  const last = history[history.length - 1]?.year;
+  const usual = 40 - height(usualOf(threat));
+  const shown = at === null ? history.find((h) => h.year === year)! : history[at]!;
+  const point = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setAt(Math.min(history.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * history.length))));
+  };
   return (
-    <figure className={styles.history}>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className={styles.historySvg} aria-hidden="true">
-        {history.map((h, i) => {
-          const hgt = height(h.value);
-          const active = h.year === year;
-          return (
-            <g key={h.year} className={styles.barHit} onClick={() => onPickYear(h.year)}>
-              <title>{`${h.year}: ${c.format(h.value)} ${c.unit(h.value)}`}</title>
-              <rect x={i * w} y={0} width={w} height={40} fill="transparent" />
-              <rect
-                x={i * w + w * 0.15}
-                y={40 - Math.max(hgt, 0.6)}
-                width={w * 0.7}
-                height={Math.max(hgt, 0.6)}
-                className={active ? styles.barActive : styles.bar}
-              />
-            </g>
-          );
-        })}
-        <line x1={0} x2={100} y1={40 - height(ranking.pastMedian)} y2={40 - height(ranking.pastMedian)} className={styles.usualLine} vectorEffect="non-scaling-stroke" />
-      </svg>
+    <figure className={styles.history} aria-hidden="true">
+      <div className={styles.plot} onPointerDown={point} onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && point(e)}>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" className={styles.historySvg}>
+          {history.map((h, i) => {
+            const hgt = Math.max(height(h.value), 0.6);
+            return <rect key={h.year} x={i * w + w * 0.15} y={40 - hgt} width={w * 0.7} height={hgt} className={h.year === year ? styles.barActive : i === at ? styles.barAt : styles.bar} />;
+          })}
+          <line x1={0} x2={100} y1={usual} y2={usual} className={styles.usualLine} vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
       <figcaption className={styles.historyCaption}>
-        <span>{first}</span>
-        <span>{UI[lang].historyCaption(c.title, c.unitLabel, year)}</span>
-        <span>{last}</span>
+        <span>{history[0]!.year}</span>
+        <strong>{shown.year}: {c.format(shown.value)} {c.unit(shown.value)}</strong>
+        <span>{history[history.length - 1]!.year}</span>
       </figcaption>
+      {shown.year !== year && <button type="button" tabIndex={-1} className={ui.quiet} onClick={() => onPickYear(shown.year)}>{UI[lang].openYear(shown.year)}</button>}
     </figure>
   );
 }

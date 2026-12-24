@@ -52,7 +52,12 @@ function DrawClicks({
 }) {
   const map = useMapEvents({
     click(e) {
-      if (!drawing || map.getZoom() < MIN_DRAW_ZOOM) return;
+      if (!drawing) return;
+      if (map.getZoom() < MIN_DRAW_ZOOM) {
+        // Too far out to outline a field: the tap goes there instead of being ignored.
+        map.setView(e.latlng, Math.min(map.getZoom() + 3, MIN_DRAW_ZOOM), { animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+        return;
+      }
       const last = draft[draft.length - 1];
       if (last && map.latLngToContainerPoint(last).distanceTo(e.containerPoint) < SAME_CORNER_PX) return;
       onAddCorner([e.latlng.lat, e.latlng.lng]);
@@ -109,6 +114,31 @@ function WheelZoomWhenFullScreen() {
   return null;
 }
 
+/** The map changes size when drawing starts on a phone; without this the new part stays grey. */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
+  return null;
+}
+
+/** Brings a chosen town into the free part of the map, close enough to see its land. */
+function FocusTown({ town }: { town: DemoPoint | null }) {
+  const map = useMap();
+  const id = town?.id;
+  useEffect(() => {
+    if (!town) return;
+    const inset = mapInsets(window.innerWidth);
+    const d = 0.45;
+    map.fitBounds([[town.lat - d, town.lon - d * 1.6], [town.lat + d, town.lon + d * 1.6]], { paddingTopLeft: [inset.left + 16, 80], paddingBottomRight: [inset.right + 16, 40], maxZoom: 9, animate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per chosen town
+  }, [map, id]);
+  return null;
+}
+
 /** Moves the map to a finished field (or a typed point) once, so the farmer sees it. */
 function FitField({ ring, center }: { ring: LatLon[] | null; center: LatLon | null }) {
   const map = useMap();
@@ -161,7 +191,9 @@ function useLabelSides(points: DemoPoint[]): Record<string, Side> {
         if (!LABEL_LEFT.has(p.id)) return [p.id, "right" as Side];
         // Measured from the left edge of the visible map (the left panel covers the map from 1024px).
         const x = map.latLngToContainerPoint([p.lat, p.lon]).x - mapInsets(window.innerWidth).left;
-        return [p.id, (x >= LEFT_LABEL_ROOM ? "left" : "below") as Side];
+        // On phones the zoom buttons stand at the left edge.
+        const room = LEFT_LABEL_ROOM + (window.innerWidth < WIDE ? 70 : 0);
+        return [p.id, (x >= room ? "left" : "below") as Side];
       }),
     );
   const [sides, setSides] = useState<Record<string, Side>>(() => compute(points));
@@ -304,7 +336,7 @@ interface MapProps extends Props {
   /** Word before the NASA GIBS link. */
   attribution: string;
   /** The picture has settled: true when most of its tiles came, false when most failed. */
-  onPicture: (ok: boolean) => void;
+  onPicture: (url: string, ok: boolean) => void;
   drawing: boolean;
   draft: LatLon[];
   field: LatLon[] | null;
@@ -314,6 +346,8 @@ interface MapProps extends Props {
   fieldName: string | null;
   onAddCorner: (p: LatLon) => void;
   onZoom: (z: number) => void;
+  /** Move to the selected town (off for the first-visit example, which keeps the whole region in view). */
+  focusTown: boolean;
   /** Fill the parent (full-screen layout) instead of the fixed-height card. */
   fill?: boolean;
 }
@@ -323,8 +357,8 @@ function fitPadding() {
   // Extra room for the place labels (they sit right of their markers) only next to the right panel; on narrow
   // screens the map is full width and the labels fit at a closer zoom.
   // The map view switch and the picture's date lie across the top of the map.
-  const LABEL_ROOM = 120;
-  return { paddingTopLeft: [inset.left + 24, 96] as [number, number], paddingBottomRight: [inset.right + LABEL_ROOM, 16] as [number, number] };
+  const LABEL_ROOM = window.innerWidth >= 1280 ? 120 : inset.left ? 64 : 110;
+  return { paddingTopLeft: [inset.left + (inset.left ? 24 : 72), 84] as [number, number], paddingBottomRight: [inset.right + LABEL_ROOM, 16] as [number, number] };
 }
 
 function cssVar(name: string, fallback: string): string {
@@ -349,6 +383,7 @@ export default memo(function PointMap({
   fieldName,
   onAddCorner,
   onZoom,
+  focusTown,
   fill = false,
 }: MapProps) {
   const lang = useLang();
@@ -366,6 +401,7 @@ export default memo(function PointMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scheme],
   );
+  const settled = useRef<string | null>(null);
   // The previous picture stays under the new one until that has loaded, so changing the season never blanks the map.
   const [oldUrl, setOldUrl] = useState<string | null>(null);
   const [shownUrl, setShownUrl] = useState(tileUrl);
@@ -379,14 +415,25 @@ export default memo(function PointMap({
       tileload: () => { n.ok++; },
       tileerror: () => { n.bad++; },
       load: () => {
-        if (n.ok + n.bad > 0) onPicture(n.ok >= n.bad);
+        if (n.ok + n.bad > 0 && tileUrl) onPicture(tileUrl, n.ok >= n.bad);
         n.ok = 0;
         n.bad = 0;
+        settled.current = tileUrl;
         setOldUrl(null);
       },
     };
     // A new picture starts its own count.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
+  }, [tileUrl, onPicture]);
+  // Hung requests never fire "load": after a while say so instead of keeping last year's picture under a new date.
+  useEffect(() => {
+    if (!tileUrl) return;
+    const timer = setTimeout(() => {
+      if (settled.current === tileUrl) return;
+      setOldUrl(null);
+      onPicture(tileUrl, false);
+    }, 12_000);
+    return () => clearTimeout(timer);
   }, [tileUrl, onPicture]);
   return (
     <div
@@ -454,7 +501,7 @@ export default memo(function PointMap({
             if (!drawing) onSelect(id);
           }}
           ink={ink}
-          accent={accent}
+          accent={lime}
           surface={surface}
         />
         {field && field.length >= 3 && (
@@ -484,6 +531,8 @@ export default memo(function PointMap({
         )}
         <DrawClicks drawing={drawing} draft={draft} onAddCorner={onAddCorner} onZoom={onZoom} />
         <FitField ring={field} center={fieldCenter} />
+        <FocusTown town={focusTown ? (points.find((x) => x.id === selected) ?? null) : null} />
+        <FollowSize />
         <UnfocusableMarkers version={`${selected}-${points.length}`} />
         <PlainAttributionPrefix />
         <LockMinZoomToFit />

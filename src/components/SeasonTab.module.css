@@ -1,4 +1,4 @@
-.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
+.head { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .year { display: flex; align-items: center; gap: var(--space-1); }
 .verdict { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--space-3); align-items: start; }
 .verdict > svg { width: 32px; height: 32px; margin-top: 3px; }
@@ -23,10 +23,20 @@
   touch-action: manipulation;
 }
 .row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
-.top { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
-.top > :first-child { flex: 1; min-width: 0; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-weight: 600; }
+.top > :first-child { flex: 1 1 auto; }
 .chevron { flex: none; width: 9px; height: 9px; margin: 0 3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); color: var(--muted); transition: transform var(--dur) var(--ease-out); }
 .row[aria-expanded="true"] .chevron { transform: translateY(2px) rotate(-135deg); }
+.back { width: 100%; margin-bottom: var(--space-3); }
+/* A breath of the status colour behind the verdict; the word and the icon carry the meaning. */
+.tone_better { background-image: linear-gradient(var(--tip-fill), transparent 220px); }
+.tone_watch { background-image: linear-gradient(color-mix(in srgb, var(--watch) 14%, transparent), transparent 220px); }
+.tone_unusual { background-image: linear-gradient(color-mix(in srgb, var(--unusual) 14%, transparent), transparent 220px); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--ctl-border); color: var(--muted); font-size: var(--step--1); }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.keyMark { width: 6px; height: 16px; border-radius: 3px; background: var(--text); }
+.keyUsual { width: 2px; height: 16px; background: var(--muted); }
+.keyBad { width: 20px; height: 10px; border-radius: 3px; background: var(--stripes-watch); }
 .mid { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
 .value { font-size: 1.75rem; line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
 .value small { font-size: var(--step-0); font-weight: 600; letter-spacing: 0; }
@@ -42,5 +52,5 @@
 .compare { color: var(--muted); font-size: var(--step--1); }
 .more { padding: 0 0 var(--space-4); animation: open 160ms var(--ease-out) both; }
 @keyframes open { from { opacity: 0; } }
-.ends { display: flex; justify-content: space-between; margin: var(--space-4) 0 0; color: var(--muted); font-size: var(--step--1); }
+.ends { display: flex; justify-content: space-between; margin: var(--space-2) 0 0; color: var(--muted); font-size: var(--step--1); }
 @media (prefers-reduced-motion: reduce) { .more { animation: none; } .chevron { transition: none; } }

@@ -55,7 +55,8 @@ export function Hint({ term }: { term: Term }) {
       setPlace(null);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" || (e.key === "Tab" && !pop.current?.querySelector("button"))) {
+        e.preventDefault();
         setPlace(null);
         btn.current?.focus();
       }
@@ -105,7 +106,7 @@ export function Hint({ term }: { term: Term }) {
         createPortal(
           <span ref={pop} id={id} role="dialog" aria-label={g.word} tabIndex={-1} lang={lang} className={`${styles.pop} ${place.sheet ? styles.sheet : ""}`} style={style}>
             <strong>{g.word}.</strong> {g.text}
-            {place.sheet && (
+            {(
               <button type="button" className={ui.quiet} onClick={() => { setPlace(null); btn.current?.focus(); }}>{T[lang].close}</button>
             )}
           </span>,

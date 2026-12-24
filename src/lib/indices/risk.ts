@@ -1,4 +1,4 @@
-import { CUTOFFS, type Level, type Ranking } from "./rank";
+import { CUTOFFS, median, type Level, type Ranking } from "./rank";
 import { LOWER_IS_WORSE, type ThreatResult } from "./threats";
 
 /**
@@ -57,7 +57,8 @@ export function valueScale(th: ThreatResult): ValueScale {
   const span = Math.max(cur, others[others.length - 1]!) - lo || 1;
   const pos = (v: number) => (v - lo) / span;
   const edge = (share: number) => pos(others.find((v) => others.filter((o) => o >= v).length / others.length <= share) ?? lo + span);
-  const usual = pos(th.ranking.pastMedian * sign);
+  // The place's own middle value over all its seasons, the same for every year shown.
+  const usual = pos(median(th.history.map((h) => h.value)) * sign);
   const watchFrom = Math.min(Math.max(edge(CUTOFFS.watch), usual), 0.96);
   const unusualFrom = Math.min(Math.max(edge(CUTOFFS.unusual), watchFrom + 0.01), 0.98);
   const [from, to] = th.ranking.level === "unusual" ? [unusualFrom, 1] : th.ranking.level === "watch" ? [watchFrom, unusualFrom - 0.005] : [0, watchFrom - 0.005];

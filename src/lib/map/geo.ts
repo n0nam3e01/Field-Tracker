@@ -53,7 +53,7 @@ export function selfIntersects(ring: LatLon[]): boolean {
 export const MIN_FIELD_M2 = 100;
 
 /** Map zoom from which field corners can be placed (one tap is then about 100 m or less). Our choice. */
-export const MIN_DRAW_ZOOM = 10;
+export const MIN_DRAW_ZOOM = 12;
 
 /** Northern Kazakhstan and its neighbours: the map, the season and the crop rules are made for this area only. */
 export const AREA_LAT: readonly [number, number] = [40, 64];

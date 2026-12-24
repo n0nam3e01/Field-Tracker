@@ -49,10 +49,10 @@ describe("advice line facts (team rule, chosen in code)", () => {
   it("soil advice puts a legume in, or else is plainly better than now", () => {
     const worst = (o: (typeof opts)[number]) => Math.min(...o.evaluation.fits.map((f) => f.fitsYears ?? Infinity));
     let opts: ReturnType<typeof buildOptions> = [];
-    for (const cur of [...ROTATIONS, ["pea", "wheat", "rapeseed"], ["wheat", "wheat", "wheat"]]) {
+    for (const cur of [...ROTATIONS, ["pea", "wheat", "rapeseed"], ["wheat", "wheat", "wheat"], ["pea", "wheat", "flax"]]) {
       opts = buildOptions(cur, "soil", ffy, {});
       const i = pickSuggestion(opts, "soil");
-      const gain = opts.filter((o) => o.kind !== "current" && worst(o) > worst(opts[0]!) && ["less", "about the same"].includes(o.water));
+      const gain = opts.filter((o) => o.kind !== "current" && worst(o) > worst(opts[0]!) && (["less", "about the same"].includes(o.water) || worst(opts[0]!) < ffy.length / 2));
       if (i === null) expect(gain, cur.join("-")).toEqual([]);
       else if (opts[i]!.change?.to.crop.group !== "legume") expect(gain, cur.join("-")).toContain(opts[i]);
     }

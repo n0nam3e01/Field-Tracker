@@ -26,3 +26,5 @@
 .coords button { grid-column: 1 / -1; }
 .error { color: var(--unusual); font-weight: 600; }
 .error:empty { display: none; }
+.name { font-weight: 600; margin-bottom: calc(-1 * var(--space-2)); }
+.result[aria-selected="true"] { background: var(--selected-bg); }

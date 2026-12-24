@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { copy, useLang } from "@/lib/i18n/lang";
 import { placeLabel } from "@/lib/i18n/format";
 import { AREA_LAT as LAT, AREA_LON as LON, inArea, type LatLon } from "@/lib/map/geo";
-import { findSettlements, loadSettlements, matchedAlias, type Settlement } from "@/lib/places/search";
+import { findSettlements, loadSettlements, matchedAlias, sideOfTown, type Settlement, type Side } from "@/lib/places/search";
 import type { DemoPoint } from "@/lib/power/types";
 import styles from "./PlacePicker.module.css";
 import ui from "./ui.module.css";
@@ -25,7 +25,9 @@ const T = copy(
     outside: "You are outside the area we cover.",
     towns: "Or a town nearby",
     region: { akmola: "Akmola region", kostanay: "Kostanay region", north: "North Kazakhstan region" },
-    near: (km: number, town: string) => `about ${km} km from ${town}`,
+    near: (km: number, town: string, side: string) => `about ${km} km ${side} of ${town}`,
+    sides: { n: "north", ne: "north-east", e: "east", se: "south-east", s: "south", sw: "south-west", w: "west", nw: "north-west" } as Record<Side, string>,
+    count: (n: number, first: string) => `${n} found. Enter opens ${first}.`, example: "For example, Borovskoe",
     draw: "Draw my field on the map",
     drawTitle: "Draw a field",
     steps: ["Zoom the map in to your field.", "Tap its corners in order, 3 or more.", "Press “Done”."],
@@ -51,7 +53,9 @@ const T = copy(
     outside: "Вы за пределами области, для которой работает сайт.",
     towns: "Или город рядом",
     region: { akmola: "Акмолинская область", kostanay: "Костанайская область", north: "Северо-Казахстанская область" },
-    near: (km: number, town: string) => `около ${km} км от г. ${town}`,
+    near: (km: number, town: string, side: string) => `около ${km} км ${side} от г. ${town}`,
+    sides: { n: "к северу", ne: "к северо-востоку", e: "к востоку", se: "к юго-востоку", s: "к югу", sw: "к юго-западу", w: "к западу", nw: "к северо-западу" } as Record<Side, string>,
+    count: (n: number, first: string) => `Найдено: ${n}. Enter откроет «${first}».`, example: "Например, Боровское",
     draw: "Нарисовать поле на карте",
     drawTitle: "Нарисовать поле",
     steps: ["Приблизьте карту к своему полю.", "Отметьте углы по кругу, хотя бы 3.", "Нажмите «Готово»."],
@@ -77,7 +81,9 @@ const T = copy(
     outside: "Сіз сайт қамтитын аймақтан тыссыз.",
     towns: "Немесе жақын қала",
     region: { akmola: "Ақмола облысы", kostanay: "Қостанай облысы", north: "Солтүстік Қазақстан облысы" },
-    near: (km: number, town: string) => `${town} қаласынан шамамен ${km} км`,
+    near: (km: number, town: string, side: string) => `${town} қаласынан ${side} шамамен ${km} км`,
+    sides: { n: "солтүстікке қарай", ne: "солтүстік-шығысқа қарай", e: "шығысқа қарай", se: "оңтүстік-шығысқа қарай", s: "оңтүстікке қарай", sw: "оңтүстік-батысқа қарай", w: "батысқа қарай", nw: "солтүстік-батысқа қарай" } as Record<Side, string>,
+    count: (n: number, first: string) => `Табылғаны: ${n}. Enter «${first}» ашады.`, example: "Мысалы, Боровское",
     draw: "Алқапты картаға сызу",
     drawTitle: "Алқапты сызу",
     steps: ["Картаны алқабыңызға жақындатыңыз.", "Бұрыштарын айналдыра белгілеңіз, кемінде 3.", "«Дайын» түймесін басыңыз."],
@@ -135,7 +141,16 @@ export function PlacePicker({
       .catch(() => setState("error"));
   };
   const typed = q.trim().length >= 2;
-  const found = list && typed ? findSettlements(list.places, q) : { places: [], exact: true };
+  // The letter appears first, the search follows: it scans about 2,700 names.
+  const query = useDeferredValue(q);
+  const found = useMemo(() => (list && query.trim().length >= 2 ? findSettlements(list.places, query) : { places: [], exact: true }), [list, query]);
+  const [at, setAt] = useState(0);
+  const active = Math.min(at, found.places.length - 1);
+  const whereIs = (p: Settlement) => {
+    if (!p.near) return "";
+    const side = sideOfTown(list!.places, p);
+    return `, ${t.near(p.near.km, p.near[lang], side ? t.sides[side] : "")}`;
+  };
   const nameOf = (p: Settlement) => p[lang] || p.ru || p.en;
   const aliasOf = (p: Settlement) => (found.exact ? matchedAlias(p, nameOf(p), q) : null);
 
@@ -168,7 +183,7 @@ export function PlacePicker({
   return (
     <div className={styles.box}>
       <p className={styles.promise}>{t.promise}</p>
-      <label className="sr-only" htmlFor={`${id}-q`}>{t.label}</label>
+      <label className={styles.name} htmlFor={`${id}-q`}>{t.label}</label>
       <div className={styles.search}>
       <input
         ref={inputRef}
@@ -177,17 +192,28 @@ export function PlacePicker({
         enterKeyHint="search"
         className={styles.input}
         value={q}
-        placeholder={t.label}
+        placeholder={t.example}
+        role="combobox"
+        aria-expanded={found.places.length > 0}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        aria-activedescendant={at >= 0 && found.places.length > 0 ? `${id}-o${active}` : undefined}
         autoComplete="off"
         onFocus={ensureList}
         onChange={(e) => {
           setQ(e.target.value);
+          setAt(0);
           ensureList();
         }}
         onKeyDown={(e) => {
-          // Enter opens the first match, as people expect from a search field.
-          const p = found.places[0];
+          // Arrows move through the matches, Enter opens the marked one (the first by default).
+          const p = found.places[active];
           if (e.key === "Enter" && p) onPoint([p.lat, p.lon], nameOf(p));
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            if (!found.places.length) return;
+            e.preventDefault();
+            setAt((active + (e.key === "ArrowDown" ? 1 : -1) + found.places.length) % found.places.length);
+          }
         }}
         aria-describedby={`${id}-status`}
       />
@@ -196,16 +222,17 @@ export function PlacePicker({
         : <button type="button" className={`${ui.quiet} ${ui.withIcon}`} onClick={locate} aria-disabled={geo.busy || undefined}><PinIcon /> {geo.busy ? "…" : t.locate}</button>}
       </div>
       <p id={`${id}-status`} className={`${ui.fine} ${styles.status}`} role="status">
-        {typed && (state === "loading" ? t.loading : state === "error" ? t.loadError : !list ? "" : found.places.length === 0 ? t.none : found.exact ? "" : t.close)}
+        {typed && (state === "loading" ? t.loading : state === "error" ? t.loadError : !list ? "" : found.places.length === 0 ? t.none 
+          : found.exact ? <span className="sr-only">{t.count(found.places.length, nameOf(found.places[active]!))}</span> : t.close)}
       </p>
       {state === "error" && <button type="button" className={ui.quiet} onClick={ensureList}>{t.retry}</button>}
       {found.places.length > 0 && (
-        <ul className={styles.results}>
-          {found.places.map((p) => (
-            <li key={p.id}>
-              <button type="button" className={styles.result} onClick={() => onPoint([p.lat, p.lon], nameOf(p))}>
+        <ul id={`${id}-list`} role="listbox" aria-label={t.label} className={styles.results}>
+          {found.places.map((p, i) => (
+            <li key={p.id} role="presentation">
+              <button type="button" id={`${id}-o${i}`} role="option" aria-selected={i === active} tabIndex={-1} className={styles.result} onClick={() => onPoint([p.lat, p.lon], nameOf(p))}>
                 {nameOf(p)}
-                <small>{t.region[p.region]}{p.near && <>, {t.near(p.near.km, p.near[lang])}</>}{aliasOf(p) && <>. {t.also(aliasOf(p)!)}</>}</small>
+                <small>{t.region[p.region]}{whereIs(p)}{aliasOf(p) && <>. {t.also(aliasOf(p)!)}</>}</small>
               </button>
             </li>
           ))}

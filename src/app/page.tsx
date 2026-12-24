@@ -7,7 +7,7 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { MapView } from "@/components/MapView";
 import { PlacePicker } from "@/components/PlacePicker";
 import { PrintSheet } from "@/components/PrintSheet";
-import { EXAMPLE_ROTATION, ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
+import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
 import { SeasonTab } from "@/components/SeasonTab";
 import { ShareButton } from "@/components/ShareBar";
 import { Sources } from "@/components/Sources";
@@ -56,7 +56,7 @@ const T = copy(
     tabs: { season: "Season", crops: "What to sow", sowing: "When to sow" },
     notEnough: "Not enough full seasons here to compare.",
     sources: "Where the numbers come from and what we don't know",
-    zoomIn: "Zoom in (+), then tap the field corners",
+    zoomIn: "Tap the corners of your field, 3 or more", closer: "Closer: tap where your field is",
     corners: (n: number) => `${n} ${plural("en", n, ["corner", "corners"])}`,
     done: "Done", undo: "Undo", cancel: "Cancel",
     imagery: "Imagery",
@@ -68,6 +68,7 @@ const T = copy(
     outside: "This link points outside the area we cover (northern Kazakhstan). Find your village.",
     badLink: "This link did not open. Find your village.",
     noSeason: (y: number) => `There is no full season for ${y}, so the latest one is shown.`,
+    badCrops: "The crops in this link could not be read. Choose yours.",
     skip: "Skip to the village search",
     shareCrops: (place: string, tip: string) => `${place}. ${tip}`,
     shareSowing: (place: string, crop: string, a: string, b: string, x: number) => `${place}: ${crop} is best sown ${a} – ${b}, ${x} years out of 10 without frost.`,
@@ -90,7 +91,7 @@ const T = copy(
     tabs: { season: "Сезон", crops: "Что сеять", sowing: "Когда сеять" },
     notEnough: "Здесь мало полных сезонов для сравнения.",
     sources: "Откуда цифры и чего мы не знаем",
-    zoomIn: "Приблизьте (+) и отметьте углы поля",
+    zoomIn: "Отметьте углы поля, хотя бы 3", closer: "Ближе: нажмите туда, где ваше поле",
     corners: (n: number) => `${n} ${plural("ru", n, ["угол", "угла", "углов"])}`,
     done: "Готово", undo: "Отменить", cancel: "Выйти",
     imagery: "Снимки",
@@ -102,6 +103,7 @@ const T = copy(
     outside: "Ссылка ведёт за пределы области, для которой работает сайт (север Казахстана). Найдите своё село.",
     badLink: "Ссылка не открылась. Найдите своё село.",
     noSeason: (y: number) => `За ${y} год полного сезона нет, показан последний.`,
+    badCrops: "Культуры из ссылки не открылись. Выберите свои.",
     skip: "К поиску села",
     shareCrops: (place: string, tip: string) => `${place}. ${tip}`,
     shareSowing: (place: string, crop: string, a: string, b: string, x: number) => `${place}: ${crop} — лучше сеять ${a} – ${b}, ${x} ${plural("ru", x, ["год", "года", "лет"])} из 10 без заморозка.`,
@@ -124,7 +126,7 @@ const T = copy(
     tabs: { season: "Маусым", crops: "Не егу", sowing: "Қашан егу" },
     notEnough: "Мұнда салыстыруға толық маусымдар аз.",
     sources: "Сандар қайдан және біз не білмейміз",
-    zoomIn: "Жақындатып (+), алқап бұрыштарын белгілеңіз",
+    zoomIn: "Алқап бұрыштарын белгілеңіз, кемінде 3", closer: "Жақынырақ: алқабыңыз тұрған жерді басыңыз",
     corners: (n: number) => `${n} бұрыш`,
     done: "Дайын", undo: "Болдырмау", cancel: "Шығу",
     imagery: "Суреттер",
@@ -136,6 +138,7 @@ const T = copy(
     outside: "Сілтеме сайт қамтитын аймақтан (Қазақстанның солтүстігі) тыс жерді көрсетеді. Ауылыңызды табыңыз.",
     badLink: "Сілтеме ашылмады. Ауылыңызды табыңыз.",
     noSeason: (y: number) => `${y} жылдың толық маусымы жоқ, соңғысы көрсетілді.`,
+    badCrops: "Сілтемедегі дақылдар ашылмады. Өзіңіздікін таңдаңыз.",
     skip: "Ауыл іздеуге өту",
     shareCrops: (place: string, tip: string) => `${place}. ${tip}`,
     shareSowing: (place: string, crop: string, a: string, b: string, x: number) => `${place}: ${crop} — егуге ең жақсы мерзім ${a} – ${b}, 10 жылдың ${x} жылы үсіксіз.`,
@@ -176,8 +179,8 @@ export default function Page() {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{ key: string; result: Load<PowerSeries> } | null>(null);
   const [tab, setTab] = useState<Tab>("season");
-  const [rotation, setRotation] = useState<RotationInput>({ years: [...EXAMPLE_ROTATION], priority: "soil", days: {}, example: true });
-  const [sowing, setSowing] = useState<SowingInput>({ sow: null, days: null, crop: null });
+  const [rotation, setRotation] = useState<RotationInput>({ years: Array<string | null>(ROTATION_YEARS).fill(null), priority: "soil", days: {} });
+  const [sowing, setSowing] = useState<SowingInput>({ sow: null, crop: null });
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [printing, setPrinting] = useState(false);
   /** NASA has been silent for a while: offer a way out. */
@@ -185,6 +188,7 @@ export default function Page() {
   /** Why a shared link could not be opened as it was written. */
   const [linkNote, setLinkNote] = useState<"outside" | "badLink" | null>(null);
   const [askedYear, setAskedYear] = useState<number | null>(null);
+  const [badCrops, setBadCrops] = useState(false);
   const [imageryTry, setImageryTry] = useState(0);
   /** True once the start state was read from the address, so writing the address back cannot wipe it first. */
   const [urlRead, setUrlRead] = useState(false);
@@ -205,9 +209,13 @@ export default function Page() {
     setAskedYear(year);
     const rot = (q.get("rotation") ?? "").split(",");
     const ownCrops = rot.length === ROTATION_YEARS && rot.every((id) => Object.hasOwn(CROP_BY_ID, id));
-    setRotation((r) => (ownCrops ? { ...r, years: rot, example: false } : r));
-    const crop = q.get("crop");
-    setSowing({ sow: int("sow", SOW_MIN, SOW_MAX), days: int("days", DAYS_MIN, DAYS_MAX), crop: crop && Object.hasOwn(CROP_BY_ID, crop) ? crop : null });
+    const asked = q.get("crop");
+    const crop = asked && Object.hasOwn(CROP_BY_ID, asked) ? asked : null;
+    const days = int("days", DAYS_MIN, DAYS_MAX);
+    const daysOf = crop ?? (ownCrops ? rot.find((id) => id !== "fallow") : null) ?? "wheat";
+    setRotation((r) => ({ ...r, ...(ownCrops ? { years: rot } : {}), ...(days ? { days: { ...r.days, [daysOf]: days } } : {}) }));
+    setSowing({ sow: int("sow", SOW_MIN, SOW_MAX), crop });
+    setBadCrops(q.has("rotation") && !ownCrops);
     const view = q.get("tab");
     setTab(view === "crops" || view === "sowing" ? view : "season");
 
@@ -244,6 +252,7 @@ export default function Page() {
         // A link to a place opens on its answer, not on the map above it.
         if (applyQuery(query, data) && window.innerWidth < WIDE) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ block: "start" }));
         setUrlRead(true);
+        document.documentElement.removeAttribute("data-has-place"); // React decides from here (see HAS_PLACE_SCRIPT)
       })
       .catch((e: unknown) => {
         if (!ac.signal.aborted) setPoints({ state: "error", message: errorDetail(e) });
@@ -324,19 +333,21 @@ export default function Page() {
       if (field.name) q.set("name", field.name);
     } else q.set("place", selected);
     if (seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
-    if (!rotation.example && rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
+    if (rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
     if (sowing.crop) q.set("crop", sowing.crop);
     if (sowing.sow !== null) q.set("sow", String(sowing.sow));
-    if (sowing.days !== null) q.set("days", String(sowing.days));
+    const daysOf = sowing.crop ?? rotation.years.find((y) => y && y !== "fallow") ?? "wheat";
+    if (rotation.days[daysOf]) q.set("days", String(rotation.days[daysOf]));
     if (tab !== "season") q.set("tab", tab);
     // Plain commas keep the link readable (?rotation=wheat,wheat,barley); they are allowed in a query string.
     return q.toString().replace(/%2C/g, ",");
   }, [selected, example, field, seasonYear, summary?.year, rotation, sowing, tab]);
-  // A new place or tab is a step the Back button undoes; a season, a crop or a date only updates the address.
+  // A new place, a new tab or leaving the latest season is a step the Back button undoes; stepping on through the
+  // years, a crop or a date only updates the address.
   const stepRef = useRef<string | null>(null);
   useEffect(() => {
     if (!urlRead) return;
-    const step = `${example ? "" : loadKey}|${tab}`;
+    const step = `${example ? "" : loadKey}|${tab}|${seasonYear === null ? "" : "past"}`;
     // Debounced: dragging the sowing bar changes the address many times a second, and Safari throws after about 100
     // history calls in a short time.
     const timer = setTimeout(() => {
@@ -353,7 +364,7 @@ export default function Page() {
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [shareQuery, urlRead, example, loadKey, tab]);
+  }, [shareQuery, urlRead, example, loadKey, tab, seasonYear]);
   const shareUrl = typeof window === "undefined" ? "" : `${window.location.origin}${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
 
   const town = points.state === "ready" ? points.data.find((p) => p.id === selected) : undefined;
@@ -363,6 +374,10 @@ export default function Page() {
   // Follows the season after a short pause, so quick steps through the years do not ask for pictures nobody sees.
   const wantedYear = summary?.year ?? new Date().getUTCFullYear();
   const [imageryYear, setImageryYear] = useState(wantedYear);
+  const imageryYearRef = useRef(imageryYear);
+  useEffect(() => {
+    imageryYearRef.current = imageryYear;
+  }, [imageryYear]);
   useEffect(() => {
     const timer = setTimeout(() => setImageryYear(wantedYear), 400);
     return () => clearTimeout(timer);
@@ -373,7 +388,18 @@ export default function Page() {
     const d = imageryDate(layer, imageryYear);
     return { ...d, url: `${gibsTileUrl(layer, d.date)}${imageryTry ? `?try=${imageryTry}` : ""}`, detail: mode === "satellite" ? hlsStack(d.date).map((h) => h.url) : [] };
   }, [mode, imageryYear, imageryTry]);
-  const onPicture = useCallback((ok: boolean) => setImageryFailed(!ok), []);
+  // The date on the map is the date of the picture that is really there, not of the one being fetched.
+  const [onMap, setOnMap] = useState<{ url: string; date: string; fellBack: boolean; year: number } | null>(null);
+  const imageryRef = useRef<{ url: string; date: string; fellBack: boolean } | null>(null);
+  useEffect(() => {
+    imageryRef.current = imagery;
+  }, [imagery]);
+  const onPicture = useCallback((url: string, ok: boolean) => {
+    const now = imageryRef.current;
+    if (!now || now.url !== url) return;
+    setImageryFailed(!ok);
+    setOnMap(ok ? { url, date: now.date, fellBack: now.fellBack, year: imageryYearRef.current } : null);
+  }, []);
   // The connection came back: try the picture again by itself.
   useEffect(() => {
     if (!imageryFailed) return;
@@ -415,12 +441,19 @@ export default function Page() {
     setFocusSearch((n) => n + 1);
     if (window.innerWidth < WIDE) window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
   };
+  const setDays = useCallback((crop: string, n: number | null) => setRotation((r) => {
+    const days = { ...r.days };
+    if (n === null) delete days[crop];
+    else days[crop] = n;
+    return { ...r, days };
+  }), []);
   const goTab = useCallback((next: Tab) => {
     setTab(next);
     showResults();
   }, [showResults]);
 
   const startDrawing = () => {
+    setImageryFailed(false);
     setDraft([]);
     setDrawError(null);
     setDrawing(true);
@@ -480,7 +513,7 @@ export default function Page() {
   // What is sent is what is on screen: the season, the crop tip or the sowing dates.
   const shareText = useMemo(() => {
     if (!summary || !verdict) return "";
-    if (tab === "crops" && !rotation.example && ffy.length && rotation.years.every((y) => y !== null)) {
+    if (tab === "crops" && ffy.length && rotation.years.every((y) => y !== null)) {
       const options = buildOptions(rotation.years as string[], "soil", ffy, rotation.days);
       const i = pickSuggestion(options, "soil");
       const c = i === null ? null : options[i]!.change;
@@ -513,6 +546,7 @@ export default function Page() {
           {points.state === "ready" ? (
             <PointMap
               fill
+              focusTown={!example}
               points={points.data}
               selected={selected}
               onSelect={chooseTown}
@@ -535,8 +569,8 @@ export default function Page() {
           <div className={styles.overMap}>
             {drawing ? (
               // On the map itself, so the corners and the buttons are in view together on phones.
-              <div className={styles.drawBar}>
-                <p role="status">{drawError ?? (zoomOk ? t.corners(draft.length) : t.zoomIn)}</p>
+              <div className={styles.drawBar} ref={(el) => el?.focus()} tabIndex={-1}>
+                <p role="status">{drawError ?? (zoomOk ? (draft.length ? t.corners(draft.length) : t.zoomIn) : t.closer)}</p>
                 <button type="button" className={ui.go} onClick={finishDrawing} disabled={draft.length < 3}>{t.done}</button>
                 <button type="button" className={ui.quiet} onClick={() => setDraft((d) => d.slice(0, -1))} disabled={!draft.length}>{t.undo}</button>
                 <button type="button" className={ui.quiet} onClick={stopDrawing}>{t.cancel}</button>
@@ -548,9 +582,8 @@ export default function Page() {
                   setMode(m);
                   setImageryFailed(false);
                 }}
-                date={imagery?.date ?? null}
-                fellBack={imagery?.fellBack ?? false}
-                year={imageryYear}
+                shown={mode === "map" ? null : onMap}
+                loadingYear={mode !== "map" && onMap?.url !== imagery?.url ? Number(imagery?.date.slice(0, 4)) : null}
                 failed={mode !== "map" && imageryFailed}
                 onRetry={() => setImageryTry((n) => n + 1)}
               />
@@ -571,6 +604,7 @@ export default function Page() {
             </div>
           )}
           {points.state !== "error" && picking && (
+            <div className={styles.picker}>
             <PlacePicker
               towns={towns ?? []}
               selected={example ? null : selected}
@@ -578,9 +612,13 @@ export default function Page() {
               onPoint={(center, name) => chooseField({ ring: null, center, areaHa: null, ...(name ? { name } : {}) })}
               drawing={drawing}
               onDraw={startDrawing}
-              onClose={selected && !example ? () => setPicking(false) : undefined}
+              onClose={selected && !example ? () => {
+                setPicking(false);
+                requestAnimationFrame(() => document.getElementById("change-place")?.focus());
+              } : undefined}
               focusKey={focusSearch}
             />
+            </div>
           )}
         </aside>
 
@@ -594,8 +632,10 @@ export default function Page() {
                   {placeName}
                   {field?.areaHa ? <small>, {field.areaHa >= 10 ? Math.round(field.areaHa) : field.areaHa.toFixed(1)} {t.ha}</small> : null}
                 </h2>
-                {!picking && <button type="button" className={ui.quiet} onClick={openPicker}>{t.change}</button>}
-                {summary && <ShareButton url={shareUrl} text={shareText} />}
+                <span className={styles.actions}>
+                  {!picking && <button type="button" id="change-place" className={ui.quiet} onClick={openPicker}>{t.change}</button>}
+                  <ShareButton url={shareUrl} text={shareText} />
+                </span>
               </>
             )}
           </div>
@@ -612,8 +652,9 @@ export default function Page() {
           {linkNote && <p role="alert" className={styles.note}>{t[linkNote]}</p>}
           {askedYear !== null && summary && summary.year !== askedYear && !summary.years.includes(askedYear) && <p role="status" className={styles.note}>{t.noSeason(askedYear)}</p>}
           <p className="sr-only" role="status">{series?.state === "ready" ? shareText : ""}</p>
+          {badCrops && tab !== "season" && <p role="status" className={styles.note}>{t.badCrops}</p>}
           <div role="tabpanel" id={`results-panel-${tab}`} aria-labelledby={`results-tab-${tab}`} className={styles.panelBody}>
-            {(!series || series.state === "loading") && (
+            {points.state !== "error" && (!series || series.state === "loading") && (
               <div className={styles.loading}>
                 <p role="status">
                   {slow === loadKey && slow ? <strong>{t.slow} </strong> : null}
@@ -629,7 +670,10 @@ export default function Page() {
             {series?.state === "error" && (
               <div role="alert" className={styles.error}>
                 <p>{t.loadError(isNetworkError(series.message))}</p>
-                <button type="button" className={ui.go} onClick={() => setAttempt((n) => n + 1)}>{t.tryAgain}</button>
+                <button type="button" className={ui.go} onClick={() => {
+                  setAttempt((n) => n + 1);
+                  document.getElementById("place-name")?.focus({ preventScroll: true });
+                }}>{t.tryAgain}</button>
                 {selected === "field" && nearest && (
                   <button type="button" className={ui.quiet} onClick={() => chooseTown(nearest.id)}>{t.nearest(placeLabel(lang, nearest.id, nearest.label))}</button>
                 )}
@@ -650,9 +694,12 @@ export default function Page() {
                 )}
               />
             )}
-            {data && tab === "crops" && <RotationSection series={data} ffy={ffy} input={rotation} onChange={setRotation} onSowing={() => goTab("sowing")} />}
+            {data && tab === "crops" && <RotationSection series={data} ffy={ffy} input={rotation} onChange={setRotation} onSowing={(crop) => {
+              setSowing({ sow: null, crop });
+              goTab("sowing");
+            }} />}
             {data && tab === "sowing" && (
-              <SowingCheck ffy={ffy} lat={data.lat} input={sowing} onChange={setSowing} years={rotation.years} farmerDays={rotation.days} />
+              <SowingCheck ffy={ffy} lat={data.lat} input={sowing} onChange={setSowing} years={rotation.years} farmerDays={rotation.days} onDays={setDays} />
             )}
           </div>
           <details className={styles.sources} open={sourcesOpen} onToggle={(e) => e.target === e.currentTarget && setSourcesOpen(e.currentTarget.open)}>

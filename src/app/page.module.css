@@ -2,8 +2,14 @@
    Phones and tablets: a short map on top, then one solid sheet with the place search and the answer.
    From 1024px: a full-screen map with two glass panels over it, the place on the left, the answer on the right. */
 .app { display: flex; flex-direction: column; }
-.map { position: relative; z-index: 0; height: 30svh; min-height: 230px; overflow: hidden; }
-.place, .results { container-type: inline-size; position: relative; z-index: 1; width: 100%; min-width: 0; padding: var(--space-4); background: var(--surface); }
+.map { position: relative; z-index: 0; height: 25svh; min-height: 200px; overflow: hidden; }
+.place, .results { container-type: inline-size; position: relative; z-index: 1; width: 100%; min-width: 0; padding: var(--space-4); background: var(--page); }
+/* Phones: cards lie on a warm sheet, white in light, lifted in dark. */
+@media (max-width: 1023.98px) {
+  .place, .results { --ctl-fill: var(--surface); }
+  :global(html[data-has-place]) .picker { display: none; }
+}
+@media (min-width: 1024px) { :global(html[data-has-place]) .picker { visibility: hidden; } }
 .place { margin-top: calc(-1 * var(--space-5)); padding-bottom: 0; border-radius: var(--panel-radius) var(--panel-radius) 0 0; }
 /* At least a screen tall, so the answer can come to the top even while it is loading. */
 .results { min-height: 100svh; padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); }
@@ -35,6 +41,8 @@
   .results > * { width: 100%; max-width: none; margin-inline: 0; padding-inline: var(--space-4); }
   .body { flex: 1; min-height: 0; padding-block: var(--space-1) var(--space-4); overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--space-4); }
 }
+/* The narrow strip between the panels: the zoom buttons stand above the credit line. */
+@media (min-width: 1024px) and (max-width: 1279.98px) { .map :global(.leaflet-bottom.leaflet-left) { bottom: var(--space-8); } }
 @media (min-width: 1280px) {
   .map { --left: 360px; --right: 460px; }
   .place { width: 360px; }
@@ -49,6 +57,7 @@
 .overMap { position: absolute; z-index: 700; top: var(--space-3); left: var(--space-3); right: var(--space-3); display: flex; justify-content: center; pointer-events: none; }
 .overMap > * { max-width: 100%; }
 .drawBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); pointer-events: auto; }
+.drawBar:focus { outline: none; }
 .drawBar p { flex: 1 1 100%; margin: 0; text-align: center; font-weight: 600; }
 .drawBar button:disabled { opacity: 0.45; cursor: default; }
 /* Drawing needs room: the map takes most of a phone screen while it lasts. */
@@ -64,17 +73,19 @@
 @container (max-width: 312px) { .header h1 { font-size: 0; } }
 
 /* ---------- Answer ---------- */
-.resultsHead { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
-.resultsHead > :first-child { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+/* When the name and the buttons do not fit side by side, the buttons go under it; a name is never cut mid-word. */
+.resultsHead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 44px; }
+.resultsHead > :first-child { flex: 1 1 auto; max-width: 100%; margin: 0; overflow-wrap: break-word; hyphens: auto; }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .placeName { font-size: 1.4rem; line-height: 1.15; letter-spacing: -0.015em; }
 .placeName:focus { outline: none; }
 .placeName small { color: var(--muted); font-size: var(--step-0); font-weight: 400; }
-.tabsBar { padding-block: var(--space-3); }
+.tabsBar { flex: none; padding-block: var(--space-3); }
 @media (max-width: 1023.98px) {
   /* Solid, edge to edge, with a short fade below: text never shows through or above the tabs. */
-  .tabsBar { position: sticky; top: 0; z-index: 3; max-width: none; margin-inline: calc(-1 * var(--space-4)); padding: var(--space-2) var(--space-4); background: var(--surface); }
+  .tabsBar { position: sticky; top: 0; z-index: 3; max-width: none; margin-inline: calc(-1 * var(--space-4)); padding: var(--space-2) var(--space-4); background: var(--page); }
   .tabsBar > * { max-width: 640px; margin-inline: auto; }
-  .tabsBar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--surface), transparent); pointer-events: none; }
+  .tabsBar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); pointer-events: none; }
   .body { padding-top: var(--space-2); }
 }
 .note { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--watch-bg); }
@@ -85,7 +96,7 @@
 .loading { display: grid; justify-items: start; gap: var(--space-3); }
 .loading p { margin: 0; }
 .skeleton { width: 100%; padding: var(--space-4); border: 1px solid var(--ctl-border); border-radius: var(--radius); background: var(--ctl-fill); display: grid; gap: var(--space-4); animation: breathe 1.4s ease-in-out infinite alternate; }
-.skeleton i { height: 68px; border-radius: var(--radius-sm); background: var(--track); opacity: 0.35; }
+.skeleton i { height: 96px; border-radius: var(--radius-sm); background: var(--track); opacity: 0.35; }
 .skeleton i:first-child { width: 70%; height: 40px; }
 @keyframes breathe { to { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

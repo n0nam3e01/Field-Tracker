@@ -2,9 +2,9 @@ import type { ThreatId } from "./threats";
 
 /**
  * What a farmer can do about each threat. Every line paraphrases a source that was opened and read in full
- * on 2026-11-14; the exact quoted words are kept in `quote` so the paraphrase can be checked.
+ * (dates in ACTION_SOURCES); the exact quoted words are kept in `quote` so the paraphrase can be checked.
  */
-export type ActionSourceTag = "A1" | "A2";
+export type ActionSourceTag = "A1" | "A2" | "A3";
 
 export const ACTION_SOURCES: Record<ActionSourceTag, { title: string; url: string; read: string }> = {
   A1: {
@@ -16,6 +16,11 @@ export const ACTION_SOURCES: Record<ActionSourceTag, { title: string; url: strin
     title: "FAO, Frost Protection: fundamentals, practice and economics, Chapter 8: Appropriate technologies",
     url: "https://www.fao.org/4/y7223e/y7223e0e.htm",
     read: "2026-11-14",
+  },
+  A3: {
+    title: "FAO, Save and Grow, Farming systems fact sheet 10: Wheat, Farmers stop ploughing on Kazakhstani steppe",
+    url: "https://openknowledge.fao.org/server/api/core/bitstreams/5726e489-0775-4724-8994-5cacefb5c158/content",
+    read: "2026-12-24",
   },
 };
 
@@ -29,10 +34,37 @@ export interface SourcedLine {
   quote: string;
 }
 
-/*
- * dry.doNow[0] and soil.doNow[0] are the same line on purpose (same A1 quote, same text): ActionsNow shows it once
- * when both rows are worse than usual. Little rain and heat dry the soil too, so they share the dry-spell lines.
- */
+/* The lines below are shared by several causes on purpose: Tips shows each of them once. */
+const STRAW: SourcedLine = {
+  text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
+  textRu: "Оставляйте на поле солому: под ней земля меньше сохнет.",
+  textKk: "Сабанды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
+  source: "A1",
+  quote: "inhibits the evaporation of soil moisture",
+};
+const SNOW: SourcedLine = {
+  text: "Leave the stubble standing for winter. It holds the snow, and in spring that water goes into the soil. Snow is about 40% of a year's water here.",
+  textRu: "Оставьте стерню (стебли после уборки) стоять на зиму. Она держит снег, и весной эта вода уходит в землю. Снег здесь даёт около 40 % воды за год.",
+  textKk: "Аңызды (орғаннан кейінгі сабақтарды) қысқа тік күйінде қалдырыңыз. Ол қарды ұстайды, көктемде бұл су жерге сіңеді. Мұнда қар жылдық судың шамамен 40 %-ын береді.",
+  source: "A3",
+  quote: "winter snow accounts for around 40 percent of it […] Retaining the stubble of the previous wheat crop traps the snow which later melts into the soil.",
+};
+const NO_PLOUGH: SourcedLine = {
+  text: "Try part of the land without ploughing. In the 2012 drought some farms in Kostanay region that do not plough and keep the straw still harvested 2 tonnes per hectare.",
+  textRu: "Попробуйте часть земли не пахать. В засуху 2012 года некоторые хозяйства Костанайской области, которые не пашут и оставляют солому, всё равно собрали по 2 тонны с гектара.",
+  textKk: "Жердің бір бөлігін жыртпай көріңіз. 2012 жылғы қуаңшылықта Қостанай облысында жер жыртпайтын және сабанын қалдыратын кейбір шаруашылықтар бәрібір гектарынан 2 тоннадан жинады.",
+  source: "A3",
+  quote: "some farmers in Kostanay province achieved yields in 2012 of 2 tonnes per hectare",
+};
+const OATS: SourcedLine = {
+  text: "There was water in the soil. In such years oats can be sown instead of leaving land fallow: trials gave more grain from the same land.",
+  textRu: "Влаги было достаточно. В такие годы вместо пара можно посеять овёс: в опытах с той же земли собрали больше зерна.",
+  textKk: "Ылғал жеткілікті болды. Мұндай жылдары сүдігердің орнына сұлы егуге болады: тәжірибеде сол жерден көбірек астық жиналды.",
+  source: "A3",
+  quote: "growing oats in summer instead of leaving land fallow. With an oat crop, the total grain output from the same area of land increased by 37 percent",
+};
+/** After a season with plenty of water. */
+export const WET_TIP = OATS;
 
 interface Actions {
   doNow: SourcedLine[];
@@ -41,22 +73,7 @@ interface Actions {
 
 const BY_CAUSE: Record<"dry" | "soil" | "frost", Actions> = {
   dry: {
-    doNow: [
-      {
-        text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
-        textRu: "Оставляйте на поле солому и стерню (пеньки стеблей после уборки): под ними земля меньше сохнет.",
-        textKk: "Сабан мен аңызды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
-        source: "A1",
-        quote: "inhibits the evaporation of soil moisture",
-      },
-      {
-        text: "More cover means more rain soaks in instead of running off.",
-        textRu: "Чем лучше почва укрыта, тем больше дождя впитывается, а не стекает.",
-        textKk: "Топырақ неғұрлым жақсы жабылса, жаңбыр соғұрлым көп сіңеді, ағып кетпейді.",
-        source: "A1",
-        quote: "The percentage of rainwater that infiltrates the soil depends on the amount of soil cover provided.",
-      },
-    ],
+    doNow: [SNOW, NO_PLOUGH],
     askAgronomist: [
       {
         text: "A crop sown after harvest to cover the soil also drinks soil water. Is it worth it on your farm in dry years?",
@@ -68,15 +85,7 @@ const BY_CAUSE: Record<"dry" | "soil" | "frost", Actions> = {
     ],
   },
   soil: {
-    doNow: [
-      {
-        text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
-        textRu: "Оставляйте на поле солому и стерню (пеньки стеблей после уборки): под ними земля меньше сохнет.",
-        textKk: "Сабан мен аңызды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
-        source: "A1",
-        quote: "inhibits the evaporation of soil moisture",
-      },
-    ],
+    doNow: [SNOW, STRAW],
     askAgronomist: [
       {
         text: "A crop sown after harvest to cover the soil also drinks soil water. Is it worth it on your farm when the soil is dry?",
@@ -124,4 +133,8 @@ const BY_CAUSE: Record<"dry" | "soil" | "frost", Actions> = {
   },
 };
 
-export const ACTIONS: Record<ThreatId, Actions> = { ...BY_CAUSE, rain: BY_CAUSE.dry, heat: BY_CAUSE.dry };
+export const ACTIONS: Record<ThreatId, Actions> = {
+  ...BY_CAUSE,
+  rain: { ...BY_CAUSE.dry, doNow: [SNOW, STRAW] },
+  heat: { ...BY_CAUSE.dry, doNow: [NO_PLOUGH, STRAW] },
+};
