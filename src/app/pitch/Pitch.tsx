@@ -406,6 +406,23 @@ function usePhone() {
   return { page, heroPhone, phone, track };
 }
 
+/** The page's one call to action: a pill whose round arrow crosses to the other side on hover. */
+const Open = ({ label }: { label: string }) => (
+  <Link href="/" className={styles.primary}>
+    <span>{label}</span>
+    <i aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 14 14 4M6 4h8v8" /></svg></i>
+  </Link>
+);
+
+/** Done, next, later: a tick, a half-filled circle, an empty circle. The word stands beside it. */
+const Stage = ({ i }: { i: number }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9" />
+    {i === 0 && <path d="m8 12.5 2.7 2.7L16 9.5" />}
+    {i === 1 && <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />}
+  </svg>
+);
+
 const Arrow = ({ back = false }: { back?: boolean }) => (
   <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d={back ? "M12 4 6 10l6 6" : "m8 4 6 6-6 6"} />
@@ -426,7 +443,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
 
   return (
     <div className={styles.page} ref={page}>
-      <header className={`${styles.nav} ${styles.dark}`}>
+      <header className={styles.nav}>
         <a href="#start" className={styles.brand} aria-label="Field Tracker">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--field-casing)" /><path d="M6 11 15 7l11 5-3 12-14 1z" fill="var(--field-line)" /><path d="M9.5 17.5 24.8 15M11.5 9 13 24.7" stroke="var(--field-casing)" strokeWidth="1.8" /></svg>
           <span>Field Tracker</span>
@@ -447,7 +464,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
               <h1>{t.title}</h1>
               <p>{t.lead}</p>
               <div className={styles.actions}>
-                <Link href="/" className={styles.primary}>{t.open}</Link>
+                <Open label={t.open} />
                 <a href="#answers" className={styles.secondary}>{t.how}</a>
               </div>
             </div>
@@ -466,7 +483,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="people" className={`${styles.slide} ${styles.onLake} ${styles.dark}`}>
+        <section id="people" className={`${styles.slide} ${styles.onLake}`}>
           <div className={`${styles.wrap} ${styles.people}`}>
             <div>
               <h2>{t.people}</h2>
@@ -521,14 +538,14 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="plans" className={`${styles.slide} ${styles.onPine} ${styles.dark}`}>
+        <section id="plans" className={`${styles.slide} ${styles.onPeach}`}>
           <div className={styles.wrap}>
             <h2>{t.plans}</h2>
             <p className={styles.plansText}>{t.plansText}</p>
             <ol className={styles.steps}>
-              {t.steps.map(([name, items]) => (
+              {t.steps.map(([name, items], i) => (
                 <li key={name as string}>
-                  <h3>{name}</h3>
+                  <h3><Stage i={i} />{name}</h3>
                   <ul className={styles.rows}>{(items as string[]).map((x) => <li key={x}>{x}</li>)}</ul>
                 </li>
               ))}
@@ -540,7 +557,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           <div className={styles.wrap}>
             <h2>{t.final}</h2>
             <p>{t.finalText}</p>
-            <Link href="/" className={styles.primary}>{t.open}</Link>
+            <Open label={t.open} />
             <footer>{t.foot(fullDate(lang, dataEnd))}</footer>
           </div>
         </section>
