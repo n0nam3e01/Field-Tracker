@@ -258,20 +258,8 @@ function Markers({
 }
 
 /**
- * The fitted view is the widest one the labels are laid out for; zooming out further makes labels
- * overlap neighbouring markers, so the minimum zoom is the fitted zoom. Zooming in stays available.
- */
-function LockMinZoomToFit() {
-  const map = useMap();
-  useEffect(() => {
-    map.setMinZoom(map.getZoom());
-  }, [map]);
-  return null;
-}
-
-/**
- * The fit and the minimum zoom depend on the layout (floating panels from 1024px, full-width map below) and on
- * the width of the strip between the panels. After a window resize or tablet rotation, re-fit and re-lock.
+ * The fit depends on the layout (floating panels from 1024px, full-width map below) and on
+ * the width of the strip between the panels. After a window resize or tablet rotation, fit again.
  */
 function RefitOnResize({ field }: { field: LatLon[] | null }) {
   const map = useMap();
@@ -286,16 +274,13 @@ function RefitOnResize({ field }: { field: LatLon[] | null }) {
       if (window.innerWidth === lastWidth) return; // height-only changes (mobile URL bar) keep the view
       lastWidth = window.innerWidth;
       map.invalidateSize();
-      map.setMinZoom(4);
       const inset = mapInsets(window.innerWidth);
       const ring = fieldRef.current;
       if (ring && ring.length >= 3) {
         map.fitBounds(ring, { paddingTopLeft: [inset.left + 24, 24], paddingBottomRight: [inset.right + 24, 24], maxZoom: 12, animate: false });
-        map.setMinZoom(4);
         return;
       }
       map.fitBounds(POINTS_BOUNDS, { ...fitPadding(), animate: false });
-      map.setMinZoom(map.getZoom());
     };
     const onResize = () => {
       clearTimeout(timer);
@@ -456,7 +441,7 @@ export default memo(function PointMap({
         // Full screen: the viewport is wider than the basemap, so a tight maxBounds would re-centre the view and
         // undo the offset that keeps the places clear of the panels.
         maxBounds={fill ? WIDE_BOUNDS : BOUNDS}
-        minZoom={4}
+        minZoom={3}
         maxZoom={14}
         keyboard={false}
         // Zoom with a pinch (touch screen or trackpad), a double tap or the +/- buttons; the mouse wheel zooms only
@@ -535,7 +520,6 @@ export default memo(function PointMap({
         <FollowSize />
         <UnfocusableMarkers version={`${selected}-${points.length}`} />
         <PlainAttributionPrefix />
-        <LockMinZoomToFit />
         {fill && <RefitOnResize field={field} />}
         {/* Keyed by language: Leaflet sets the button tooltips only when the control is created. */}
         <ZoomControl
