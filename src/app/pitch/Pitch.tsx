@@ -7,6 +7,7 @@ import { daysWord, fullDate } from "@/lib/i18n/format";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import type { SeasonSummary, ThreatId, ThreatResult } from "@/lib/indices/threats";
 import { LAND_SOURCES, REGION_LAND } from "@/lib/land/kz";
+import { TeamSlides } from "../team/Team";
 import { followScroll, STEP } from "./phone";
 import styles from "./pitch.module.css";
 
@@ -21,7 +22,7 @@ const STATION_1991 = 78;
 /** Arable land of the two regions whose figure the report gives (Akmola, North Kazakhstan), million ha. */
 const ARABLE_MLN = Math.round(((REGION_LAND.akmola.arable ?? 0) + (REGION_LAND["north-kazakhstan"].arable ?? 0)) / 1000);
 
-const SLIDES = ["start", "problem", "people", "answers", "trust", "plans", "open"] as const;
+const SLIDES = ["start", "problem", "people", "answers", "trust", "plans", "meet", "amir", "alinur", "team", "open"] as const;
 const SHOTS = ["season", "crops", "sowing"] as const;
 
 const T = copy(
@@ -446,7 +447,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
       <header className={styles.nav}>
         <a href="#start" className={styles.brand} aria-label="Field Tracker">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--field-casing)" /><path d="M6 11 15 7l11 5-3 12-14 1z" fill="var(--field-line)" /><path d="M9.5 17.5 24.8 15M11.5 9 13 24.7" stroke="var(--field-casing)" strokeWidth="1.8" /></svg>
-          <span>Field Tracker</span>
+          <span className={styles.full}>Field Tracker</span><span className={styles.abbr}>FT</span>
         </a>
         <div className={styles.pager} role="navigation" aria-label={t.slides}>
           <button type="button" onClick={() => step(-1)} aria-disabled={at === 0} aria-label={t.prev}><Arrow back /></button>
@@ -552,6 +553,8 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
             </ol>
           </div>
         </section>
+
+        <TeamSlides embedded />
 
         <section id="open" className={`${styles.slide} ${styles.final} ${styles.dark}`}>
           <div className={styles.wrap}>

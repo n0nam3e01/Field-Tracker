@@ -80,6 +80,8 @@
   backdrop-filter: blur(24px) saturate(180%);
 }
 .brand { display: flex; min-width: 44px; justify-content: center; align-items: center; gap: var(--space-2); min-height: 44px; margin-right: auto; padding-inline: var(--space-2); color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.brand svg { flex: none; }
+.brand .abbr { display: none; }
 .navOpen, .primary, .secondary {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-6);
   border-radius: var(--radius-pill); font-weight: 600; text-align: center; text-decoration: none; touch-action: manipulation;
@@ -231,16 +233,25 @@
 @media (max-width: 1023.98px) {
   /* Without motion the three questions are one long list: keep the base colour under all of it. */
   .page:not([data-fly]) .answers { --from: 100%; --to: 130%; }
-  .brand span { display: none; }
+  .brand span { font-size: var(--step--1); }
+  .brand { padding-inline: 4px; }
   .navOpen { padding-inline: var(--space-4); font-size: var(--step--1); }
   .long { display: none; }
   /* Thin columns: the two marked years sit side by side, so their labels grow away from each other. */
   .years span[data-mark="low"] { transform: translateX(calc(-100% + 2px)); }
   .years span[data-mark="next"] { transform: translateX(2px); }
 }
+/* Narrow phones: the logo stays and the name shortens to FT. */
+@media (max-width: 479.98px) {
+  .brand { gap: 4px; min-width: 44px; }
+  .full { display: none; }
+  .brand .abbr { display: inline; }
+  .nav { gap: var(--space-2); padding-left: var(--space-3); }
+  .navOpen { padding-inline: var(--space-3); }
+}
 @media (max-width: 359.98px) {
   .page { --side: 16px; }
-  .nav { gap: 4px; }
+  .nav { gap: 2px; padding-left: var(--space-2); }
   .brand { padding-inline: 4px; }
   .navOpen { padding-inline: var(--space-3); }
   .plotWrap { padding-left: 34px; }
