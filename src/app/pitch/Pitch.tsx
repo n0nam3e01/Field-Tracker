@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { LangSwitch } from "@/components/LangSwitch";
 import { seasonVerdict, usualOf } from "@/components/ThreatCard";
 import { daysWord, fullDate, placeLabel } from "@/lib/i18n/format";
@@ -21,7 +21,7 @@ const STATION_1991 = 78;
 /** Arable land of the two regions whose figure the report gives (Akmola, North Kazakhstan), million ha. */
 const ARABLE_MLN = Math.round(((REGION_LAND.akmola.arable ?? 0) + (REGION_LAND["north-kazakhstan"].arable ?? 0)) / 1000);
 
-const SLIDES = ["start", "problem", "people", "answers", "trust", "plans", "open"] as const;
+const SLIDES = ["start", "rain", "problem", "people", "answers", "trust", "plans", "open"] as const;
 const SHOTS = ["season", "crops", "sowing"] as const;
 
 const T = copy(
@@ -41,6 +41,11 @@ const T = copy(
     problemText: "From 1981 to 2006 the last spring frost at the Kostanay weather station came as early as 10 April (1995) and as late as 1 June (1985). Sow early, and frost can catch the young plants. Sow late, and the crop may not ripen before the autumn frost.",
     problemEnd: "NASA weather records are open to everyone. But they are tables of codes in English, and it is hard to tell from them what to sow and when.",
     chart: "Rain in the season near Kostanay, mm",
+    row: (n: number) => `${n} seasons of rain near Kostanay`,
+    rowText: "One column is the rain of one season. The taller the column, the more rain.",
+    rowEnd: (times: number) => `A year later, about ${times} times more rain`,
+    rowEndText: (y: number, a: number, b: number) => `${y}: ${a}\u00a0mm. ${y + 1}: ${b}\u00a0mm. Same place, same months.`,
+    rowSource: "NASA POWER, 1 April – 30 September, 1981–2026",
     chartTitle: (y: number, a: number, b: number) => `${y}: ${a} mm of rain. A year later: ${b} mm.`,
     chartHelp: "Drag across the chart or use the arrow keys to see each year.",
     chartSource: "Rain: NASA POWER, 1 April – 30 September. Frost: NOAA GHCN-Daily, Kostanay station, 1981–2006.",
@@ -107,6 +112,11 @@ const T = copy(
     problemText: "С 1981 по 2006 год последний весенний заморозок на метеостанции Костанай бывал и 10\u00a0апреля (1995 год), и 1\u00a0июня (1985 год). Посеешь рано, и всходы может задеть мороз. Посеешь поздно, и урожай может не созреть до осенних заморозков.",
     problemEnd: "Данные NASA о погоде открыты для всех. Но это таблицы с кодами на английском: по ним трудно понять, что и когда сеять.",
     chart: "Дождь за сезон под Костанаем, мм",
+    row: (n: number) => `${n} сезонов дождя под Костанаем`,
+    rowText: "Один столб показывает дождь за один сезон. Чем выше столб, тем больше дождя.",
+    rowEnd: (times: number) => `Через год дождя примерно в\u00a0${times}\u00a0раза больше`,
+    rowEndText: (y: number, a: number, b: number) => `${y} год: ${a}\u00a0мм. ${y + 1} год: ${b}\u00a0мм. Место то же, месяцы те же.`,
+    rowSource: "NASA POWER, 1 апреля – 30 сентября, 1981–2026",
     chartTitle: (y: number, a: number, b: number) => `${y} год: ${a} мм дождя. Через год: ${b} мм.`,
     chartHelp: "Проведите по графику или нажимайте стрелки, чтобы увидеть каждый год.",
     chartSource: "Дождь: NASA POWER, с 1 апреля по 30 сентября. Заморозки: NOAA GHCN-Daily, станция Костанай, 1981–2006.",
@@ -173,6 +183,11 @@ const T = copy(
     problemText: "1981–2006 жылдары Қостанай метеостанциясында көктемгі соңғы үсік 10 сәуірде де (1995), 1\u00a0маусымда да (1985) болған. Ерте ексеңіз, көктеген егінді үсік шалуы мүмкін. Кеш ексеңіз, өнім күзгі үсікке дейін піспей қалуы мүмкін.",
     problemEnd: "NASA-ның ауа райы деректері бәріне ашық. Бірақ олар ағылшын тіліндегі кодты кестелер: олардан нені қашан егу керегін түсіну қиын.",
     chart: "Қостанай маңындағы маусымдық жаңбыр, мм",
+    row: (n: number) => `Қостанай маңындағы ${n} маусымның жаңбыры`,
+    rowText: "Бір баған бір маусымның жаңбырын көрсетеді. Баған неғұрлым биік болса, жаңбыр соғұрлым көп.",
+    rowEnd: (times: number) => `Бір жылдан кейін жаңбыр шамамен ${times}\u00a0есе\u00a0көп`,
+    rowEndText: (y: number, a: number, b: number) => `${y} жыл: ${a}\u00a0мм. ${y + 1} жыл: ${b}\u00a0мм. Жері де, айлары да бірдей.`,
+    rowSource: "NASA POWER, 1 сәуір – 30 қыркүйек, 1981–2026",
     chartTitle: (y: number, a: number, b: number) => `${y} жыл: ${a} мм жаңбыр. Бір жылдан кейін: ${b} мм.`,
     chartHelp: "Әр жылды көру үшін саусағыңызды графиктің үстімен жүргізіңіз немесе бағыттауыш пернелерді басыңыз.",
     chartSource: "Жаңбыр: NASA POWER, 1 сәуір – 30 қыркүйек. Үсік: NOAA GHCN-Daily, Қостанай станциясы, 1981–2006.",
@@ -328,6 +343,8 @@ function useSlides() {
   const [at, setAt] = useState(0);
   /** Set only by a jump, so a screen reader hears the slide after a button or key, not on every scroll. */
   const [said, setSaid] = useState("");
+  /** The row of columns is hidden with reduced motion; the count then leaves it out. */
+  const [all, setAll] = useState(true);
   const now = useRef(0);
   /** Where the last jump is heading, so quick presses during the smooth scroll add up. */
   const heading = useRef({ to: 0, until: 0 });
@@ -335,24 +352,35 @@ function useSlides() {
     const to = Math.min(SLIDES.length - 1, Math.max(0, i));
     const el = document.getElementById(SLIDES[to]!)!;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+    // The row of columns is several screens long: a jump goes to its end, past all the seasons.
+    el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: SLIDES[to] === "rain" ? "end" : "start" });
     heading.current = { to, until: Date.now() + 700 };
-    setSaid(`${to + 1} / ${SLIDES.length}. ${el.querySelector("h1, h2")?.textContent ?? ""}`);
+    const skip = document.getElementById("rain")!.offsetHeight > 0 ? 0 : 1;
+    setSaid(`${to + 1 - (to > 1 ? skip : 0)} / ${SLIDES.length - skip}. ${Array.from(el.querySelectorAll("h1, h2")).at(-1)?.textContent ?? ""}`);
   }, []);
-  const step = useCallback((by: number) => go((Date.now() < heading.current.until ? heading.current.to : now.current) + by), [go]);
+  const step = useCallback((by: number) => {
+    const from = Date.now() < heading.current.until ? heading.current.to : now.current;
+    // The row of columns is a slide only where it is shown (not with reduced motion). Halfway along it, "next" goes to its end.
+    const row = document.getElementById("rain")!;
+    const shown = row.offsetHeight > 0;
+    if (by > 0 && shown && SLIDES[from] === "rain" && heading.current.to !== from && row.getBoundingClientRect().bottom > window.innerHeight + 8) return go(from);
+    go(from + by + (!shown && SLIDES[from + by] === "rain" ? by : 0));
+  }, [go]);
   useEffect(() => {
     const els = SLIDES.map((id) => document.getElementById(id)!);
     const read = () => {
       const line = window.innerHeight * 0.45;
       const end = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
-      now.current = end ? els.length - 1 : els.reduce((n, el, k) => (el.getBoundingClientRect().top <= line ? k : n), 0);
+      now.current = end ? els.length - 1 : els.reduce((n, el, k) => (el.offsetHeight > 0 && el.getBoundingClientRect().top <= line ? k : n), 0);
+      if (Date.now() > heading.current.until) heading.current.to = -1;
       setAt(now.current);
+      setAll(els[1]!.offsetHeight > 0);
     };
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const page = e.key === "PageDown" || e.key === "PageUp";
       if (!page && e.target instanceof Element && e.target.closest('[role="group"], [role="slider"]')) return;
-      if (page && (window.innerWidth < 1024 || els[now.current]!.offsetHeight > window.innerHeight + 8)) return;
+      if (page && SLIDES[now.current] !== "rain" && (window.innerWidth < 1024 || els[now.current]!.offsetHeight > window.innerHeight + 8)) return;
       const by = e.key === "ArrowRight" || e.key === "PageDown" ? 1 : e.key === "ArrowLeft" || e.key === "PageUp" ? -1 : 0;
       if (!by) return;
       e.preventDefault();
@@ -368,7 +396,63 @@ function useSlides() {
       window.removeEventListener("keydown", onKey);
     };
   }, [step]);
-  return { at, step, said };
+  return { at, all, step, said };
+}
+
+/**
+ * The same landscape, drawn live and moved by scrolling. The still pictures stay until the first frame is ready, and for
+ * good where there is no WebGL, with reduced motion, with data saving, or on a device that cannot keep up.
+ */
+function useSteppe(rain: number[], low: number) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = page.current!;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active), (prefers-reduced-data: reduce)");
+    let stop: (() => void) | undefined;
+    let gone = false;
+    const off = () => { stop?.(); stop = undefined; delete root.dataset.live; };
+    /** No live landscape: the slide with the columns goes away, and what the reader sees stays in place. */
+    const still = () => {
+      gone = true;
+      off();
+      const after = document.getElementById("problem")!, before = after.getBoundingClientRect().top;
+      const reached = document.getElementById("rain")!.getBoundingClientRect().top <= 0;
+      root.dataset.still = "";
+      if (reached) window.scrollBy({ top: after.getBoundingClientRect().top - Math.min(0, before), behavior: "instant" });
+      window.dispatchEvent(new Event("scroll"));
+    };
+    const on = async () => {
+      if (calm.matches) return;
+      const { mountSteppe } = await import("./steppe").catch(() => ({ mountSteppe: undefined }));
+      if (gone || stop || calm.matches) return;
+      if (!mountSteppe) return still();
+      const row = document.getElementById("rain")!;
+      const [a, b] = row.querySelectorAll<HTMLElement>("[data-label]");
+      const amber = getComputedStyle(root);
+      try {
+        stop = mountSteppe({
+          canvas: canvas.current!, rain,
+          stops: SLIDES.map((id) => ({ id, el: document.getElementById(id)! })),
+          marks: [{ index: low, label: a!, color: amber.getPropertyValue("--amber").trim() }, { index: low + 1, label: b!, color: amber.getPropertyValue("--rain-bright").trim() }],
+          free: () => [
+            Math.max(...Array.from(row.querySelectorAll<HTMLElement>("h2 + p"), (p) => p.parentElement!.offsetTop + p.parentElement!.offsetHeight)),
+            row.querySelector<HTMLElement>("[data-source]")!.offsetTop,
+          ],
+          onRain: (q) => { const at = q > 0.62 ? "end" : "row"; if (row.dataset.at !== at) row.dataset.at = at; },
+          onFail: still,
+        });
+        root.dataset.live = "";
+      } catch {
+        still(); // No WebGL here.
+      }
+    };
+    const change = () => { if (calm.matches) off(); else void on(); };
+    void on();
+    calm.addEventListener("change", change);
+    return () => { gone = true; calm.removeEventListener("change", change); off(); };
+  }, [rain, low]);
+  return { canvas, page };
 }
 
 const Arrow = ({ back = false }: { back?: boolean }) => (
@@ -380,15 +464,20 @@ const Arrow = ({ back = false }: { back?: boolean }) => (
 export function Pitch({ summary, dataEnd }: PitchFacts) {
   const lang = useLang();
   const t = T[lang];
-  const { at, step, said } = useSlides();
+  const { at, all, step, said } = useSlides();
   const rain = threat(summary, "rain");
   const dry1991 = threat(summary, "dry").history.find((h) => h.year === 1991)!.value;
   // The driest season that has a season after it, and that next season.
   const past = rain.history.slice(0, -1);
   const low = past.reduce((m, h, i) => (h.value < past[m]!.value ? i : m), 0);
 
+  const values = useMemo(() => rain.history.map((h) => h.value), [rain]);
+  const { canvas, page } = useSteppe(values, low);
+  const [dry, wet] = [rain.history[low]!, rain.history[low + 1]!];
+
   return (
-    <div className={styles.page}>
+    <div className={styles.page} ref={page}>
+      <canvas ref={canvas} className={styles.steppe} aria-hidden="true" />
       <header className={styles.nav}>
         <a href="#start" className={styles.brand} aria-label="Field Tracker">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--field-casing)" /><path d="M6 11 15 7l11 5-3 12-14 1z" fill="var(--field-line)" /><path d="M9.5 17.5 24.8 15M11.5 9 13 24.7" stroke="var(--field-casing)" strokeWidth="1.8" /></svg>
@@ -396,7 +485,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
         </a>
         <div className={styles.pager} role="navigation" aria-label={t.slides}>
           <button type="button" onClick={() => step(-1)} aria-disabled={at === 0} aria-label={t.prev}><Arrow back /></button>
-          <span>{at + 1} / {SLIDES.length}</span>
+          <span>{at + (all || at === 0 ? 1 : 0)} / {SLIDES.length - (all ? 0 : 1)}</span>
           <button type="button" onClick={() => step(1)} aria-disabled={at === SLIDES.length - 1} aria-label={t.next}><Arrow /></button>
         </div>
         <LangSwitch />
@@ -416,6 +505,22 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
               </div>
             </div>
             <SeasonWidget summary={summary} lang={lang} />
+          </div>
+        </section>
+
+        <section id="rain" className={styles.row} data-at="row">
+          <div className={styles.rowStage}>
+            <Scene name="night" />
+            <div className={styles.rowText}>
+              <h2>{t.row(rain.history.length)}</h2>
+              <p>{t.rowText}</p>
+            </div>
+            <div className={styles.rowText}>
+              <h2>{t.rowEnd(Math.round(wet.value / dry.value))}</h2>
+              <p>{t.rowEndText(dry.year, dry.value, wet.value)}</p>
+            </div>
+            {[dry, wet].map((h) => <p key={h.year} className={styles.mark} data-label="" aria-hidden="true"><span><strong>{h.value}&nbsp;{t.mm}</strong>{h.year}</span></p>)}
+            <p className={styles.rowSource} data-source>{t.rowSource}</p>
           </div>
         </section>
 

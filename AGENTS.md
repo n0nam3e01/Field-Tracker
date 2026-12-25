@@ -68,6 +68,8 @@ Scrolling stays native: no scroll-jacking, no smooth-scroll libraries (Lenis, Lo
 2. **Compact sticky header (large-title collapse).** The panel title scales 1→0.85 (origin left) and a hairline fades in over the first 64 px of scroll. Reserve the header's height so nothing shifts.
 3. **Scroll-edge fade** under floating chrome and on horizontal scrollers (month table): a short mask that appears only when content is scrolled under it (animate an `@property`-registered length, or crossfade a pseudo-element's opacity).
 4. **Sticky section titles** in long panels (iOS grouped lists), solid background behind them.
+Exception chosen by the owner (2026-12-25): the presentation at `/pitch` has a live 3D landscape (three.js, `src/app/pitch/steppe.ts`), one pinned flight along the rain columns, and panels that stand up in depth while scrolling. Scrolling itself stays native, nothing loops, and reduced motion gets still pictures. The app itself keeps the rules below.
+
 Not allowed: parallax on text or over the map, pinned scrollytelling, scroll-scrubbed video, horizontal scroll-jacked galleries, reveal-on-scroll for every block.
 
 ### Touch and mobile

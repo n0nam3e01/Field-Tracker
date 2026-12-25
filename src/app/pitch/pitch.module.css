@@ -32,6 +32,8 @@
   color: var(--ink);
   background: var(--paper);
   overflow-wrap: break-word;
+  position: relative;
+  isolation: isolate;
 }
 .page h1, .page h2, .page h3, .page p, .page ul, .page ol, .page dl, .page dd, .page figure { margin: 0; }
 .page ul, .page ol { padding: 0; list-style: none; }
@@ -40,16 +42,23 @@
 .page h2 { font-size: var(--h2); line-height: 1.06; letter-spacing: -0.03em; font-weight: 650; max-width: 18ch; }
 .page h3 { font-size: var(--h3); line-height: 1.25; letter-spacing: -0.01em; font-weight: 650; }
 
-.slide { position: relative; min-height: 100svh; display: grid; align-items: center; padding: 108px var(--side) 56px; scroll-margin-top: calc(-1 * var(--jump)); }
+.slide { position: relative; overflow-x: clip; min-height: 100svh; display: grid; align-items: center; padding: 108px var(--side) 56px; scroll-margin-top: calc(-1 * var(--jump)); }
 .wrap { width: 100%; max-width: 1240px; margin-inline: auto; }
 .scenic { isolation: isolate; background: var(--haze); }
 .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+
+/* ---------- The live landscape (steppe.ts) ---------- */
+.steppe { position: fixed; z-index: -1; inset: 0; width: 100%; height: 100lvh; visibility: hidden; pointer-events: none; }
+.page[data-live] .steppe { visibility: visible; }
+.page[data-live] .scene { visibility: hidden; }
+.page[data-live] :is(.slide, .row) { background: none; }
+.page[data-live] :is(.hero, .dark, .plans)::after { content: none; }
 
 /* ---------- Glass: only on what sits directly on a landscape ---------- */
 .glassDark, .glassLight, .nav { border: 1px solid transparent; border-radius: var(--panel-radius); }
 .glassDark {
   color: var(--on-dark);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 38%), rgb(18 36 60 / 0.56);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 38%), rgb(18 36 60 / 0.61);
   -webkit-backdrop-filter: blur(24px) saturate(170%);
   backdrop-filter: blur(24px) saturate(170%);
   border-color: rgb(255 255 255 / 0.2);
@@ -118,6 +127,30 @@
 .widgetRows dt { min-width: 0; font-weight: 500; }
 .widgetRows dd { display: flex; gap: var(--space-2); text-align: right; white-space: nowrap; }
 .widgetSource { margin-top: var(--space-3) !important; font-size: var(--step--1); font-weight: 500; line-height: 1.4; }
+
+/* ---------- The row of columns: a long slide whose stage stays put while the camera flies ---------- */
+.row { position: relative; height: 380svh; background: var(--night); color: var(--on-dark); --accent: var(--on-dark); scroll-margin: calc(-1 * var(--jump)) 0 0; }
+.rowStage { position: sticky; top: 0; height: 100svh; overflow: clip; isolation: isolate; padding: 116px var(--side) 40px; }
+.rowText { position: absolute; left: max(var(--side), 50% - 620px); right: var(--side); top: 116px; max-width: 34rem; transition: opacity 200ms var(--ease-out); }
+.rowText p { margin-top: var(--space-4); max-width: 38ch; font-size: var(--lead); font-weight: 500; }
+.row[data-at="row"] .rowText:nth-of-type(2), .row[data-at="end"] .rowText:nth-of-type(1) { opacity: 0; }
+.mark { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 200ms var(--ease-out); }
+.mark span { position: absolute; left: 0; bottom: 14px; display: grid; justify-items: center; padding: 6px 12px; border-radius: var(--radius-sm); background: rgb(16 28 42 / 0.86); transform: translateX(-50%); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.mark strong { font-size: var(--h3); font-weight: 650; }
+.row[data-at="end"] .mark:not([data-gone]) { opacity: 1; }
+.rowSource { position: absolute; left: max(var(--side), 50% - 620px); bottom: 28px; max-width: calc(100% - 2 * var(--side)); padding: 4px 10px; border-radius: var(--radius-sm); background: rgb(16 28 42 / 0.6); font-size: var(--step--1); font-weight: 500; transition: opacity 200ms var(--ease-out); }
+.rowStage:has([data-gone]) .rowSource { opacity: 0; }
+@media (max-aspect-ratio: 1/1) { .mark:has(+ .mark) span { transform: translateX(-72%); } }
+@media (min-width: 1024px), (min-aspect-ratio: 1/1) { .rowText, .rowSource { left: calc(50% + 48px); max-width: min(34rem, 50% - 48px - var(--side)); } }
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .rowText { top: 78px; right: auto; padding: 8px 12px; border-radius: var(--radius-sm); background: rgb(16 28 42 / 0.72); }
+  .rowText h2 { font-size: var(--h3); }
+  .rowText p { margin-top: var(--space-2); font-size: var(--step-0); }
+  .rowSource { bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active), (prefers-reduced-data: reduce) { .row { display: none; } }
+.page[data-still] { overflow-anchor: none; }
+.page[data-still] .row { display: none; }
 
 /* ---------- 2. Problem ---------- */
 .dark { background: var(--night); color: var(--on-dark); --accent: var(--on-dark); }
@@ -268,6 +301,23 @@
   .rows li { padding-block: var(--space-2); }
   .rules { padding-top: var(--space-3); }
 }
+
+/* ---------- Depth while scrolling: native, scrubbed, runs back on the way up; without support everything is at rest ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .panel, .finalCard, .phone { animation: stand linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; transform-origin: 50% 100%; }
+    .phone { animation-range: entry 0% cover 42%; }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+    .slide { view-timeline: --slide; }
+    .panel, .finalCard, .phone { animation: stand linear both, leave linear forwards; animation-timeline: --slide, --slide; animation-range: entry 15% entry 100%, exit 0% exit 100%; }
+    .phone { --turn: 32deg; --lift: 160px; --drop: 0px; }
+    .shots li:nth-child(2) .phone { --turn: 0deg; --lift: 260px; }
+    .shots li:nth-child(3) .phone { --turn: -32deg; }
+  }
+}
+@keyframes stand { from { transform: perspective(1200px) translateY(var(--lift, 70px)) rotateX(-22deg) rotateY(var(--turn, 0deg)); } }
+@keyframes leave { to { transform: perspective(1200px) translateY(var(--drop, 40px)) rotateX(16deg) scale(0.92); } }
 
 /* The only entrance on the page: the first slide, once. */
 @media (prefers-reduced-motion: no-preference) {

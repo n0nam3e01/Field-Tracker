@@ -16,7 +16,7 @@ A map with three views: **Map**, **Satellite** (NASA GIBS MODIS true colour) and
 
 The tool supports decisions. It does not replace the farmer's judgement or local advice.
 
-A presentation of the project (problem, audience, product, limits, plans) is at `/pitch`. Its landscapes are drawn by code, its numbers come from the same data and functions as the app.
+A presentation of the project (problem, audience, product, limits, plans) is at `/pitch`. Its landscapes are drawn by code (three.js, loaded only on that page; still pictures without WebGL or with reduced motion), its numbers come from the same data and functions as the app.
 
 ## Data
 
