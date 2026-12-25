@@ -68,7 +68,7 @@ Scrolling stays native: no scroll-jacking, no smooth-scroll libraries (Lenis, Lo
 2. **Compact sticky header (large-title collapse).** The panel title scales 1→0.85 (origin left) and a hairline fades in over the first 64 px of scroll. Reserve the header's height so nothing shifts.
 3. **Scroll-edge fade** under floating chrome and on horizontal scrollers (month table): a short mask that appears only when content is scrolled under it (animate an `@property`-registered length, or crossfade a pseudo-element's opacity).
 4. **Sticky section titles** in long panels (iOS grouped lists), solid background behind them.
-Exception chosen by the owner (2026-12-25): the presentation at `/pitch` has one CSS 3D phone (`src/app/pitch/phone.ts`) with real app screenshots. It tips over, stands up and turns on two pinned slides while the reader scrolls. Scrolling itself stays native, nothing loops, and reduced motion or a very low screen gets a plain list. No drawn landscapes, no WebGL scenes. The app itself keeps the rules below.
+Exception chosen by the owner (2026-12-25): the presentation at `/pitch` has one CSS 3D phone (`src/app/pitch/phone.ts`) with real app screenshots. It tips over, stands up and turns on two pinned slides while the reader scrolls. Scrolling itself stays native, nothing loops, and reduced motion or a very low screen gets a plain list. Its palette is bright and flat, one colour per slide (named in `pitch.module.css`); there colour is decoration, with no gradients and no neon. No drawn landscapes, no WebGL scenes. The app itself keeps the rules below.
 
 Not allowed: parallax on text or over the map, pinned scrollytelling, scroll-scrubbed video, horizontal scroll-jacked galleries, reveal-on-scroll for every block.
 

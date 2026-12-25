@@ -1,17 +1,23 @@
-/* The pitch page keeps one light look in both themes: plain paper, dark ink, and the phone as the only object with depth.
+/* The pitch page keeps one look in both themes: flat bright fields of colour, dark ink, and the phone as the only object with depth.
    Its own tones are named here once; everything else comes from globals.css. */
 .page {
   /* The app leaves room for its sticky tabs when it jumps (scroll-padding-top in globals.css); slides start at the very top. */
   --jump: 132px;
   --ink: #1d1d1f;
-  --soft: #51514f;
-  --paper: #f6f6f3;
+  --soft: #4a4436;
+  --paper: #fff8e8;
+  --sun: #ffc629;
+  --flax: #1557c9;
+  --sky: #93d2ff;
+  --coral: #ff9068;
+  --field: #0f5a3c;
+  --poppy: #ff6b3d;
   --stone: #e6e6de; /* the app's own page colour, also inside the phone */
-  --on-dark: #f6f6f3;
+  --on-dark: #ffffff;
   --line: rgb(29 29 31 / 0.16);
-  --bar: #b4b5ac;
-  --low: #a85f0a;
-  --next: #2f6f93;
+  --bar: #dccfae;
+  --low: #c93a12;
+  --next: var(--flax);
   --steel: linear-gradient(168deg, #f2f1ef, #77777b 14%, #c9c9c7 26%, #706d68 60%, #d9d8d5 86%, #545355);
   --bezel: #0b0b0c;
   --h1: clamp(2.375rem, 1.3rem + 4.4vw, 5.25rem);
@@ -57,16 +63,15 @@
   backdrop-filter: blur(24px) saturate(180%);
 }
 .brand { display: flex; min-width: 44px; justify-content: center; align-items: center; gap: var(--space-2); min-height: 44px; margin-right: auto; padding-inline: var(--space-2); color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.navOpen, .primary, .secondary, .onDark {
+.navOpen, .primary, .secondary {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-6);
   border-radius: var(--radius-pill); font-weight: 600; text-align: center; text-decoration: none; touch-action: manipulation;
   transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
 }
 .navOpen { min-height: 44px; padding-inline: var(--space-5); background: var(--ink); color: var(--on-dark); font-size: 1rem; }
-.primary { background: var(--go); color: var(--go-text); }
+.primary { background: var(--ink); color: var(--on-dark); }
 .secondary { background: rgb(29 29 31 / 0.07); color: var(--ink); }
-.onDark { background: var(--on-dark); color: var(--ink); }
-.navOpen:active, .primary:active, .secondary:active, .onDark:active, .pager button:active { transform: scale(0.97); }
+.navOpen:active, .primary:active, .secondary:active, .pager button:active { transform: scale(0.97); }
 
 .pager { display: none; align-items: center; }
 .pager span { min-width: 3.4em; text-align: center; font-size: var(--step--1); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -74,10 +79,8 @@
 .pager button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 @media (hover: hover) and (pointer: fine) {
   .pager button:not([aria-disabled="true"]):hover { background: rgb(29 29 31 / 0.07); }
-  .primary:hover { background: #17652f; }
-  .navOpen:hover { background: #3a3a3d; }
+  .primary:hover, .navOpen:hover { background: #3a3a3d; }
   .secondary:hover { background: rgb(29 29 31 / 0.12); }
-  .onDark:hover { background: var(--stone); }
 }
 
 /* ---------- The phone ---------- */
@@ -95,7 +98,7 @@
 .volume, .lock { position: absolute; width: 10px; height: 10%; top: 27%; left: -5px; transform: translateZ(-9px) rotateY(90deg); border-radius: 4px; background: var(--steel); box-shadow: inset 0 0 0 1px #515052; }
 .lock { left: auto; right: -5px; top: 30%; height: 14%; }
 .body { position: relative; transform: translateZ(1px); padding: calc(var(--w) * 0.031); border-radius: calc(var(--w) * 0.172); background: var(--bezel); box-shadow: inset 0 0 0 2px #b7b6b5, inset 0 0 0 4px #292a2b; }
-.screen { position: relative; container-type: inline-size; aspect-ratio: 390 / 844; overflow: hidden; border-radius: calc(var(--w) * 0.142); background: var(--stone); }
+.screen { --ink: #1d1d1f; position: relative; container-type: inline-size; aspect-ratio: 390 / 844; overflow: hidden; border-radius: calc(var(--w) * 0.142); background: var(--stone); }
 /* A screenshot starts under the status line: 54 of the 390 × 844 points. */
 .shot { display: block; width: 100cqw; height: auto; padding-top: 13.85cqw; }
 .track { display: flex; width: max-content; }
@@ -104,7 +107,7 @@
 .island { position: absolute; top: 2.8cqw; left: 50%; width: 31cqw; height: 9.2cqw; border-radius: 9cqw; background: #000; transform: translateX(-50%); }
 
 /* ---------- 1. Start: the stage waits while the phone tips over ---------- */
-.hero { background: var(--stone); }
+.hero { background: var(--sun); }
 .page[data-fly] .hero { height: 150svh; }
 .heroStage {
   position: relative; box-sizing: border-box; min-height: 100svh; overflow: clip;
@@ -141,6 +144,10 @@
 .rows li { padding-block: var(--space-3); border-top: 1px solid var(--line); line-height: 1.45; }
 
 /* ---------- 3. People ---------- */
+.onFlax, .onField { --ink: #ffffff; --soft: #ffffff; --line: rgb(255 255 255 / 0.34); --accent: #ffffff; color: var(--ink); }
+.onFlax { background: var(--flax); }
+.onField { background: var(--field); }
+.onFlax .land strong, .onField h3 { color: var(--sun); }
 .people { display: grid; gap: var(--space-8); }
 .people dl div { padding-block: var(--space-4); border-top: 1px solid var(--line); }
 .people dt { font-size: var(--h3); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
@@ -151,22 +158,26 @@
 .landSource { display: inline-block; padding-block: 12px; font-size: var(--step--1); color: var(--ink); }
 
 /* ---------- 4. Answers: one phone turns while its screen changes. Without motion: a list, each question with its own phone ---------- */
-.answers { background: var(--stone); scroll-margin-top: calc(-1 * var(--jump)); }
-.stage { position: relative; box-sizing: border-box; max-width: 1384px; margin-inline: auto; padding: 116px var(--side) 72px; }
+.answers { background: var(--sky); scroll-margin-top: calc(-1 * var(--jump)); }
+.stage { position: relative; isolation: isolate; box-sizing: border-box; max-width: 1384px; margin-inline: auto; padding: 116px var(--side) 72px; }
 .questions { display: grid; gap: var(--space-10); }
 .questions p { margin-top: var(--space-4); max-width: 42ch; font-size: var(--lead); }
 .own { display: grid; justify-items: center; margin-top: var(--space-8); padding-bottom: 32px; }
 .own .model { transform: none; }
-.shared { display: none; }
+.shared, .tint { display: none; }
 .shotNote { margin-top: var(--space-5) !important; font-size: var(--step--1); color: var(--soft); }
 .page[data-fly] .answers { height: calc(125svh + var(--steps) * 100svh); }
-.page[data-fly] .stage { position: sticky; top: 0; height: 100svh; max-width: none; overflow: clip; display: grid; justify-items: center; align-content: start; gap: var(--space-6); padding-top: 100px; padding-bottom: 0; }
+.page[data-fly] .stage { position: sticky; top: 0; height: 100svh; max-width: none; overflow: clip; display: grid; justify-items: center; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); padding-top: 100px; padding-bottom: 0; }
+/* The colour under the phone changes with the question: the next flat colour slides up from below with the scroll. */
+.page[data-fly] .tint { display: block; position: absolute; z-index: -1; inset: 0; transform: translateY(100%); }
+.tint:nth-of-type(1) { background: var(--sun); }
+.tint:nth-of-type(2) { background: var(--coral); }
 .page[data-fly] .questions { width: 100%; max-width: 1240px; gap: 0; }
 .page[data-fly] .questions li { grid-area: 1 / 1; }
 .page[data-fly] .own { display: none; }
-.page[data-fly] .shared { display: block; }
+.page[data-fly] .shared { display: grid; justify-items: center; align-content: start; justify-self: stretch; min-height: 0; padding-top: 16px; margin-inline: calc(-1 * var(--side)); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .page[data-fly] .shared .device { --w: clamp(180px, (100svh - 370px) * 0.46, 68vw); }
-.page[data-fly] .shotNote { position: absolute; inset: auto 0 0; padding: 32px var(--side) max(var(--space-3), env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--stone) 30px); }
+.page[data-fly] .shotNote { justify-self: stretch; margin: 0 !important; padding-bottom: max(var(--space-3), env(safe-area-inset-bottom)); color: var(--ink); }
 
 /* ---------- 5. Trust ---------- */
 .trust { display: grid; gap: var(--space-8); }
@@ -184,10 +195,10 @@
 .steps h3 { margin-bottom: var(--space-3) !important; }
 
 /* ---------- 7. The app ---------- */
-.final { background: var(--ink); color: var(--on-dark); --accent: var(--on-dark); }
+.final { background: var(--poppy); --soft: var(--ink); }
 .final p { margin: var(--space-4) 0 var(--space-6) !important; font-size: var(--lead); }
 .final h2 { font-size: var(--h1); }
-.final footer { max-width: 62ch; margin-top: var(--space-10); padding-top: var(--space-4); border-top: 1px solid rgb(255 255 255 / 0.22); font-size: var(--step--1); }
+.final footer { max-width: 62ch; margin-top: var(--space-10); padding-top: var(--space-4); border-top: 1px solid rgb(29 29 31 / 0.4); font-size: var(--step--1); }
 
 @media (max-width: 1023.98px) {
   .brand span { display: none; }
@@ -219,10 +230,11 @@
   .questions li > h3 { align-self: end; }
   .questions li > p { align-self: start; }
   .own { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
-  .page[data-fly] .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; align-items: center; gap: 48px; padding: 84px max(var(--side), 50% - 620px) 24px; }
+  .page[data-fly] .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; align-content: center; align-items: center; gap: 48px; padding: 84px max(var(--side), 50% - 620px) 24px; }
+  .page[data-fly] .shared { overflow: visible; padding: 0; margin: 0; mask-image: none; }
   .page[data-fly] .questions li { display: block; align-self: center; }
   .page[data-fly] .shared .device { --w: min(25vw, 21rem, 37svh); }
-  .page[data-fly] .shotNote { left: max(var(--side), 50% - 620px); right: 50%; padding: 0 0 28px; background: none; }
+  .page[data-fly] .stage > .shotNote { position: absolute; bottom: 0; left: max(var(--side), 50% - 620px); right: 50%; padding: 0 0 28px; }
   .trust { grid-template-columns: 1fr 1fr; column-gap: 96px; }
   .trust h2 { grid-column: 1 / -1; }
   .steps { grid-template-columns: repeat(3, 1fr); gap: 48px; }
@@ -242,8 +254,8 @@
   .rules { padding-top: var(--space-3); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .navOpen, .primary, .secondary, .onDark, .pager button { transition: none; }
-  .navOpen:active, .primary:active, .secondary:active, .onDark:active, .pager button:active { transform: none; }
+  .navOpen, .primary, .secondary, .pager button { transition: none; }
+  .navOpen:active, .primary:active, .secondary:active, .pager button:active { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .nav { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--control-border); }

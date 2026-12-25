@@ -103,7 +103,7 @@ const T = copy(
     needs: [
       ["Не изучал агрономию и не работал с картами", "Пишем простыми словами, а рядом с каждым сложным термином ставим «?» с объяснением."],
       ["В поле слабая связь", "Место, которое вы уже открывали, откроется без интернета."],
-      ["Говорит по-казахски или по-русски", "Все ответы есть на казахском, русском и английском."],
+      ["Говорит по‑казахски или по‑русски", "Все ответы есть на казахском, русском и английском."],
       ["Советуется с агрономом", "Приложение печатает один лист: на нём цифры, источники и вопросы к агроному."],
     ],
     arable: (n: number) => `${n} млн га`,
@@ -389,6 +389,7 @@ function usePhone() {
       stop = followScroll({
         hero, heroCopy: hero.querySelector<HTMLElement>("[data-copy]")!, heroPhone: heroPhone.current!,
         answers, phone: phone.current!, track: track.current!, texts: Array.from(answers.querySelectorAll<HTMLElement>("[data-step]")),
+        tints: Array.from(answers.querySelectorAll<HTMLElement>("[data-tint]")),
       });
     };
     set();
@@ -465,7 +466,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="people" className={styles.slide}>
+        <section id="people" className={`${styles.slide} ${styles.onFlax}`}>
           <div className={`${styles.wrap} ${styles.people}`}>
             <div>
               <h2>{t.people}</h2>
@@ -480,6 +481,8 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
 
         <section id="answers" className={styles.answers} style={{ "--steps": (SHOTS.length - 1) * STEP } as CSSProperties}>
           <div className={styles.stage}>
+            <div className={styles.tint} data-tint aria-hidden="true" />
+            <div className={styles.tint} data-tint aria-hidden="true" />
             <h2 className="sr-only">{t.answers}</h2>
             <ol className={styles.questions}>
               {SHOTS.map((id) => (
@@ -518,7 +521,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="plans" className={styles.slide}>
+        <section id="plans" className={`${styles.slide} ${styles.onField}`}>
           <div className={styles.wrap}>
             <h2>{t.plans}</h2>
             <p className={styles.plansText}>{t.plansText}</p>
@@ -537,7 +540,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           <div className={styles.wrap}>
             <h2>{t.final}</h2>
             <p>{t.finalText}</p>
-            <Link href="/" className={styles.onDark}>{t.open}</Link>
+            <Link href="/" className={styles.primary}>{t.open}</Link>
             <footer>{t.foot(fullDate(lang, dataEnd))}</footer>
           </div>
         </section>
