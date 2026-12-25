@@ -16,6 +16,8 @@ A map with three views: **Map**, **Satellite** (NASA GIBS MODIS true colour) and
 
 The tool supports decisions. It does not replace the farmer's judgement or local advice.
 
+A presentation of the project (problem, audience, product, limits, plans) is at `/pitch`. Its landscapes are drawn by code, its numbers come from the same data and functions as the app.
+
 ## Data
 
 | Dataset | Use | Resolution / coverage |
@@ -49,7 +51,7 @@ npm test         # unit tests, including checks against an independent Python co
 | Challenge expectation | Status | Where, and which NASA data |
 |---|---|---|
 | Combine NASA Earth observations with local information in a decision-support tool | Built | NASA POWER daily data plus the farmer's own rotation, days from sowing to harvest, priority and field location |
-| Highlight seasons when crops are more vulnerable | Partial | Dry spells and frost per season, ranked against 1981–2025 (POWER). Heat and heavy rain are not built: the list was cut to the two indices that could be checked against a station in time |
+| Highlight seasons when crops are more vulnerable | Partial | Rain, dry spells, hot days, frost and soil moisture per season, ranked against 1981–2025 (POWER). Heavy rain is not built: the list was cut to the two indices that could be checked against a station in time |
 | Highlight times when fields are typically bare | Partial | The typical-year table (frost and rain by month, POWER) and each rotation's crop sequence. NDVI-based bare-field months are not built: at the demo points the 2026 MODIS NDVI showed no harvest drop, so no cropland pixel was confirmed |
 | Compare at least three rotation strategies, including the current one | Built | Current rotation plus 2 alternatives (3 cards) for any rotation with a cereal, a repeated family or FAO-valued crops; fewer, with a note, for rotations of crops without FAO values |
 | For each strategy: why, evidence, benefits, information gaps, risks for local review | Built | The five sections on every card; sources tagged [C1]–[C4] |
@@ -66,7 +68,7 @@ npm test         # unit tests, including checks against an independent Python co
 - The traffic-light cut-offs, the season window and the alternative-building rules are our choices, not reviewed by an agronomist.
 - POWER was checked against one station (Kustanai; 1981–2005 for precipitation, 1981–2006 for frost). The other demo points and the seasons after 2006 are not checked that way.
 - The season window (1 Apr–30 Sep) and the 15 July split between spring and autumn frost were chosen for northern Kazakhstan. For a field elsewhere the counts still compute, but these choices should be checked first.
-- English and Russian (EN / RU switch in the header; the choice is remembered in the browser). Kazakh is not done.
+- English, Russian and Kazakh (EN / RU / KZ switch in the header; the choice is remembered in the browser). The technical data description is not in Kazakh yet, and a native speaker has not checked the Kazakh text.
 - There is no soil, pest, price or market data, and no yield or income prediction.
 
 ## References

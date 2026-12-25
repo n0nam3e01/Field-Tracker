@@ -29,6 +29,8 @@ Same definitions as the app: last day with Tmin < 0 °C before 15 July, first su
 
 Years with at least N days between frosts, station vs POWER (26 years): spring wheat (120 days) 25 vs 24, disagreement in 1 year; field pea (90 days) 26 vs 26, no disagreement; lentil (150 days) 8 vs 6, disagreement in 6 years.
 
+Range of the last spring frost at the station, 1981–2006 (same definition; shown on `/pitch`): earliest 10 April 1995 (−0.2 °C), latest 1 June 1985 (−0.3 °C).
+
 ## What this means for the app
 - Season rankings follow the station closely (r 0.80–0.89 for the three indices), and that ranking is what the app shows.
 - POWER counts about 4 more frost days per season than the station, but both frost dates shift later by about 2 days, so the window between them is almost the same length (−0.6 days). The year-to-year agreement of the window length is weaker (r 0.40): in a given year the station's window can differ from POWER's by a few weeks.

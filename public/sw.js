@@ -51,6 +51,9 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (url.pathname.startsWith("/_next/static/")) e.respondWith(cacheFirst(e.request));
-  else if (e.request.mode === "navigate") e.respondWith(networkFirst(e.request, "/"));
+  // Only the app itself is saved under "/"; other pages (/pitch) go to the network and never replace it.
+  else if (e.request.mode === "navigate") {
+    if (url.pathname === "/") e.respondWith(networkFirst(e.request, "/"));
+  }
   else if (url.pathname.startsWith("/data/")) e.respondWith(savedFirst(e.request, url.pathname));
 });
