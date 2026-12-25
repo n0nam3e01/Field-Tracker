@@ -1,23 +1,32 @@
-/* The pitch page keeps one look in both themes: flat bright fields of colour, dark ink, and the phone as the only object with depth.
+/* The pitch page keeps one look in both themes: deep evening gradients with light text, and pale sand ones where there are
+   numbers to read.
    Its own tones are named here once; everything else comes from globals.css. */
 .page {
   /* The app leaves room for its sticky tabs when it jumps (scroll-padding-top in globals.css); slides start at the very top. */
   --jump: 132px;
   --ink: #1d1d1f;
-  --soft: #4a4436;
-  --paper: #fff8e8;
-  --sun: #ffc629;
-  --flax: #1557c9;
-  --sky: #93d2ff;
-  --coral: #ff9068;
-  --field: #0f5a3c;
-  --poppy: #ff6b3d;
-  --stone: #e6e6de; /* the app's own page colour, also inside the phone */
-  --on-dark: #ffffff;
-  --line: rgb(29 29 31 / 0.16);
-  --bar: #dccfae;
-  --low: #c93a12;
-  --next: var(--flax);
+  --inv: #ffffff; /* the opposite of the ink: text on a filled button */
+  --soft: #453f3a;
+  --tint: rgb(29 29 31 / 0.07);
+  --tint-hover: rgb(29 29 31 / 0.12);
+  --night: #05090f;
+  --stone: #e6e6de; /* the app's own page colour, inside the phone */
+  --line: rgb(29 29 31 / 0.2);
+  --bar: #bba58f;
+  --low: #8f2740;
+  --next: #17616c;
+  --wheat: #f3d9ae;
+  /* Two or three neighbouring colours each, the darkest where the text starts. --turn is steeper on a phone. */
+  --turn: 165deg;
+  --dusk: radial-gradient(70% 60% at 82% 38%, rgb(92 158 170 / 0.38), transparent), linear-gradient(var(--turn), var(--night) 4%, #164a5a 48%, #5b3350 76%, #8a2a40);
+  --sand: linear-gradient(var(--turn), #f8f2e8, #f0e0cd 55%, #e2bfae);
+  --lake: radial-gradient(60% 70% at 88% 88%, rgb(74 160 168 / 0.28), transparent), linear-gradient(var(--turn), var(--night), #17365a 55%, #1b566b);
+  --rain: radial-gradient(60% 60% at 78% 45%, rgb(110 168 205 / 0.34), transparent), linear-gradient(var(--turn), var(--night) 2%, #1b4163 52%, #46386a);
+  --crop: radial-gradient(60% 60% at 78% 45%, rgb(190 176 96 / 0.3), transparent), linear-gradient(var(--turn), var(--night) 2%, #14503f 52%, #865a1d);
+  --sunrise: radial-gradient(60% 60% at 78% 45%, rgb(236 150 104 / 0.32), transparent), linear-gradient(var(--turn), var(--night) 2%, #4b2747 50%, #a3472f);
+  --mist: linear-gradient(var(--turn), #f7f0e6, #e3e4dc 50%, #aecbcc);
+  --pine: radial-gradient(60% 70% at 90% 10%, rgb(90 168 150 / 0.32), transparent), linear-gradient(var(--turn), var(--night), #123f42 55%, #1f6152);
+  --night-out: radial-gradient(70% 70% at 85% 90%, rgb(226 132 98 / 0.34), transparent), linear-gradient(var(--turn), var(--night) 4%, #1a4258 42%, #6b2f4e 74%, #94303f);
   --steel: linear-gradient(168deg, #f2f1ef, #77777b 14%, #c9c9c7 26%, #706d68 60%, #d9d8d5 86%, #545355);
   --bezel: #0b0b0c;
   --h1: clamp(2.375rem, 1.3rem + 4.4vw, 5.25rem);
@@ -31,15 +40,11 @@
   --accent: var(--ink);
   --go: #1d7a3a;
   --go-text: #ffffff;
-  --sw-ink: var(--ink);
-  --drop: var(--ink);
-  --drop-ink: var(--on-dark);
   --drop-shadow: none;
-  --chrome-fill: rgb(29 29 31 / 0.06);
   --tb-track-shadow: none;
   color-scheme: light;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--night);
   overflow-wrap: break-word;
 }
 .page h1, .page h2, .page h3, .page p, .page ul, .page ol, .page dl, .page dd, .page figure { margin: 0; }
@@ -49,6 +54,11 @@
 .page h2, .page .questions h3 { font-size: var(--h2); line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; max-width: 20ch; }
 .page h3 { font-size: var(--h3); line-height: 1.25; letter-spacing: -0.01em; font-weight: 600; }
 
+.dark {
+  --ink: #ffffff; --inv: #10151c; --soft: #d9e1e8; --line: rgb(255 255 255 / 0.24); --tint: rgb(255 255 255 / 0.15); --tint-hover: rgb(255 255 255 / 0.23);
+  --text: var(--ink); --muted: var(--soft); --accent: var(--ink); --sw-ink: var(--ink); --drop: var(--ink); --drop-ink: var(--inv); --chrome-fill: rgb(255 255 255 / 0.12);
+  color: var(--ink);
+}
 .slide { position: relative; min-height: 100svh; display: grid; align-items: center; padding: 116px var(--side) 72px; scroll-margin-top: calc(-1 * var(--jump)); }
 .wrap { width: 100%; max-width: 1240px; margin-inline: auto; }
 
@@ -57,8 +67,8 @@
   position: fixed; z-index: 10; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   display: flex; align-items: center; gap: var(--space-3);
   width: min(1240px, 100% - 24px); padding: var(--space-2);
-  border-radius: var(--radius-pill); border: 1px solid rgb(29 29 31 / 0.08);
-  background: rgb(255 255 255 / 0.88);
+  border-radius: var(--radius-pill); border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(9 15 23 / 0.86);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
 }
@@ -68,9 +78,9 @@
   border-radius: var(--radius-pill); font-weight: 600; text-align: center; text-decoration: none; touch-action: manipulation;
   transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out);
 }
-.navOpen { min-height: 44px; padding-inline: var(--space-5); background: var(--ink); color: var(--on-dark); font-size: 1rem; }
-.primary { background: var(--ink); color: var(--on-dark); }
-.secondary { background: rgb(29 29 31 / 0.07); color: var(--ink); }
+.navOpen { min-height: 44px; padding-inline: var(--space-5); background: var(--ink); color: var(--inv); font-size: 1rem; }
+.primary { background: var(--ink); color: var(--inv); }
+.secondary { background: var(--tint); color: var(--ink); }
 .navOpen:active, .primary:active, .secondary:active, .pager button:active { transform: scale(0.97); }
 
 .pager { display: none; align-items: center; }
@@ -78,9 +88,9 @@
 .pager button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out); }
 .pager button[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 @media (hover: hover) and (pointer: fine) {
-  .pager button:not([aria-disabled="true"]):hover { background: rgb(29 29 31 / 0.07); }
-  .primary:hover, .navOpen:hover { background: #3a3a3d; }
-  .secondary:hover { background: rgb(29 29 31 / 0.12); }
+  .pager button:not([aria-disabled="true"]):hover { background: var(--tint); }
+  .primary:hover, .navOpen:hover { background: var(--stone); }
+  .secondary:hover { background: var(--tint-hover); }
 }
 
 /* ---------- The phone ---------- */
@@ -94,7 +104,7 @@
 .rim i:nth-child(3) { transform: translateZ(-9px); }
 .rim i:nth-child(4) { transform: translateZ(-12px); }
 .rim i:nth-child(5) { transform: translateZ(-15px); }
-.rim i:nth-child(6) { transform: translateZ(-18px); box-shadow: 0 2rem 4rem rgb(29 29 31 / 0.3); }
+.rim i:nth-child(6) { transform: translateZ(-18px); box-shadow: 0 2rem 4rem rgb(5 9 15 / 0.5); }
 .volume, .lock { position: absolute; width: 10px; height: 10%; top: 27%; left: -5px; transform: translateZ(-9px) rotateY(90deg); border-radius: 4px; background: var(--steel); box-shadow: inset 0 0 0 1px #515052; }
 .lock { left: auto; right: -5px; top: 30%; height: 14%; }
 .body { position: relative; transform: translateZ(1px); padding: calc(var(--w) * 0.031); border-radius: calc(var(--w) * 0.172); background: var(--bezel); box-shadow: inset 0 0 0 2px #b7b6b5, inset 0 0 0 4px #292a2b; }
@@ -107,9 +117,10 @@
 .island { position: absolute; top: 2.8cqw; left: 50%; width: 31cqw; height: 9.2cqw; border-radius: 9cqw; background: #000; transform: translateX(-50%); }
 
 /* ---------- 1. Start: the stage waits while the phone tips over ---------- */
-.hero { background: var(--sun); }
+.hero { background: var(--night); }
 .page[data-fly] .hero { height: 150svh; }
 .heroStage {
+  background: var(--dusk);
   position: relative; box-sizing: border-box; min-height: 100svh; overflow: clip;
   display: grid; justify-items: center; align-content: start; gap: var(--space-10); padding: 108px var(--side) 56px;
 }
@@ -132,7 +143,7 @@
 .col i { position: relative; width: 72%; max-width: 18px; border-radius: 3px 3px 0 0; background: var(--bar); }
 .col[data-mark="low"] i { background: var(--low); }
 .col[data-mark="next"] i { background: var(--next); }
-.col[data-at] i { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.col[data-at] i { box-shadow: 0 0 0 2px var(--ink); }
 .years { position: relative; height: 1.5em; margin: var(--space-2) 0 0 44px; font-size: var(--step--1); font-variant-numeric: tabular-nums; font-weight: 500; }
 .years span { position: absolute; transform: translateX(-50%); }
 .years span:first-child { left: 0 !important; transform: none; }
@@ -144,10 +155,11 @@
 .rows li { padding-block: var(--space-3); border-top: 1px solid var(--line); line-height: 1.45; }
 
 /* ---------- 3. People ---------- */
-.onFlax, .onField { --ink: #ffffff; --soft: #ffffff; --line: rgb(255 255 255 / 0.34); --accent: #ffffff; color: var(--ink); }
-.onFlax { background: var(--flax); }
-.onField { background: var(--field); }
-.onFlax .land strong, .onField h3 { color: var(--sun); }
+.onSand { background: var(--sand); }
+.onLake { background: var(--lake); }
+.onMist { background: var(--mist); }
+.onPine { background: var(--pine); }
+.onLake .land strong, .onPine h3 { color: var(--wheat); }
 .people { display: grid; gap: var(--space-8); }
 .people dl div { padding-block: var(--space-4); border-top: 1px solid var(--line); }
 .people dt { font-size: var(--h3); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
@@ -158,8 +170,8 @@
 .landSource { display: inline-block; padding-block: 12px; font-size: var(--step--1); color: var(--ink); }
 
 /* ---------- 4. Answers: one phone turns while its screen changes. Without motion: a list, each question with its own phone ---------- */
-.answers { background: var(--sky); scroll-margin-top: calc(-1 * var(--jump)); }
-.stage { position: relative; isolation: isolate; box-sizing: border-box; max-width: 1384px; margin-inline: auto; padding: 116px var(--side) 72px; }
+.answers { background: var(--night); scroll-margin-top: calc(-1 * var(--jump)); }
+.stage { background: var(--rain); position: relative; isolation: isolate; box-sizing: border-box;  padding: 116px max(var(--side), 50% - 620px) 72px; }
 .questions { display: grid; gap: var(--space-10); }
 .questions p { margin-top: var(--space-4); max-width: 42ch; font-size: var(--lead); }
 .own { display: grid; justify-items: center; margin-top: var(--space-8); padding-bottom: 32px; }
@@ -168,10 +180,10 @@
 .shotNote { margin-top: var(--space-5) !important; font-size: var(--step--1); color: var(--soft); }
 .page[data-fly] .answers { height: calc(125svh + var(--steps) * 100svh); }
 .page[data-fly] .stage { position: sticky; top: 0; height: 100svh; max-width: none; overflow: clip; display: grid; justify-items: center; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-3); padding-top: 100px; padding-bottom: 0; }
-/* The colour under the phone changes with the question: the next flat colour slides up from below with the scroll. */
-.page[data-fly] .tint { display: block; position: absolute; z-index: -1; inset: 0; transform: translateY(100%); }
-.tint:nth-of-type(1) { background: var(--sun); }
-.tint:nth-of-type(2) { background: var(--coral); }
+/* The colour under the phone changes with the question: layers of the same darkness, so they blend cleanly. */
+.page[data-fly] .tint { display: block; position: absolute; z-index: -1; inset: 0; opacity: 0; }
+.tint:nth-of-type(1) { background: var(--crop); }
+.tint:nth-of-type(2) { background: var(--sunrise); }
 .page[data-fly] .questions { width: 100%; max-width: 1240px; gap: 0; }
 .page[data-fly] .questions li { grid-area: 1 / 1; }
 .page[data-fly] .own { display: none; }
@@ -195,10 +207,10 @@
 .steps h3 { margin-bottom: var(--space-3) !important; }
 
 /* ---------- 7. The app ---------- */
-.final { background: var(--poppy); --soft: var(--ink); }
+.final { background: var(--night-out); }
 .final p { margin: var(--space-4) 0 var(--space-6) !important; font-size: var(--lead); }
 .final h2 { font-size: var(--h1); }
-.final footer { max-width: 62ch; margin-top: var(--space-10); padding-top: var(--space-4); border-top: 1px solid rgb(29 29 31 / 0.4); font-size: var(--step--1); }
+.final footer { max-width: 62ch; margin-top: var(--space-10); padding-top: var(--space-4); border-top: 1px solid var(--line); font-size: var(--step--1); }
 
 @media (max-width: 1023.98px) {
   .brand span { display: none; }
@@ -217,7 +229,7 @@
   .years { margin-left: 34px; font-variant-numeric: proportional-nums; letter-spacing: 0; }
 }
 @media (min-width: 1024px) {
-  .page { --jump: 0px; }
+  .page { --jump: 0px; --turn: 118deg; }
   .short { display: none; }
   .pager { display: flex; }
   .device { --w: min(25vw, 21rem, 37svh); }
@@ -258,7 +270,7 @@
   .navOpen:active, .primary:active, .secondary:active, .pager button:active { transform: none; }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .nav { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--control-border); }
+  .nav { background: var(--night); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--control-border); }
 }
 /* Windows high contrast removes backgrounds: draw the bars in the system colours. */
 @media (forced-colors: active) {

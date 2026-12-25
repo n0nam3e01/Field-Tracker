@@ -426,7 +426,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
 
   return (
     <div className={styles.page} ref={page}>
-      <header className={styles.nav}>
+      <header className={`${styles.nav} ${styles.dark}`}>
         <a href="#start" className={styles.brand} aria-label="Field Tracker">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--field-casing)" /><path d="M6 11 15 7l11 5-3 12-14 1z" fill="var(--field-line)" /><path d="M9.5 17.5 24.8 15M11.5 9 13 24.7" stroke="var(--field-casing)" strokeWidth="1.8" /></svg>
           <span>Field Tracker</span>
@@ -441,7 +441,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
       </header>
 
       <main>
-        <section id="start" className={styles.hero}>
+        <section id="start" className={`${styles.hero} ${styles.dark}`}>
           <div className={styles.heroStage}>
             <div className={styles.heroText} data-copy>
               <h1>{t.title}</h1>
@@ -455,7 +455,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="problem" className={styles.slide}>
+        <section id="problem" className={`${styles.slide} ${styles.onSand}`}>
           <div className={styles.wrap}>
             <h2>{t.problem}</h2>
             <div className={styles.two}>
@@ -466,7 +466,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="people" className={`${styles.slide} ${styles.onFlax}`}>
+        <section id="people" className={`${styles.slide} ${styles.onLake} ${styles.dark}`}>
           <div className={`${styles.wrap} ${styles.people}`}>
             <div>
               <h2>{t.people}</h2>
@@ -479,7 +479,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="answers" className={styles.answers} style={{ "--steps": (SHOTS.length - 1) * STEP } as CSSProperties}>
+        <section id="answers" className={`${styles.answers} ${styles.dark}`} style={{ "--steps": (SHOTS.length - 1) * STEP } as CSSProperties}>
           <div className={styles.stage}>
             <div className={styles.tint} data-tint aria-hidden="true" />
             <div className={styles.tint} data-tint aria-hidden="true" />
@@ -500,7 +500,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="trust" className={styles.slide}>
+        <section id="trust" className={`${styles.slide} ${styles.onMist}`}>
           <div className={`${styles.wrap} ${styles.trust}`}>
             <h2>{t.trust}</h2>
             <div>
@@ -521,7 +521,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="plans" className={`${styles.slide} ${styles.onField}`}>
+        <section id="plans" className={`${styles.slide} ${styles.onPine} ${styles.dark}`}>
           <div className={styles.wrap}>
             <h2>{t.plans}</h2>
             <p className={styles.plansText}>{t.plansText}</p>
@@ -536,7 +536,7 @@ export function Pitch({ summary, dataEnd }: PitchFacts) {
           </div>
         </section>
 
-        <section id="open" className={`${styles.slide} ${styles.final}`}>
+        <section id="open" className={`${styles.slide} ${styles.final} ${styles.dark}`}>
           <div className={styles.wrap}>
             <h2>{t.final}</h2>
             <p>{t.finalText}</p>
