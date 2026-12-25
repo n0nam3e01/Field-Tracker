@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import tabs from "./Tabs.module.css";
 import styles from "./Switch.module.css";
 
-/** A small choice (language, map view) with the same flowing lime drop as the main tabs. */
+/** A small choice (language, map view) with the same flowing pill as the main tabs. */
 export function Switch<T extends string>({ label, options, value, onChange, bare = false }: {
   label: string;
   options: { value: T; label: string; name?: string; lang?: string }[];

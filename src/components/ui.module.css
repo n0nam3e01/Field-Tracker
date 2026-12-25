@@ -1,5 +1,5 @@
 /* Shared controls and result blocks. One primary button (go), one secondary (quiet), one icon button, one card.
-   The glowing lime drop belongs to the tabs and the two switches; everything here stays calm. */
+   The moving pill belongs to the tabs and the two switches; everything here stays calm. */
 .go, .quiet, .icon {
   border: 1px solid var(--ctl-border);
   border-radius: var(--radius-pill);

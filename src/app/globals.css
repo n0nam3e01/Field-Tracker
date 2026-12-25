@@ -336,7 +336,7 @@ html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 200ms
   --sw-ink-muted: #a8a8a8;
 }
 /* Tab bar like the owner's reference ("A tab bar that flows instead of slides"): a recessed track holding a
-   round glass bubble per tab; the selected one is the glowing lime drop. */
+   round glass bubble per tab; the selected one is a plain dark pill (light on the dark theme). */
 :root {
   --tb-track-shadow: inset 0 0 0 1px rgb(20 24 30 / 0.08), inset 0 2px 6px rgb(20 24 30 / 0.1), 0 1px 0 rgb(255 255 255 / 0.8);
   --tb-bubble: radial-gradient(120% 100% at 30% 0%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.55) 70%);
@@ -350,13 +350,11 @@ html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 200ms
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root, :root[data-theme="dark"] { --tb-bubble: none; --tb-bubble-shadow: inset 0 0 0 1px var(--control-border); }
 }
-/* The selected tab, language, theme and map view: a glowing lime drop of glass (soft neon green accent). */
+/* The selected tab, language and map view: a plain pill in the text colour. No glow, no gradient. */
 :root {
-  --drop: radial-gradient(70% 90% at 22% 8%, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0) 55%),
-    linear-gradient(160deg, #efffa6 0%, #bdf45e 45%, #86db3b 100%);
-  --drop-shadow: inset 0 1px 1px rgb(255 255 255 / 0.85), inset 0 -3px 8px rgb(40 90 0 / 0.25),
-    0 0 0 1px rgb(110 190 40 / 0.45), 0 0 12px rgb(150 220 70 / 0.35), 0 4px 12px rgb(40 80 0 / 0.2);
-  --drop-ink: #0f2105;
+  --drop: #1d1d1f;
+  --drop-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  --drop-ink: #ffffff;
   /* The farmer's field on the map: the same acid lime, with a dark casing so it shows on snow and on dark forest. */
   --field-line: #a8f53a;
   --field-casing: #0f2105;
@@ -364,12 +362,14 @@ html details[open]:not(.glass-off) > :not(summary) { animation: glass-open 200ms
 /* Native selects open with the system list: give it solid theme colours. */
 option { background: var(--surface); color: var(--text); }
 :root[data-theme="dark"] {
-  --drop-shadow: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -4px 10px rgb(60 120 0 / 0.35),
-    0 0 0 1px rgb(205 255 140 / 0.65), 0 0 14px rgb(180 255 90 / 0.35),
-    0 6px 16px rgb(0 0 0 / 0.5);
+  --drop: #f2f2f2;
+  --drop-ink: #111111;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root, :root[data-theme="dark"] { --drop: #a6ec5f; --drop-shadow: 0 0 0 2px #0f2105; }
+  :root, :root[data-theme="dark"] { --drop-shadow: none; }
+}
+@media (forced-colors: active) {
+  :root, :root[data-theme="dark"] { --drop: Highlight; --drop-ink: HighlightText; }
 }
 /* ---------- Scrollbars ----------
    Thin, see-through and rounded, in the glass style: no arrows, no grey track. The thumb is dark on the light theme

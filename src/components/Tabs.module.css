@@ -1,4 +1,4 @@
-/* Recessed glass track with a glowing lime drop that flows under the selected tab (Switch.tsx uses the same knob and drop). */
+/* Recessed glass track with a plain pill that flows under the selected tab (Switch.tsx uses the same knob and drop). */
 .list {
   --gap: var(--space-1);
   --pad: var(--space-1);
@@ -40,7 +40,7 @@
 .tab {
   position: relative;
   flex: 1;
-  min-width: 0; /* equal thirds, so the drop always covers the whole label (long Kazakh words) */
+  min-width: 0; /* equal thirds, so the pill always covers the whole label (long Kazakh words) */
   min-height: 44px;
   padding: 0;
   font-size: 1rem;
